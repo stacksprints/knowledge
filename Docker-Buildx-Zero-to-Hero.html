@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Docker Buildx — Zero to Hero | Enterprise Technical Guide</title>
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#111827; --panel:#161b22; --panel2:#1c2333;
+    --ink:#e6edf3; --muted:#9aa7b4; --line:#2a3441;
+    --blue:#4d9fff; --cyan:#22d3ee; --green:#3fb950; --yellow:#f2cc60;
+    --orange:#ff9f45; --red:#ff6b6b; --purple:#bc8cff; --pink:#ff7ac6;
+    --grad1:linear-gradient(135deg,#4d9fff,#bc8cff);
+    --grad2:linear-gradient(135deg,#22d3ee,#3fb950);
+    --grad3:linear-gradient(135deg,#ff9f45,#ff7ac6);
+    --radius:14px;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:var(--sans); background:var(--bg); color:var(--ink);
+    line-height:1.65; font-size:16px;
+  }
+  a{color:var(--blue); text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- Layout ---------- */
+  .wrap{display:grid; grid-template-columns:290px 1fr; max-width:1500px; margin:0 auto; gap:0}
+  nav.toc{
+    position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto;
+    background:var(--bg2); border-right:1px solid var(--line); padding:22px 16px;
+  }
+  nav.toc h2{font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:18px 8px 8px}
+  nav.toc a{display:block; padding:6px 12px; border-radius:8px; color:var(--muted); font-size:14px; border-left:3px solid transparent}
+  nav.toc a:hover{background:var(--panel); color:var(--ink); text-decoration:none; border-left-color:var(--blue)}
+  nav.toc .brand{display:flex; align-items:center; gap:10px; padding:6px 8px 16px; border-bottom:1px solid var(--line); margin-bottom:8px}
+  nav.toc .brand .logo{width:38px;height:38px;border-radius:10px;background:var(--grad1);display:grid;place-items:center;font-size:20px}
+  nav.toc .brand b{font-size:15px}
+  nav.toc .brand span{display:block;font-size:11px;color:var(--muted)}
+
+  main{padding:0 46px 120px; min-width:0}
+
+  /* ---------- Hero ---------- */
+  header.hero{
+    margin:0 -46px 40px; padding:70px 46px 54px;
+    background:
+      radial-gradient(1000px 400px at 10% -10%, rgba(77,159,255,.25), transparent),
+      radial-gradient(900px 500px at 100% 0%, rgba(188,140,255,.22), transparent),
+      linear-gradient(180deg,#0f1830,#0d1117);
+    border-bottom:1px solid var(--line);
+  }
+  header.hero .kicker{display:inline-block; padding:6px 14px; border:1px solid var(--line); border-radius:999px; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--cyan); background:rgba(34,211,238,.08)}
+  header.hero h1{font-size:52px; line-height:1.05; margin:18px 0 10px; background:var(--grad1); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:800}
+  header.hero p.sub{font-size:19px; color:var(--muted); max-width:820px; margin:0 0 24px}
+  .hero-badges{display:flex; flex-wrap:wrap; gap:10px}
+  .hero-badges span{padding:7px 14px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid var(--line)}
+  .hb1{background:rgba(63,185,80,.12); color:var(--green)}
+  .hb2{background:rgba(77,159,255,.12); color:var(--blue)}
+  .hb3{background:rgba(255,159,69,.12); color:var(--orange)}
+  .hb4{background:rgba(188,140,255,.12); color:var(--purple)}
+  .hb5{background:rgba(255,122,198,.12); color:var(--pink)}
+
+  /* ---------- Sections ---------- */
+  section{margin:0 0 54px; scroll-margin-top:20px}
+  h2.sec{font-size:30px; margin:10px 0 6px; display:flex; align-items:center; gap:14px; padding-bottom:10px; border-bottom:2px solid var(--line)}
+  h2.sec .num{font-size:15px; font-weight:700; color:#0d1117; background:var(--grad1); width:34px;height:34px; border-radius:9px; display:grid; place-items:center; flex:none}
+  h3{font-size:22px; margin:30px 0 8px; color:#fff}
+  h4{font-size:17px; margin:22px 0 6px; color:var(--cyan)}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0; padding-left:24px}
+  li{margin:6px 0}
+  strong{color:#fff}
+
+  /* ---------- Code ---------- */
+  pre{
+    background:#0a0e14; border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; overflow-x:auto; margin:14px 0; position:relative;
+    font-family:var(--mono); font-size:13.5px; line-height:1.6;
+  }
+  pre code{white-space:pre}
+  .code-title{
+    display:flex; align-items:center; gap:8px; background:#11161f; border:1px solid var(--line);
+    border-bottom:none; border-radius:12px 12px 0 0; padding:9px 16px; font-family:var(--mono);
+    font-size:12px; color:var(--muted); margin-top:14px;
+  }
+  .code-title + pre{border-radius:0 0 12px 12px; margin-top:0; border-top:none}
+  .code-title .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f56}.dot.y{background:#ffbd2e}.dot.g{background:#27c93f}
+  .code-title .fname{margin-left:8px; color:var(--ink)}
+  code.inline{background:#1b2230; color:var(--yellow); padding:2px 7px; border-radius:6px; font-family:var(--mono); font-size:13px; border:1px solid var(--line)}
+  /* naive token colors */
+  .k{color:var(--pink)} .s{color:var(--green)} .c{color:#6b7684; font-style:italic}
+  .n{color:var(--orange)} .f{color:var(--cyan)} .v{color:var(--purple)}
+
+  /* ---------- Callouts ---------- */
+  .callout{border-radius:12px; padding:14px 18px 14px 48px; margin:16px 0; position:relative; border:1px solid var(--line); background:var(--panel)}
+  .callout:before{position:absolute; left:16px; top:14px; font-size:18px}
+  .tip{border-left:4px solid var(--green)} .tip:before{content:"💡"}
+  .warn{border-left:4px solid var(--yellow)} .warn:before{content:"⚠️"}
+  .danger{border-left:4px solid var(--red)} .danger:before{content:"🛑"}
+  .note{border-left:4px solid var(--blue)} .note:before{content:"📘"}
+  .pro{border-left:4px solid var(--purple)} .pro:before{content:"🚀"}
+  .callout b{color:#fff}
+
+  /* ---------- Tables ---------- */
+  table{width:100%; border-collapse:collapse; margin:16px 0; font-size:14.5px; overflow:hidden; border-radius:10px; border:1px solid var(--line)}
+  th{background:var(--panel2); color:var(--cyan); text-align:left; padding:11px 14px; font-size:13px; text-transform:uppercase; letter-spacing:.5px}
+  td{padding:11px 14px; border-top:1px solid var(--line); vertical-align:top}
+  tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  td code, th code{background:#1b2230; padding:2px 6px; border-radius:5px; font-family:var(--mono); font-size:12.5px; color:var(--yellow)}
+
+  /* ---------- Cards ---------- */
+  .grid{display:grid; gap:16px; margin:18px 0}
+  .grid.g2{grid-template-columns:repeat(2,1fr)}
+  .grid.g3{grid-template-columns:repeat(3,1fr)}
+  .grid.g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; transition:.2s}
+  .card:hover{border-color:var(--blue); transform:translateY(-3px)}
+  .card .ico{font-size:26px; margin-bottom:6px}
+  .card h4{margin:0 0 6px; color:#fff}
+  .card p{margin:0; color:var(--muted); font-size:14px}
+  .card.b{border-top:3px solid var(--blue)} .card.g{border-top:3px solid var(--green)}
+  .card.o{border-top:3px solid var(--orange)} .card.p{border-top:3px solid var(--purple)}
+  .card.c{border-top:3px solid var(--cyan)} .card.k{border-top:3px solid var(--pink)}
+
+  /* ---------- Pills / steps ---------- */
+  .pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; margin:2px}
+  .p-green{background:rgba(63,185,80,.15);color:var(--green)}
+  .p-blue{background:rgba(77,159,255,.15);color:var(--blue)}
+  .p-orange{background:rgba(255,159,69,.15);color:var(--orange)}
+  .p-red{background:rgba(255,107,107,.15);color:var(--red)}
+  .p-purple{background:rgba(188,140,255,.15);color:var(--purple)}
+
+  .steps{counter-reset:step; list-style:none; padding:0}
+  .steps li{counter-increment:step; padding:14px 14px 14px 58px; position:relative; background:var(--panel); border:1px solid var(--line); border-radius:10px; margin:10px 0}
+  .steps li:before{content:counter(step); position:absolute; left:14px; top:14px; width:30px;height:30px; background:var(--grad1); color:#0d1117; font-weight:800; border-radius:8px; display:grid; place-items:center}
+
+  /* ---------- Diagram ---------- */
+  .diagram{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px; margin:18px 0; text-align:center; font-family:var(--mono); font-size:13px}
+  .flow{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px}
+  .box{padding:12px 16px; border-radius:10px; border:2px solid; font-weight:600}
+  .box.b{border-color:var(--blue); background:rgba(77,159,255,.1); color:var(--blue)}
+  .box.g{border-color:var(--green); background:rgba(63,185,80,.1); color:var(--green)}
+  .box.o{border-color:var(--orange); background:rgba(255,159,69,.1); color:var(--orange)}
+  .box.p{border-color:var(--purple); background:rgba(188,140,255,.1); color:var(--purple)}
+  .box.c{border-color:var(--cyan); background:rgba(34,211,238,.1); color:var(--cyan)}
+  .arrow{color:var(--muted); font-size:20px}
+
+  hr{border:none; border-top:1px solid var(--line); margin:34px 0}
+  footer{margin:60px -46px 0; padding:40px 46px; border-top:1px solid var(--line); background:var(--bg2); color:var(--muted); font-size:14px}
+
+  .lead{font-size:18px; color:#c9d4e0}
+  .toc-progress{position:fixed; top:0; left:0; height:3px; background:var(--grad1); z-index:99; width:0}
+
+  @media(max-width:1000px){
+    .wrap{grid-template-columns:1fr}
+    nav.toc{display:none}
+    main{padding:0 20px 80px}
+    header.hero{margin:0 -20px 30px; padding:48px 20px}
+    header.hero h1{font-size:36px}
+    .grid.g2,.grid.g3,.grid.g4{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="toc-progress" id="prog"></div>
+<div class="wrap">
+
+<!-- ================= SIDEBAR ================= -->
+<nav class="toc">
+  <div class="brand">
+    <div class="logo">🐳</div>
+    <div><b>Docker Buildx</b><span>Zero → Hero Guide</span></div>
+  </div>
+  <h2>Foundations</h2>
+  <a href="#intro">1 · What is Buildx</a>
+  <a href="#arch">2 · Architecture &amp; BuildKit</a>
+  <a href="#objects">3 · Core Objects</a>
+  <a href="#install">4 · Install &amp; Setup</a>
+  <h2>Configuration</h2>
+  <a href="#drivers">5 · Builder Drivers</a>
+  <a href="#config">6 · Configuration Deep-Dive</a>
+  <a href="#commands">7 · Command Reference</a>
+  <h2>Building</h2>
+  <a href="#multiplatform">8 · Multi-Platform Builds</a>
+  <a href="#cache">9 · Caching Strategies</a>
+  <a href="#usecases">10 · Use Cases</a>
+  <h2>Enterprise</h2>
+  <a href="#gha">11 · GitHub Actions Pipeline</a>
+  <a href="#testing">12 · Test Cases</a>
+  <a href="#security">13 · Security &amp; Supply Chain</a>
+  <a href="#bestpractices">14 · Best Practices</a>
+  <a href="#troubleshoot">15 · Troubleshooting</a>
+  <a href="#glossary">16 · Glossary &amp; Cheat Sheet</a>
+</nav>
+
+<!-- ================= MAIN ================= -->
+<main>
+
+<header class="hero">
+  <span class="kicker">Enterprise Technical Reference</span>
+  <h1>Docker Buildx:<br>From Zero to Hero</h1>
+  <p class="sub">A complete, beginner-friendly yet enterprise-grade guide to Docker Buildx &amp; BuildKit — architecture, configuration objects, multi-platform builds, caching, security, and a production-ready GitHub Actions pipeline with real test cases.</p>
+  <div class="hero-badges">
+    <span class="hb1">✔ Beginner Friendly</span>
+    <span class="hb2">🏗 Enterprise Grade</span>
+    <span class="hb3">⚙ CI/CD Ready</span>
+    <span class="hb4">🔐 Supply-Chain Secure</span>
+    <span class="hb5">🧪 With Test Cases</span>
+  </div>
+</header>
+
+<div class="callout note">
+  <b>How to read this document.</b> If you are brand new, read sections 1–7 in order. If you already build images and want CI/CD, jump to sections 8–13. Every command is copy-paste ready. Terms in <code class="inline">code style</code> are exact CLI/YAML tokens.
+</div>
+
+<!-- ============ 1. INTRO ============ -->
+<section id="intro">
+  <h2 class="sec"><span class="num">1</span> What is Docker Buildx?</h2>
+  <p class="lead">Docker <strong>Buildx</strong> is the next-generation image-building CLI for Docker. It is a plugin that extends the <code class="inline">docker build</code> command with the full power of <strong>BuildKit</strong> — Docker's modern, concurrent, cache-efficient build engine.</p>
+
+  <h3>The problem it solves</h3>
+  <p>The legacy builder (<code class="inline">docker build</code> classic) was single-threaded, built one image for one CPU architecture, had weak caching, and could not export images to multiple destinations. Buildx fixes all of that.</p>
+
+  <div class="grid g2">
+    <div class="card b">
+      <div class="ico">🐌</div>
+      <h4>Legacy Builder</h4>
+      <p>Sequential stages · one platform (your CPU) · basic layer cache · no secrets mounts · local only.</p>
+    </div>
+    <div class="card g">
+      <div class="ico">⚡</div>
+      <h4>Buildx + BuildKit</h4>
+      <p>Parallel stage graph · multi-arch (amd64+arm64+…) · remote/registry cache · secret &amp; SSH mounts · push to registries, export SBOM, OCI, tar.</p>
+    </div>
+  </div>
+
+  <h3>Why enterprises care</h3>
+  <ul>
+    <li><span class="pill p-green">Speed</span> Parallel builds + distributed cache cut CI build time by 40–80%.</li>
+    <li><span class="pill p-blue">Portability</span> One pipeline produces images for Intel/AMD servers <em>and</em> ARM (Graviton, Apple Silicon, Raspberry Pi).</li>
+    <li><span class="pill p-purple">Security</span> Build secrets never land in layers; SBOM + provenance attestations satisfy audits (SLSA).</li>
+    <li><span class="pill p-orange">Reproducibility</span> Deterministic, cache-driven builds across every developer and CI runner.</li>
+  </ul>
+
+  <div class="callout tip">
+    <b>One-line mental model:</b> <em>Buildx is the friendly CLI; BuildKit is the powerful engine underneath.</em> When you run <code class="inline">docker buildx build</code>, Buildx talks to a BuildKit daemon (a "builder") that does the real work.
+  </div>
+</section>
+
+<!-- ============ 2. ARCHITECTURE ============ -->
+<section id="arch">
+  <h2 class="sec"><span class="num">2</span> Architecture &amp; BuildKit</h2>
+  <p>Understanding the pieces makes every later command obvious. Here is the full request flow when you build an image.</p>
+
+  <div class="diagram">
+    <div class="flow">
+      <div class="box b">👩‍💻 buildx CLI</div>
+      <span class="arrow">→</span>
+      <div class="box c">Builder Instance<br>(a BuildKit daemon)</div>
+      <span class="arrow">→</span>
+      <div class="box o">Frontend<br>(Dockerfile → LLB)</div>
+      <span class="arrow">→</span>
+      <div class="box g">Solver<br>(runs the graph)</div>
+      <span class="arrow">→</span>
+      <div class="box p">Exporters<br>(registry / OCI / local)</div>
+    </div>
+  </div>
+
+  <h3>The key components</h3>
+  <table>
+    <tr><th>Component</th><th>Role</th><th>Analogy</th></tr>
+    <tr><td><strong>Buildx CLI</strong></td><td>The <code>docker buildx …</code> command that you type. Parses flags, manages builders.</td><td>The remote control</td></tr>
+    <tr><td><strong>BuildKit</strong></td><td>The build engine daemon (<code>buildkitd</code>) that resolves the build graph and produces layers.</td><td>The engine</td></tr>
+    <tr><td><strong>Builder instance</strong></td><td>A named, configured BuildKit endpoint. You can have many (local, remote, k8s).</td><td>A named workshop</td></tr>
+    <tr><td><strong>Driver</strong></td><td>How/where BuildKit runs: <code>docker</code>, <code>docker-container</code>, <code>kubernetes</code>, <code>remote</code>.</td><td>The workshop's location</td></tr>
+    <tr><td><strong>Frontend</strong></td><td>Translates your <code>Dockerfile</code> into <strong>LLB</strong> (Low-Level Build) — a DAG of operations.</td><td>The translator</td></tr>
+    <tr><td><strong>LLB</strong></td><td>The intermediate content-addressable graph BuildKit actually executes. Enables parallelism &amp; cache.</td><td>The blueprint</td></tr>
+    <tr><td><strong>Solver</strong></td><td>Executes the LLB graph concurrently, reusing cache where hashes match.</td><td>The workers</td></tr>
+    <tr><td><strong>Exporter</strong></td><td>Decides the output: push to registry, save OCI tar, load into Docker, export cache/SBOM.</td><td>Shipping dock</td></tr>
+  </table>
+
+  <div class="callout note">
+    <b>Why parallelism is "free":</b> Because the Dockerfile becomes a dependency graph (LLB), independent stages run at the same time. In a legacy build, stage 3 always waited for stage 2 even if unrelated. BuildKit only waits when data truly depends on it.
+  </div>
+
+  <h3>Content-addressable caching (the superpower)</h3>
+  <p>Every operation in the LLB graph is hashed by its inputs (base image digest, copied file checksums, command text, build args). If the hash is unchanged, BuildKit reuses the cached result — even if that cache lives in a <strong>registry on another continent</strong>. This is what makes remote/distributed caching possible.</p>
+</section>
+
+<!-- ============ 3. CORE OBJECTS ============ -->
+<section id="objects">
+  <h2 class="sec"><span class="num">3</span> Core Objects You Configure</h2>
+  <p class="lead">These are the "nouns" of Buildx. Master these and every command/flag makes sense.</p>
+
+  <div class="grid g3">
+    <div class="card b"><div class="ico">🏭</div><h4>Builder</h4><p>A named BuildKit instance. Create, inspect, use, and remove them. Managed via <code class="inline">docker buildx create</code>.</p></div>
+    <div class="card c"><div class="ico">🔌</div><h4>Driver</h4><p>Runtime backend for a builder. Determines features like multi-arch &amp; cache export.</p></div>
+    <div class="card g"><div class="ico">🎯</div><h4>Platform</h4><p>Target OS/arch, e.g. <code class="inline">linux/amd64</code>, <code class="inline">linux/arm64</code>. One build → many platforms.</p></div>
+    <div class="card o"><div class="ico">📦</div><h4>Build Context</h4><p>Source of files. Local path, Git URL, tarball, or a <em>named context</em> (<code class="inline">--build-context</code>).</p></div>
+    <div class="card p"><div class="ico">🗄️</div><h4>Cache (import/export)</h4><p>Where layer cache is read from &amp; written to: <code class="inline">inline</code>, <code class="inline">registry</code>, <code class="inline">gha</code>, <code class="inline">local</code>, <code class="inline">s3</code>.</p></div>
+    <div class="card k"><div class="ico">🚚</div><h4>Output / Exporter</h4><p><code class="inline">--push</code>, <code class="inline">--load</code>, <code class="inline">--output type=oci</code>, tar, local files, SBOM.</p></div>
+    <div class="card b"><div class="ico">🔐</div><h4>Secret &amp; SSH mounts</h4><p>Inject credentials at build time without baking them into layers.</p></div>
+    <div class="card g"><div class="ico">📝</div><h4>Attestations</h4><p>SBOM + provenance metadata (<code class="inline">--sbom</code>, <code class="inline">--provenance</code>) for supply-chain trust.</p></div>
+    <div class="card o"><div class="ico">🏷️</div><h4>Tags &amp; Metadata</h4><p><code class="inline">--tag</code>, OCI labels, <code class="inline">--metadata-file</code> capturing the resulting image digest.</p></div>
+  </div>
+
+  <div class="callout pro">
+    <b>Cheat sheet:</b> <code class="inline">builder</code> = <em>who builds</em> · <code class="inline">driver</code> = <em>where it builds</em> · <code class="inline">platform</code> = <em>for what target</em> · <code class="inline">context</code> = <em>from what source</em> · <code class="inline">cache</code> = <em>reuse memory</em> · <code class="inline">output</code> = <em>where it goes</em>.
+  </div>
+</section>
+
+<!-- ============ 4. INSTALL ============ -->
+<section id="install">
+  <h2 class="sec"><span class="num">4</span> Installation &amp; First Setup</h2>
+
+  <h3>Is it already installed?</h3>
+  <p>Docker Desktop and modern Docker Engine ship Buildx by default. Verify:</p>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">terminal</span></div>
+<pre><code><span class="c"># Check the plugin exists and its version</span>
+docker buildx version
+<span class="c"># → github.com/docker/buildx v0.17.1 ...</span>
+
+<span class="c"># List all builders you currently have</span>
+docker buildx ls</code></pre>
+
+  <h3>Manual install (Linux, if missing)</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">install-buildx.sh</span></div>
+<pre><code><span class="k">mkdir</span> -p ~/.docker/cli-plugins
+<span class="k">curl</span> -sSL <span class="s">https://github.com/docker/buildx/releases/latest/download/buildx-linux-amd64</span> \
+  -o ~/.docker/cli-plugins/docker-buildx
+<span class="k">chmod</span> +x ~/.docker/cli-plugins/docker-buildx
+docker buildx version   <span class="c"># verify</span></code></pre>
+
+  <h3>Enable multi-arch emulation (QEMU)</h3>
+  <p>To build ARM images on an x86 machine (and vice-versa), register QEMU emulators once per host:</p>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">terminal</span></div>
+<pre><code>docker run --privileged --rm tonistiigi/binfmt --install all
+<span class="c"># Now the kernel can execute arm64, ppc64le, s390x, riscv64 binaries</span></code></pre>
+
+  <h3>Your first custom builder</h3>
+  <ol class="steps">
+    <li><b>Create</b> a container-driver builder (unlocks multi-arch + cache export): <br><code class="inline">docker buildx create --name mybuilder --driver docker-container --use</code></li>
+    <li><b>Bootstrap</b> it (starts the BuildKit container): <br><code class="inline">docker buildx inspect --bootstrap</code></li>
+    <li><b>Build</b> and load into your local Docker: <br><code class="inline">docker buildx build -t myapp:dev --load .</code></li>
+    <li><b>Confirm</b> the image exists: <code class="inline">docker images myapp</code></li>
+  </ol>
+
+  <div class="callout warn">
+    <b>The #1 beginner gotcha:</b> The default <code class="inline">docker</code> driver <em>cannot</em> do multi-platform builds or export cache to a registry. If you see <em>"multiple platforms feature is currently not supported"</em>, you forgot to create a <code class="inline">docker-container</code> builder. See section 5.
+  </div>
+</section>
+
+<!-- ============ 5. DRIVERS ============ -->
+<section id="drivers">
+  <h2 class="sec"><span class="num">5</span> Builder Drivers — Choosing the Right Backend</h2>
+  <p>The <strong>driver</strong> decides <em>where and how</em> BuildKit runs. This is the single most important configuration decision.</p>
+
+  <table>
+    <tr><th>Driver</th><th>Runs where</th><th>Multi-arch</th><th>Cache export</th><th>Best for</th></tr>
+    <tr><td><code>docker</code><br><span class="pill p-blue">default</span></td><td>Inside the Docker Engine you already use</td><td>❌ No</td><td>❌ Limited</td><td>Quick local single-arch builds</td></tr>
+    <tr><td><code>docker-container</code><br><span class="pill p-green">recommended</span></td><td>A dedicated BuildKit container Buildx spins up</td><td>✅ Yes</td><td>✅ Full</td><td>Local multi-arch, most CI runners</td></tr>
+    <tr><td><code>kubernetes</code></td><td>Pods in a K8s cluster (scalable, multi-node)</td><td>✅ Yes</td><td>✅ Full</td><td>Enterprise shared build farms</td></tr>
+    <tr><td><code>remote</code></td><td>An already-running BuildKit daemon you connect to</td><td>✅ Yes</td><td>✅ Full</td><td>Central/managed BuildKit endpoints</td></tr>
+  </table>
+
+  <h3>Creating each driver</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">drivers.sh</span></div>
+<pre><code><span class="c"># docker-container: the everyday workhorse</span>
+docker buildx create --name ci --driver docker-container \
+  --driver-opt network=host \
+  --driver-opt image=moby/buildkit:latest --use
+
+<span class="c"># kubernetes: a build farm with 3 replicas</span>
+docker buildx create --name k8s-farm --driver kubernetes \
+  --driver-opt replicas=3,namespace=buildkit,requests.cpu=2,requests.memory=4Gi
+
+<span class="c"># remote: connect to a standalone buildkitd over TCP+mTLS</span>
+docker buildx create --name remote-bk --driver remote \
+  tcp://buildkit.internal.example.com:1234</code></pre>
+
+  <div class="callout tip">
+    <b>Rule of thumb:</b> Local laptop → <code class="inline">docker-container</code>. GitHub-hosted runner → <code class="inline">docker-container</code> via the setup action. Self-hosted enterprise farm → <code class="inline">kubernetes</code> or <code class="inline">remote</code> for horizontal scale and shared cache.
+  </div>
+</section>
+
+<!-- ============ 6. CONFIG ============ -->
+<section id="config">
+  <h2 class="sec"><span class="num">6</span> Configuration Deep-Dive</h2>
+
+  <h3>6.1 Builder configuration via BuildKit TOML</h3>
+  <p>You can tune the BuildKit daemon (registries, cache GC, insecure registries) with a config file passed at create time.</p>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">buildkitd.toml</span></div>
+<pre><code><span class="c"># Give more parallelism &amp; garbage-collection headroom</span>
+<span class="v">debug</span> = <span class="k">false</span>
+
+[<span class="f">worker.oci</span>]
+  <span class="v">max-parallelism</span> = <span class="n">8</span>
+
+[<span class="f">worker.oci.gc</span>]
+  <span class="v">enabled</span> = <span class="k">true</span>
+  <span class="v">gckeepstorage</span> = <span class="s">"20gb"</span>   <span class="c"># keep 20GB of cache before GC</span>
+
+<span class="c"># Trust an internal registry that uses a private CA / http</span>
+[<span class="f">registry."registry.internal:5000"</span>]
+  <span class="v">http</span> = <span class="k">true</span>
+  <span class="v">insecure</span> = <span class="k">true</span></code></pre>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">apply-config.sh</span></div>
+<pre><code>docker buildx create --name tuned --driver docker-container \
+  --config ./buildkitd.toml --use</code></pre>
+
+  <h3>6.2 Build-time inputs</h3>
+  <table>
+    <tr><th>Flag</th><th>Purpose</th><th>Example</th></tr>
+    <tr><td><code>--build-arg</code></td><td>Pass a variable into the Dockerfile</td><td><code>--build-arg NODE_ENV=production</code></td></tr>
+    <tr><td><code>--build-context</code></td><td>Add a <em>named</em> extra context</td><td><code>--build-context docs=./docs</code></td></tr>
+    <tr><td><code>--secret</code></td><td>Mount a secret (never cached in a layer)</td><td><code>--secret id=npmrc,src=$HOME/.npmrc</code></td></tr>
+    <tr><td><code>--ssh</code></td><td>Forward SSH agent for private git deps</td><td><code>--ssh default</code></td></tr>
+    <tr><td><code>--platform</code></td><td>Target platform(s)</td><td><code>--platform linux/amd64,linux/arm64</code></td></tr>
+    <tr><td><code>--target</code></td><td>Stop at a named multi-stage target</td><td><code>--target test</code></td></tr>
+    <tr><td><code>--no-cache</code></td><td>Ignore all cache</td><td><code>--no-cache</code></td></tr>
+    <tr><td><code>--output</code></td><td>Where the result goes</td><td><code>--output type=registry</code></td></tr>
+  </table>
+
+  <h3>6.3 Consuming secrets safely in the Dockerfile</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">Dockerfile</span></div>
+<pre><code><span class="k">FROM</span> node:20-alpine <span class="k">AS</span> deps
+<span class="k">WORKDIR</span> /app
+<span class="k">COPY</span> package*.json ./
+<span class="c"># Mount the npmrc secret ONLY for this RUN; it never persists in a layer</span>
+<span class="k">RUN</span> --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    npm ci --omit=dev</code></pre>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">build.sh</span></div>
+<pre><code>docker buildx build \
+  --secret id=npmrc,src=$HOME/.npmrc \
+  -t myapp:1.0 --load .</code></pre>
+  <div class="callout danger">
+    <b>Never do this:</b> <code class="inline">COPY .npmrc /root/</code> or <code class="inline">ARG TOKEN</code> for secrets. Both bake credentials into the image history where anyone with the image can extract them. Always use <code class="inline">--secret</code> with a <code class="inline">--mount=type=secret</code>.
+  </div>
+
+  <h3>6.4 Bake — declarative builds as code</h3>
+  <p><strong>Buildx Bake</strong> lets you define builds in a file (HCL/JSON/Compose) instead of long CLI commands — perfect for enterprises with many images.</p>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">docker-bake.hcl</span></div>
+<pre><code><span class="v">variable</span> <span class="s">"TAG"</span> { <span class="v">default</span> = <span class="s">"latest"</span> }
+<span class="v">variable</span> <span class="s">"REGISTRY"</span> { <span class="v">default</span> = <span class="s">"ghcr.io/acme"</span> }
+
+<span class="c">// A group builds several targets at once</span>
+<span class="v">group</span> <span class="s">"default"</span> {
+  <span class="v">targets</span> = [<span class="s">"api"</span>, <span class="s">"worker"</span>]
+}
+
+<span class="v">target</span> <span class="s">"_common"</span> {
+  <span class="v">platforms</span> = [<span class="s">"linux/amd64"</span>, <span class="s">"linux/arm64"</span>]
+  <span class="v">cache-from</span> = [<span class="s">"type=gha"</span>]
+  <span class="v">cache-to</span>   = [<span class="s">"type=gha,mode=max"</span>]
+}
+
+<span class="v">target</span> <span class="s">"api"</span> {
+  <span class="v">inherits</span> = [<span class="s">"_common"</span>]
+  <span class="v">context</span>  = <span class="s">"./services/api"</span>
+  <span class="v">tags</span>     = [<span class="s">"${REGISTRY}/api:${TAG}"</span>]
+}
+
+<span class="v">target</span> <span class="s">"worker"</span> {
+  <span class="v">inherits</span> = [<span class="s">"_common"</span>]
+  <span class="v">context</span>  = <span class="s">"./services/worker"</span>
+  <span class="v">tags</span>     = [<span class="s">"${REGISTRY}/worker:${TAG}"</span>]
+}</code></pre>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">terminal</span></div>
+<pre><code><span class="c"># Build every target in the default group, push all</span>
+docker buildx bake --push
+
+<span class="c"># Build just one target with an override</span>
+docker buildx bake api --set api.tags=ghcr.io/acme/api:hotfix</code></pre>
+  <div class="callout pro"><b>Enterprise pattern:</b> Commit <code class="inline">docker-bake.hcl</code> to the repo. Developers and CI run the <em>exact same</em> build with one command — no drift between "works on my machine" and the pipeline.</div>
+</section>
+
+<!-- ============ 7. COMMANDS ============ -->
+<section id="commands">
+  <h2 class="sec"><span class="num">7</span> Command Reference (Cheat Sheet)</h2>
+
+  <h4>Builder lifecycle</h4>
+  <table>
+    <tr><th>Command</th><th>What it does</th></tr>
+    <tr><td><code>docker buildx ls</code></td><td>List builders and their nodes/platforms</td></tr>
+    <tr><td><code>docker buildx create --name X --use</code></td><td>Create a builder and switch to it</td></tr>
+    <tr><td><code>docker buildx use X</code></td><td>Switch the active builder</td></tr>
+    <tr><td><code>docker buildx inspect --bootstrap</code></td><td>Show details &amp; start the BuildKit daemon</td></tr>
+    <tr><td><code>docker buildx stop / rm X</code></td><td>Stop / remove a builder</td></tr>
+    <tr><td><code>docker buildx prune</code></td><td>Clean build cache to reclaim disk</td></tr>
+    <tr><td><code>docker buildx du</code></td><td>Show disk usage of the build cache</td></tr>
+  </table>
+
+  <h4>Building &amp; publishing</h4>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">common-builds.sh</span></div>
+<pre><code><span class="c"># Build for local use (load into Docker)</span>
+docker buildx build -t app:dev --load .
+
+<span class="c"># Build multi-arch and push straight to a registry</span>
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/acme/app:1.2.3 --push .
+
+<span class="c"># Build only a specific stage (e.g. run tests)</span>
+docker buildx build --target test --load -t app:test .
+
+<span class="c"># Export as an OCI tarball (air-gapped delivery)</span>
+docker buildx build -t app:1.0 --output type=oci,dest=app.tar .
+
+<span class="c"># With cache + secrets + build args, all together</span>
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  --build-arg APP_VERSION=1.2.3 \
+  --secret id=npmrc,src=$HOME/.npmrc \
+  --cache-from type=registry,ref=ghcr.io/acme/app:buildcache \
+  --cache-to   type=registry,ref=ghcr.io/acme/app:buildcache,mode=max \
+  --provenance=true --sbom=true \
+  -t ghcr.io/acme/app:1.2.3 --push .</code></pre>
+
+  <div class="callout warn">
+    <b><code class="inline">--load</code> vs <code class="inline">--push</code>:</b> <code class="inline">--load</code> imports a <em>single-platform</em> image into your local Docker (can't load multi-arch). <code class="inline">--push</code> sends the full multi-arch manifest to a registry. You cannot <code class="inline">--load</code> a two-platform build — that's a common CI error.
+  </div>
+</section>
+
+<!-- ============ 8. MULTI-PLATFORM ============ -->
+<section id="multiplatform">
+  <h2 class="sec"><span class="num">8</span> Multi-Platform Builds</h2>
+  <p class="lead">One build command → a single image tag that transparently serves the right binary for amd64 servers, arm64 (Graviton / Apple Silicon), and more. This is achieved with an OCI <strong>manifest list</strong>.</p>
+
+  <div class="diagram">
+    <div class="flow">
+      <div class="box b">ghcr.io/acme/app:1.0<br>(manifest list)</div>
+      <span class="arrow">→</span>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="box g">linux/amd64 image</div>
+        <div class="box o">linux/arm64 image</div>
+        <div class="box p">linux/arm/v7 image</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Two ways to build multi-arch</h3>
+  <table>
+    <tr><th>Method</th><th>How</th><th>Speed</th><th>Notes</th></tr>
+    <tr><td><strong>QEMU emulation</strong></td><td>One runner emulates other CPUs</td><td>Slower for non-native</td><td>Simplest — just <code>--platform</code> after installing binfmt</td></tr>
+    <tr><td><strong>Native multi-node</strong></td><td>Real amd64 + arm64 runners joined into one builder</td><td>Fast (native)</td><td>Enterprise-grade; append nodes with <code>--append</code></td></tr>
+  </table>
+
+  <h4>Emulation (simplest)</h4>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">terminal</span></div>
+<pre><code>docker run --privileged --rm tonistiigi/binfmt --install all
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/acme/app:1.0 --push .</code></pre>
+
+  <h4>Native multi-node builder (fast, enterprise)</h4>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">multi-node.sh</span></div>
+<pre><code><span class="c"># Node 1 (amd64 host)</span>
+docker buildx create --name prod-farm --driver docker-container \
+  --platform linux/amd64 ssh://ci@amd64-runner --use
+
+<span class="c"># Append a native arm64 host as a second node</span>
+docker buildx create --name prod-farm --append \
+  --platform linux/arm64 ssh://ci@arm64-runner
+
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/acme/app:1.0 --push .   <span class="c"># each arch builds on native hardware</span></code></pre>
+
+  <div class="callout tip"><b>Writing portable Dockerfiles:</b> Use the automatic args <code class="inline">$TARGETPLATFORM</code>, <code class="inline">$TARGETOS</code>, <code class="inline">$TARGETARCH</code> to fetch the right binaries per architecture.</div>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">Dockerfile (cross-compile Go)</span></div>
+<pre><code><span class="k">FROM</span> --platform=$BUILDPLATFORM golang:1.22 <span class="k">AS</span> build
+<span class="k">ARG</span> TARGETOS TARGETARCH
+<span class="k">WORKDIR</span> /src
+<span class="k">COPY</span> . .
+<span class="c"># Build once on the fast native host, cross-compile for the target</span>
+<span class="k">RUN</span> GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /app ./cmd/server
+
+<span class="k">FROM</span> gcr.io/distroless/static
+<span class="k">COPY</span> --from=build /app /app
+<span class="k">ENTRYPOINT</span> [<span class="s">"/app"</span>]</code></pre>
+  <div class="callout pro"><b>Pro speed tip:</b> Pinning <code class="inline">--platform=$BUILDPLATFORM</code> on the build stage compiles on the <em>native</em> runner and only cross-compiles the binary — far faster than emulating the whole toolchain under QEMU.</div>
+</section>
+
+<!-- ============ 9. CACHE ============ -->
+<section id="cache">
+  <h2 class="sec"><span class="num">9</span> Caching Strategies</h2>
+  <p class="lead">Caching is where Buildx pays for itself. The goal: a fresh CI runner (with no local cache) still reuses layers from a previous run.</p>
+
+  <table>
+    <tr><th>Cache backend</th><th><code>type=</code></th><th>Where it lives</th><th>Best for</th></tr>
+    <tr><td>Inline</td><td><code>inline</code></td><td>Embedded in the pushed image</td><td>Simple; single-stage; no extra storage</td></tr>
+    <tr><td>Registry</td><td><code>registry</code></td><td>A separate image tag in your registry</td><td>Most CI/CD; shareable across runners</td></tr>
+    <tr><td>GitHub Actions</td><td><code>gha</code></td><td>GitHub Actions cache service</td><td>Fastest &amp; easiest inside GHA</td></tr>
+    <tr><td>Local</td><td><code>local</code></td><td>A local directory</td><td>Self-hosted runners with persistent disk</td></tr>
+    <tr><td>S3 / Azure Blob</td><td><code>s3</code> / <code>azblob</code></td><td>Cloud object storage</td><td>Large enterprise shared cache</td></tr>
+  </table>
+
+  <div class="callout note"><b><code class="inline">mode=min</code> vs <code class="inline">mode=max</code>:</b> <code class="inline">min</code> (default) caches only layers of the final image. <code class="inline">max</code> caches <em>every</em> intermediate stage — bigger cache, but far higher hit rate. Use <code class="inline">mode=max</code> for multi-stage builds in CI.</div>
+
+  <h4>Registry cache (portable across any CI)</h4>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">registry-cache.sh</span></div>
+<pre><code>docker buildx build \
+  --cache-from type=registry,ref=ghcr.io/acme/app:buildcache \
+  --cache-to   type=registry,ref=ghcr.io/acme/app:buildcache,mode=max \
+  -t ghcr.io/acme/app:1.0 --push .</code></pre>
+
+  <h4>GitHub Actions cache (inside GHA)</h4>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">gha-cache.yml (snippet)</span></div>
+<pre><code>  <span class="v">cache-from</span>: <span class="s">type=gha</span>
+  <span class="v">cache-to</span>:   <span class="s">type=gha,mode=max</span></code></pre>
+
+  <h4>Cache mounts for package managers (huge win)</h4>
+  <p>Beyond layer cache, mount a persistent cache directory <em>during</em> a <code class="inline">RUN</code> so dependency downloads survive across builds:</p>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">Dockerfile</span></div>
+<pre><code><span class="c"># npm</span>
+<span class="k">RUN</span> --mount=type=cache,target=/root/.npm npm ci
+<span class="c"># pip</span>
+<span class="k">RUN</span> --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
+<span class="c"># Go modules + build cache</span>
+<span class="k">RUN</span> --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build go build ./...
+<span class="c"># apt (keep the archive across builds)</span>
+<span class="k">RUN</span> --mount=type=cache,target=/var/cache/apt \
+    apt-get update &amp;&amp; apt-get install -y --no-install-recommends curl</code></pre>
+
+  <div class="callout tip"><b>Dockerfile ordering rule:</b> Copy dependency manifests (<code class="inline">package.json</code>, <code class="inline">go.mod</code>, <code class="inline">requirements.txt</code>) and install <em>before</em> copying the rest of the source. Then editing app code won't invalidate the (slow) dependency layer.</div>
+</section>
+
+<!-- ============ 10. USE CASES ============ -->
+<section id="usecases">
+  <h2 class="sec"><span class="num">10</span> Real-World Use Cases</h2>
+  <div class="grid g2">
+    <div class="card b"><div class="ico">🌍</div><h4>Multi-arch release images</h4><p>Ship one tag that runs on x86 cloud VMs and ARM Graviton/Apple Silicon — cut compute cost on ARM without a second pipeline.</p></div>
+    <div class="card g"><div class="ico">🧪</div><h4>Test-in-Dockerfile</h4><p>A <code class="inline">test</code> stage runs unit tests during the build. If tests fail, the build fails — impossible to ship a broken layer.</p></div>
+    <div class="card o"><div class="ico">🔑</div><h4>Private dependency access</h4><p>Use <code class="inline">--secret</code>/<code class="inline">--ssh</code> to pull private npm/Go/pip packages without leaking tokens into layers.</p></div>
+    <div class="card p"><div class="ico">📦</div><h4>Monorepo with Bake</h4><p>One <code class="inline">docker-bake.hcl</code> builds a dozen services in parallel with shared cache and consistent tags.</p></div>
+    <div class="card c"><div class="ico">✈️</div><h4>Air-gapped delivery</h4><p>Export <code class="inline">type=oci</code> tarballs for secure environments with no registry access.</p></div>
+    <div class="card k"><div class="ico">🛡️</div><h4>Compliance builds</h4><p>Attach SBOM + provenance attestations to satisfy SLSA / supply-chain audit requirements.</p></div>
+  </div>
+</section>
+
+<!-- ============ 11. GITHUB ACTIONS ============ -->
+<section id="gha">
+  <h2 class="sec"><span class="num">11</span> Enterprise GitHub Actions Pipeline</h2>
+  <p class="lead">A complete, production-grade workflow: lint → test → multi-arch build → scan → sign → SBOM → push. Copy it, adjust the registry, and ship.</p>
+
+  <h3>11.1 The building blocks (actions)</h3>
+  <table>
+    <tr><th>Action</th><th>Role</th></tr>
+    <tr><td><code>docker/setup-qemu-action</code></td><td>Register QEMU for cross-arch emulation</td></tr>
+    <tr><td><code>docker/setup-buildx-action</code></td><td>Create a <code>docker-container</code> builder</td></tr>
+    <tr><td><code>docker/login-action</code></td><td>Authenticate to the registry (GHCR/ECR/…)</td></tr>
+    <tr><td><code>docker/metadata-action</code></td><td>Generate tags &amp; OCI labels from git refs</td></tr>
+    <tr><td><code>docker/build-push-action</code></td><td>Run the Buildx build &amp; push</td></tr>
+  </table>
+
+  <h3>11.2 Full production workflow</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">.github/workflows/docker.yml</span></div>
+<pre><code><span class="v">name</span>: <span class="s">Build &amp; Publish Container</span>
+
+<span class="v">on</span>:
+  <span class="v">push</span>:
+    <span class="v">branches</span>: [<span class="s">main</span>]
+    <span class="v">tags</span>: [<span class="s">"v*.*.*"</span>]
+  <span class="v">pull_request</span>:
+    <span class="v">branches</span>: [<span class="s">main</span>]
+
+<span class="v">env</span>:
+  <span class="v">REGISTRY</span>: <span class="s">ghcr.io</span>
+  <span class="v">IMAGE_NAME</span>: <span class="s">${{ github.repository }}</span>
+
+<span class="v">jobs</span>:
+  <span class="v">build</span>:
+    <span class="v">runs-on</span>: <span class="s">ubuntu-latest</span>
+    <span class="v">permissions</span>:
+      <span class="v">contents</span>: <span class="s">read</span>
+      <span class="v">packages</span>: <span class="s">write</span>       <span class="c"># push to GHCR</span>
+      <span class="v">id-token</span>: <span class="s">write</span>       <span class="c"># keyless signing (cosign OIDC)</span>
+      <span class="v">attestations</span>: <span class="s">write</span>   <span class="c"># provenance</span>
+    <span class="v">steps</span>:
+      - <span class="v">name</span>: <span class="s">Checkout</span>
+        <span class="v">uses</span>: <span class="s">actions/checkout@v4</span>
+
+      - <span class="v">name</span>: <span class="s">Set up QEMU</span>
+        <span class="v">uses</span>: <span class="s">docker/setup-qemu-action@v3</span>
+
+      - <span class="v">name</span>: <span class="s">Set up Docker Buildx</span>
+        <span class="v">uses</span>: <span class="s">docker/setup-buildx-action@v3</span>
+
+      - <span class="v">name</span>: <span class="s">Log in to registry</span>
+        <span class="v">if</span>: <span class="s">github.event_name != 'pull_request'</span>
+        <span class="v">uses</span>: <span class="s">docker/login-action@v3</span>
+        <span class="v">with</span>:
+          <span class="v">registry</span>: <span class="s">${{ env.REGISTRY }}</span>
+          <span class="v">username</span>: <span class="s">${{ github.actor }}</span>
+          <span class="v">password</span>: <span class="s">${{ secrets.GITHUB_TOKEN }}</span>
+
+      - <span class="v">name</span>: <span class="s">Derive tags &amp; labels</span>
+        <span class="v">id</span>: <span class="s">meta</span>
+        <span class="v">uses</span>: <span class="s">docker/metadata-action@v5</span>
+        <span class="v">with</span>:
+          <span class="v">images</span>: <span class="s">${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}</span>
+          <span class="v">tags</span>: |
+            <span class="s">type=semver,pattern={{version}}</span>
+            <span class="s">type=ref,event=branch</span>
+            <span class="s">type=sha,format=long</span>
+
+      - <span class="v">name</span>: <span class="s">Build &amp; push (multi-arch)</span>
+        <span class="v">id</span>: <span class="s">build</span>
+        <span class="v">uses</span>: <span class="s">docker/build-push-action@v6</span>
+        <span class="v">with</span>:
+          <span class="v">context</span>: <span class="s">.</span>
+          <span class="v">platforms</span>: <span class="s">linux/amd64,linux/arm64</span>
+          <span class="v">push</span>: <span class="s">${{ github.event_name != 'pull_request' }}</span>
+          <span class="v">tags</span>: <span class="s">${{ steps.meta.outputs.tags }}</span>
+          <span class="v">labels</span>: <span class="s">${{ steps.meta.outputs.labels }}</span>
+          <span class="v">cache-from</span>: <span class="s">type=gha</span>
+          <span class="v">cache-to</span>: <span class="s">type=gha,mode=max</span>
+          <span class="v">provenance</span>: <span class="s">true</span>
+          <span class="v">sbom</span>: <span class="s">true</span>
+          <span class="v">secrets</span>: |
+            <span class="s">npmrc=${{ secrets.NPMRC }}</span></code></pre>
+
+  <div class="callout tip"><b>Why the <code class="inline">if:</code> on push:</b> On pull requests you build (to prove it compiles) but do <em>not</em> push — you don't want PR branches polluting the registry or requiring write creds from forks.</div>
+
+  <h3>11.3 Add scanning &amp; signing (hardened)</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">hardening steps (append to the job)</span></div>
+<pre><code>      - <span class="v">name</span>: <span class="s">Scan image for CVEs (Trivy)</span>
+        <span class="v">uses</span>: <span class="s">aquasecurity/trivy-action@0.24.0</span>
+        <span class="v">with</span>:
+          <span class="v">image-ref</span>: <span class="s">${{ steps.meta.outputs.tags }}</span>
+          <span class="v">format</span>: <span class="s">sarif</span>
+          <span class="v">output</span>: <span class="s">trivy.sarif</span>
+          <span class="v">exit-code</span>: <span class="s">"1"</span>              <span class="c"># fail build on HIGH/CRITICAL</span>
+          <span class="v">severity</span>: <span class="s">CRITICAL,HIGH</span>
+
+      - <span class="v">name</span>: <span class="s">Install cosign</span>
+        <span class="v">uses</span>: <span class="s">sigstore/cosign-installer@v3</span>
+
+      - <span class="v">name</span>: <span class="s">Sign the image (keyless / OIDC)</span>
+        <span class="v">if</span>: <span class="s">github.event_name != 'pull_request'</span>
+        <span class="v">run</span>: <span class="s">cosign sign --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}</span></code></pre>
+
+  <h3>11.4 Bake in CI (many images at once)</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">bake step</span></div>
+<pre><code>      - <span class="v">name</span>: <span class="s">Build all services with Bake</span>
+        <span class="v">uses</span>: <span class="s">docker/bake-action@v5</span>
+        <span class="v">with</span>:
+          <span class="v">files</span>: <span class="s">./docker-bake.hcl</span>
+          <span class="v">targets</span>: <span class="s">default</span>
+          <span class="v">push</span>: <span class="s">true</span></code></pre>
+</section>
+
+<!-- ============ 12. TESTING ============ -->
+<section id="testing">
+  <h2 class="sec"><span class="num">12</span> Test Cases &amp; Validation</h2>
+  <p class="lead">A build that isn't tested is a liability. Here are the layers of testing an enterprise pipeline should include.</p>
+
+  <h3>12.1 Test <em>inside</em> the Dockerfile (fail-fast)</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">Dockerfile (multi-stage with test target)</span></div>
+<pre><code><span class="k">FROM</span> node:20-alpine <span class="k">AS</span> base
+<span class="k">WORKDIR</span> /app
+<span class="k">COPY</span> package*.json ./
+<span class="k">RUN</span> --mount=type=cache,target=/root/.npm npm ci
+
+<span class="k">FROM</span> base <span class="k">AS</span> test
+<span class="k">COPY</span> . .
+<span class="k">RUN</span> npm run lint &amp;&amp; npm test         <span class="c"># build fails if tests fail</span>
+
+<span class="k">FROM</span> base <span class="k">AS</span> prod
+<span class="k">COPY</span> . .
+<span class="k">RUN</span> npm run build &amp;&amp; npm prune --omit=dev
+<span class="k">CMD</span> [<span class="s">"node"</span>, <span class="s">"dist/server.js"</span>]</code></pre>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">run tests in CI without shipping them</span></div>
+<pre><code><span class="c"># Runs ONLY the test stage; nothing is pushed</span>
+docker buildx build --target test .</code></pre>
+
+  <h3>12.2 The test matrix</h3>
+  <table>
+    <tr><th>#</th><th>Test case</th><th>How to verify</th><th>Expected</th></tr>
+    <tr><td>T1</td><td>Image builds for all target platforms</td><td><code>buildx build --platform linux/amd64,linux/arm64</code></td><td>Exit 0; manifest list created</td></tr>
+    <tr><td>T2</td><td>Unit &amp; lint pass during build</td><td><code>--target test</code></td><td>Build fails if any test fails</td></tr>
+    <tr><td>T3</td><td>No secrets leaked into layers</td><td><code>docker history</code> / dive; grep for token</td><td>No credential strings present</td></tr>
+    <tr><td>T4</td><td>Cache actually hits</td><td>Re-run build; check <code>CACHED</code> lines</td><td>2nd run mostly cached, much faster</td></tr>
+    <tr><td>T5</td><td>Container starts &amp; health check passes</td><td><code>docker run</code> + curl <code>/healthz</code></td><td>HTTP 200</td></tr>
+    <tr><td>T6</td><td>Runs on the ARM target</td><td><code>docker run --platform linux/arm64</code></td><td>Starts correctly under emulation</td></tr>
+    <tr><td>T7</td><td>Image is free of HIGH/CRITICAL CVEs</td><td>Trivy/Grype scan</td><td>Scan exit 0</td></tr>
+    <tr><td>T8</td><td>SBOM &amp; provenance attached</td><td><code>docker buildx imagetools inspect</code></td><td>Attestations present</td></tr>
+    <tr><td>T9</td><td>Final image size within budget</td><td><code>docker images</code> size check</td><td>Under agreed threshold</td></tr>
+    <tr><td>T10</td><td>Signature verifies</td><td><code>cosign verify …</code></td><td>Verification succeeds</td></tr>
+  </table>
+
+  <h3>12.3 Smoke-test script (post-build)</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">smoke-test.sh</span></div>
+<pre><code><span class="c">#!/usr/bin/env bash</span>
+<span class="k">set</span> -euo pipefail
+IMG=<span class="s">"ghcr.io/acme/app:${GITHUB_SHA}"</span>
+
+<span class="c"># T5: start the container, wait for health, hit the endpoint</span>
+docker run -d --name smoke -p 8080:8080 <span class="s">"$IMG"</span>
+<span class="k">for</span> i in {1..15}; <span class="k">do</span>
+  <span class="k">if</span> curl -fs http://localhost:8080/healthz; <span class="k">then</span> OK=1; <span class="k">break</span>; <span class="k">fi</span>
+  <span class="k">sleep</span> 2
+<span class="k">done</span>
+docker rm -f smoke
+[ <span class="s">"${OK:-0}"</span> = <span class="s">"1"</span> ] || { <span class="k">echo</span> <span class="s">"❌ health check failed"</span>; <span class="k">exit</span> 1; }
+<span class="k">echo</span> <span class="s">"✅ smoke test passed"</span></code></pre>
+
+  <h3>12.4 Inspecting the result</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">verify.sh</span></div>
+<pre><code><span class="c"># See all platforms + attestations in the manifest list</span>
+docker buildx imagetools inspect ghcr.io/acme/app:1.0
+
+<span class="c"># T8: confirm SBOM &amp; provenance</span>
+docker buildx imagetools inspect ghcr.io/acme/app:1.0 \
+  --format '{{ json .Provenance }}'</code></pre>
+</section>
+
+<!-- ============ 13. SECURITY ============ -->
+<section id="security">
+  <h2 class="sec"><span class="num">13</span> Security &amp; Supply-Chain</h2>
+  <div class="grid g2">
+    <div class="card k"><div class="ico">🔏</div><h4>Attestations (SBOM + Provenance)</h4><p>Add <code class="inline">--sbom=true --provenance=true</code>. Auditors can see exactly what's inside and how it was built (SLSA).</p></div>
+    <div class="card o"><div class="ico">🕵️</div><h4>Vulnerability scanning</h4><p>Scan every image with Trivy/Grype and fail the pipeline on HIGH/CRITICAL findings.</p></div>
+    <div class="card g"><div class="ico">✍️</div><h4>Image signing</h4><p>Sign with cosign keyless OIDC. Enforce verified signatures at deploy time.</p></div>
+    <div class="card b"><div class="ico">🔐</div><h4>Build secrets</h4><p><code class="inline">--secret</code>/<code class="inline">--ssh</code> only — never <code class="inline">ARG</code> or <code class="inline">COPY</code> for credentials.</p></div>
+  </div>
+
+  <div class="callout danger">
+    <b>Security checklist:</b>
+    <ul style="margin:8px 0 0">
+      <li>Pin base images by <strong>digest</strong> (<code class="inline">FROM node:20@sha256:…</code>), not floating tags.</li>
+      <li>Run as a non-root user (<code class="inline">USER app</code>) in the final stage.</li>
+      <li>Use minimal bases (<code class="inline">distroless</code>, <code class="inline">alpine</code>) to shrink the attack surface.</li>
+      <li>Never bake tokens; use mounted secrets and rotate them.</li>
+      <li>Enforce signature + SBOM verification in the deploy gate.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 14. BEST PRACTICES ============ -->
+<section id="bestpractices">
+  <h2 class="sec"><span class="num">14</span> Best Practices</h2>
+  <div class="grid g2">
+    <div class="card g"><div class="ico">🧱</div><h4>Order layers by change frequency</h4><p>Dependencies first, source last → maximal cache reuse.</p></div>
+    <div class="card b"><div class="ico">🎯</div><h4>Use multi-stage builds</h4><p>Build/test in fat stages; copy only artifacts into a slim final stage.</p></div>
+    <div class="card o"><div class="ico">🗄️</div><h4>Always set cache-to/cache-from in CI</h4><p>Fresh runners still get warm caches. Use <code class="inline">mode=max</code>.</p></div>
+    <div class="card p"><div class="ico">🧹</div><h4>Add a .dockerignore</h4><p>Exclude <code class="inline">.git</code>, <code class="inline">node_modules</code>, tests → smaller context, faster uploads.</p></div>
+    <div class="card c"><div class="ico">📌</div><h4>Pin everything</h4><p>Base image digests, action versions, tool versions → reproducible builds.</p></div>
+    <div class="card k"><div class="ico">📄</div><h4>Builds as code (Bake)</h4><p>Commit <code class="inline">docker-bake.hcl</code> so local == CI, zero drift.</p></div>
+  </div>
+
+  <div class="callout tip"><b>Sample <code class="inline">.dockerignore</code>:</b></div>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">.dockerignore</span></div>
+<pre><code>.git
+node_modules
+dist
+**/*.test.js
+.env*
+Dockerfile
+docker-compose*.yml
+README.md</code></pre>
+</section>
+
+<!-- ============ 15. TROUBLESHOOT ============ -->
+<section id="troubleshoot">
+  <h2 class="sec"><span class="num">15</span> Troubleshooting Guide</h2>
+  <table>
+    <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+    <tr><td><em>"multiple platforms feature is currently not supported"</em></td><td>Using the default <code>docker</code> driver</td><td>Create a <code>docker-container</code> builder</td></tr>
+    <tr><td><code>--load</code> fails with multi-arch</td><td>Docker can't load a manifest list</td><td>Build one platform for <code>--load</code>, or use <code>--push</code></td></tr>
+    <tr><td>Cache never hits in CI</td><td>No <code>cache-to</code>, or runner has no local cache</td><td>Add <code>cache-from/to type=gha</code> or registry</td></tr>
+    <tr><td>QEMU build extremely slow</td><td>Emulating full toolchain</td><td>Cross-compile with <code>$BUILDPLATFORM</code> + <code>$TARGETARCH</code></td></tr>
+    <tr><td><em>"exec format error"</em> at runtime</td><td>Wrong arch binary in image</td><td>Use <code>$TARGETARCH</code> to fetch correct binaries</td></tr>
+    <tr><td>Secret not found in build</td><td>Missing <code>--secret</code> flag or wrong <code>id</code></td><td>Match <code>id=</code> in flag and <code>--mount=type=secret,id=</code></td></tr>
+    <tr><td>Disk full on builder</td><td>Cache accumulation</td><td><code>docker buildx prune -f</code>; set GC in <code>buildkitd.toml</code></td></tr>
+    <tr><td>Push denied in PR from fork</td><td>No registry write creds on forks</td><td>Gate push with <code>if: github.event_name != 'pull_request'</code></td></tr>
+  </table>
+</section>
+
+<!-- ============ 16. GLOSSARY ============ -->
+<section id="glossary">
+  <h2 class="sec"><span class="num">16</span> Glossary &amp; Quick Cheat Sheet</h2>
+
+  <h3>Glossary</h3>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td><strong>BuildKit</strong></td><td>The modern build engine daemon behind Buildx.</td></tr>
+    <tr><td><strong>Builder</strong></td><td>A named, configured BuildKit instance.</td></tr>
+    <tr><td><strong>Driver</strong></td><td>How/where BuildKit runs (docker, docker-container, kubernetes, remote).</td></tr>
+    <tr><td><strong>LLB</strong></td><td>Low-Level Build graph — the DAG BuildKit executes.</td></tr>
+    <tr><td><strong>Frontend</strong></td><td>Converts a Dockerfile into LLB.</td></tr>
+    <tr><td><strong>Manifest list</strong></td><td>OCI index mapping one tag to per-architecture images.</td></tr>
+    <tr><td><strong>Exporter</strong></td><td>Output destination: registry, oci, local, docker.</td></tr>
+    <tr><td><strong>Bake</strong></td><td>Declarative build definitions (HCL/JSON/Compose).</td></tr>
+    <tr><td><strong>SBOM</strong></td><td>Software Bill of Materials — inventory of image contents.</td></tr>
+    <tr><td><strong>Provenance</strong></td><td>Attestation describing how the image was built (SLSA).</td></tr>
+    <tr><td><strong>binfmt / QEMU</strong></td><td>Emulation layer enabling cross-architecture builds.</td></tr>
+  </table>
+
+  <h3>One-page command cheat sheet</h3>
+  <div class="code-title"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">buildx-cheatsheet.sh</span></div>
+<pre><code><span class="c"># --- Setup ---</span>
+docker buildx create --name ci --driver docker-container --use
+docker buildx inspect --bootstrap
+docker run --privileged --rm tonistiigi/binfmt --install all
+
+<span class="c"># --- Build ---</span>
+docker buildx build -t app:dev --load .                       <span class="c"># local</span>
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t ghcr.io/acme/app:1.0 --push .                            <span class="c"># multi-arch push</span>
+docker buildx build --target test .                            <span class="c"># run tests</span>
+
+<span class="c"># --- Cache ---</span>
+--cache-from type=gha --cache-to type=gha,mode=max             <span class="c"># in GHA</span>
+--cache-from type=registry,ref=REPO:cache \
+--cache-to   type=registry,ref=REPO:cache,mode=max            <span class="c"># any CI</span>
+
+<span class="c"># --- Secrets ---</span>
+--secret id=npmrc,src=$HOME/.npmrc     --ssh default
+
+<span class="c"># --- Inspect &amp; clean ---</span>
+docker buildx imagetools inspect ghcr.io/acme/app:1.0
+docker buildx du            docker buildx prune -f
+
+<span class="c"># --- Bake ---</span>
+docker buildx bake --push</code></pre>
+
+  <div class="callout pro">
+    <b>You made it to Hero. 🦸</b> You now understand Buildx's architecture, every core object, driver selection, multi-arch builds, layered caching, a hardened enterprise GitHub Actions pipeline, and a full test matrix. Keep this page bookmarked as your reference.
+  </div>
+</section>
+
+<footer>
+  <p><strong>Docker Buildx — Zero to Hero</strong> · Technical reference for engineers &amp; freshers.</p>
+  <p>Generated 2026-09-23 · Self-contained HTML (no external dependencies) · Open in any browser, print to PDF, or host on an internal wiki.</p>
+  <p style="color:var(--muted);font-size:12px">Verify exact flags &amp; action versions against the official Docker Buildx / BuildKit docs, as tooling evolves.</p>
+</footer>
+
+</main>
+</div>
+
+<script>
+  // Scroll progress bar
+  const prog=document.getElementById('prog');
+  window.addEventListener('scroll',()=>{
+    const h=document.documentElement;
+    const p=(h.scrollTop)/(h.scrollHeight-h.clientHeight)*100;
+    prog.style.width=p+'%';
+  });
+  // Active TOC highlight
+  const links=[...document.querySelectorAll('nav.toc a')];
+  const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+  const obs=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        const id='#'+e.target.id;
+        links.forEach(a=>a.style.background = a.getAttribute('href')===id?'#161b22':'');
+        links.forEach(a=>a.style.color = a.getAttribute('href')===id?'#e6edf3':'');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(s=>s&&obs.observe(s));
+</script>
+</body>
+</html>

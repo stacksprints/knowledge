@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 · Technical Q&amp;A — Azure DevOps Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">AZ</div>
+      <div><b>Azure DevOps</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Modules</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Setup</a>
+      <a href="02-boards-work-management.html"><span class="num">02</span>Boards &amp; Work Management</a>
+      <a href="03-repos.html"><span class="num">03</span>Repos &amp; Branching</a>
+      <a href="04-classic-pipelines.html"><span class="num">04</span>Classic Pipelines</a>
+      <a href="05-yaml-pipelines.html"><span class="num">05</span>YAML / Scripted Pipelines</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="06-scenarios.html"><span class="num">06</span>Use Cases &amp; Scenarios</a>
+      <a href="07-interview-qa.html"><span class="num">07</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>07 · Technical Q&amp;A</b>
+    </div>
+
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 07 · Technical Q&amp;A</div>
+      <h1>07 · Technical Discussion — Q&amp;A Bank</h1>
+      <p class="lead">60+ questions from fresher to pro, grouped by topic, each with a model
+      answer. Click any question to reveal the answer. Great for interview prep and self-testing.</p>
+
+      <div class="callout tip">
+        <div class="h">🎓 How to study these</div>
+        <p>Try to answer out loud <em>before</em> expanding. Aim to explain the "why", not just
+        the definition — that's what separates a fresher from a pro. Levels:
+        <span class="level basic">basic</span> <span class="level inter">intermediate</span>
+        <span class="level adv">advanced</span></p>
+      </div>
+
+      <!-- ============ FUNDAMENTALS ============ -->
+      <h2>A · Fundamentals &amp; Platform</h2>
+
+      <details class="qa"><summary><span class="q">Q1</span> What is Azure DevOps and what problem does it solve? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>It's an end-to-end SDLC platform unifying planning (Boards), source control (Repos), CI/CD (Pipelines), testing (Test Plans) and packages (Artifacts). It solves tool fragmentation — one integrated place with full traceability from idea to production instead of stitching disparate tools together.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q2</span> Name the five core services and one line each. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Boards</strong> — agile work tracking; <strong>Repos</strong> — Git source control; <strong>Pipelines</strong> — CI/CD; <strong>Test Plans</strong> — manual/exploratory testing; <strong>Artifacts</strong> — package feeds.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q3</span> Organization vs Project vs Team? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Organization</strong> = top container (billing, users, all projects). <strong>Project</strong> = isolated workspace (its own Boards/Repos/Pipelines). <strong>Team</strong> = a group within a project with its own board, backlog and Area Path.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q4</span> Compare the Basic, Agile, Scrum and CMMI processes. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Basic</strong>: simplest (Issue/Task/Epic, To&nbsp;Do→Doing→Done). <strong>Agile</strong>: User Story, New→Active→Resolved→Closed; bugs as requirements. <strong>Scrum</strong>: Product Backlog Item, New→Approved→Committed→Done. <strong>CMMI</strong>: Requirement + formal change/risk tracking for regulated orgs. You pick one per project and can't switch freely.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q5</span> What are access levels and how do they differ from permissions? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Access levels</strong> (Stakeholder/Basic/Basic+Test Plans) decide which <em>features</em> a user can use and drive licensing. <strong>Permissions</strong> (via security groups) decide what <em>actions</em> they can perform on objects. Both must align — e.g. a Stakeholder can't author pipelines regardless of permissions.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q6</span> If a permission is Allow in one group and Deny in another, what wins? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Deny wins.</strong> An explicit Deny overrides any Allow (except for a few "bypass" permissions held by collection admins). This is why over-using Deny causes hard-to-debug access issues — prefer "Not set" and grant via group membership.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q7</span> Services vs Server edition — and when on-prem? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Services = cloud SaaS (dev.azure.com). Server = on-prem (successor to TFS). Choose Server when regulatory/data-residency rules require code and data to stay inside your own network.</p></div></details>
+
+      <!-- ============ BOARDS ============ -->
+      <h2>B · Boards &amp; Work Management</h2>
+
+      <details class="qa"><summary><span class="q">Q8</span> Explain the Epic → Feature → Story → Task hierarchy. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Epic</strong> = large business goal (quarters). <strong>Feature</strong> = shippable capability (weeks). <strong>User Story</strong> = user-visible value (a sprint). <strong>Task</strong> = concrete dev/QA work (hours). Each level rolls up so leadership sees strategy and devs see detail.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q9</span> Area Path vs Iteration Path. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Area Path = "who/what" (component/team ownership → decides which board). Iteration Path = "when" (sprint/release timeline → schedules the item).</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q10</span> Kanban board vs Sprint Taskboard. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Kanban board = continuous flow of a backlog level across sprints, with WIP limits. Taskboard = one sprint's stories broken into tasks (To Do→In Progress→Done). Groom on Kanban, execute on the Taskboard.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q11</span> What is a WIP limit and why use it? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A cap on how many items can sit in a board column at once. It exposes bottlenecks and forces the team to "stop starting and start finishing", improving flow and reducing context-switching.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q12</span> Burndown vs Velocity vs CFD. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Burndown</strong>: remaining work vs time within a sprint (on track?). <strong>Velocity</strong>: points completed per sprint (forecasting). <strong>CFD</strong> (Cumulative Flow): counts in each state over time — widening bands reveal where WIP is piling up.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q13</span> What is WIQL and give a use case. <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Work Item Query Language — SQL-like language behind queries. Used via REST/CLI to automate reporting or bulk operations, e.g. a nightly job that finds stories with no acceptance criteria, or emails owners of bugs untouched since <code>@Today-30</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q14</span> How would you set up cross-team reporting for a portfolio? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Keep teams in one project separated by Area Paths, use the Epics/Features backlog for the portfolio view, use <strong>Delivery Plans</strong> for a cross-team roadmap, and connect <strong>Power BI</strong> to the Analytics OData feed for custom executive dashboards spanning teams/projects.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q15</span> How do you prevent chronic sprint over-commitment? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use <strong>capacity planning</strong> (hours/day, days off, activity → red bars on over-allocation) combined with <strong>velocity</strong> (commit near the historical points average). Enforce a Definition of Ready so only well-formed stories enter the sprint.</p></div></details>
+
+      <!-- ============ REPOS ============ -->
+      <h2>C · Repos &amp; Branching</h2>
+
+      <details class="qa"><summary><span class="q">Q16</span> Git vs TFVC. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Git = distributed, cheap branching, offline, industry standard. TFVC = centralized legacy. Use Git for everything new.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q17</span> Compare trunk-based, GitHub Flow and GitFlow. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Trunk-based</strong>: tiny short-lived branches, feature flags, best for continuous delivery. <strong>GitHub Flow</strong>: main + feature branches → PR → deploy; simple for web apps. <strong>GitFlow</strong>: main/develop + release/hotfix branches; for versioned/scheduled products but heavier merges.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q18</span> What is a pull request and why gate it? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A PR proposes merging a branch and is the point of code review. Gating it with policies (build must pass, reviewers, linked work item) ensures only reviewed, building, traceable code lands in <code>main</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q19</span> Squash vs merge vs rebase completion. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Squash = one clean commit (loses granular history). Merge (no-FF) = keeps all commits + merge commit. Rebase = linear replay, no merge commit. Semi-linear = rebase + merge commit. Teams often enforce squash for a tidy history.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q20</span> Name five branch policies you'd set on <code>main</code>. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Minimum reviewers (reset on push), build validation, check for linked work items, comment resolution, and automatically-included reviewers for sensitive paths. Optionally a status check from a quality tool and merge-type restriction.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q21</span> How do you link code to work items automatically? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Include <code>#123</code> in the commit message or PR (or <code>AB#123</code> from GitHub). Azure links the commit/PR/build to work item 123, building end-to-end traceability.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q22</span> Mono-repo vs multi-repo — trade-offs? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Mono-repo</strong>: atomic cross-cutting changes, one place to search, simpler dependency management; but larger clones and broader pipeline triggers. <strong>Multi-repo</strong>: independent lifecycles/permissions per service, smaller blast radius; but cross-service changes span multiple PRs. Microservices often favour multi-repo + shared pipeline templates.</p></div></details>
+
+      <!-- ============ CLASSIC ============ -->
+      <h2>D · Classic Pipelines</h2>
+
+      <details class="qa"><summary><span class="q">Q23</span> Build vs Release pipeline. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Build (CI) compiles/tests/packages into an artifact. Release (CD) deploys that artifact through environments with approvals/gates.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q24</span> Microsoft-hosted vs self-hosted agents. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Hosted = clean managed VM per job, zero maintenance, default choice. Self-hosted = your machine, for private network access, custom software, specific hardware, warm caches, or extra capacity.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q25</span> Approvals vs gates. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Approval = human decision. Gate = automated check (Azure Monitor query, REST call, work-item query) re-evaluated on an interval. Combine both for safe Prod deploys.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q26</span> What is a task group and how does it compare to YAML templates? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A task group is classic pipelines' reuse mechanism — a bundle of tasks reused across pipelines, but stored in the DB (not versioned). YAML templates are the superior, git-versioned, parameterized equivalent.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q27</span> Why are classic pipelines harder to maintain? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>They live in the DB, not Git — no version history, no PR review, no diffing, not restorable with the code. YAML fixes all of that, which is why Microsoft steers new work to YAML.</p></div></details>
+
+      <!-- ============ YAML ============ -->
+      <h2>E · YAML / Scripted Pipelines</h2>
+
+      <details class="qa"><summary><span class="q">Q28</span> Stage vs Job vs Step. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Stage = major phase (approvals attach here). Job = steps on one agent (unit of parallelism). Step = one task/script. Stages sequential by default; jobs parallel by default; steps sequential.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q29</span> <code>${{ }}</code> vs <code>$( )</code> vs <code>$[ ]</code>. <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Compile-time template expression / runtime macro / runtime expression, respectively. Parameters use <code>${{ }}</code>; most variables use <code>$( )</code>; values known only at run time (e.g. output vars) use <code>$[ ]</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q30</span> Variables vs parameters. <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Parameters are typed, compile-time inputs that can change the YAML structure and have allowed values. Variables are runtime name/value pairs (can be secret, grouped, Key Vault-backed). Use parameters to shape the pipeline; variables to feed values into steps.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q31</span> How do approvals work in YAML? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Via <strong>Environments</strong>. Attach "Approvals and checks" to an environment (e.g. Prod); a <code>deployment</code> job targeting it waits for approval. Keeps governance out of the YAML.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q32</span> Explain deployment strategies: runOnce, rolling, canary, blue-green. <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>runOnce = deploy once. rolling = update in batches. canary = small % first, then expand. blue-green = deploy to idle env then swap (instant rollback). Canary and blue-green minimize risk and downtime.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q33</span> What is a matrix and when is it useful? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A matrix runs one job across multiple configurations (OS × language version) in parallel. Useful for testing cross-platform/cross-version compatibility efficiently, controlled by <code>maxParallel</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q34</span> Why use pipeline templates? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>DRY + governance: define build logic once, reuse across many pipelines/repos, and enforce mandatory steps (security scans, approved tasks) centrally. Store in a shared repo, reference via <code>resources: repositories</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q35</span> What is a service connection? Prefer secrets or federation? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A secured, access-controlled credential letting pipelines authenticate to external services (Azure, Docker, K8s). Prefer <strong>workload identity federation (OIDC)</strong> over stored secrets so there's no long-lived secret to leak or rotate.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q36</span> "Build once, deploy many" — what and why? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Build a single immutable artifact and deploy the same bits to every environment. Guarantees what was tested in QA reaches Prod unchanged; environment differences come from config/variables, not rebuilds.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q37</span> How do you pass data between jobs/stages? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use <strong>output variables</strong>: set with <code>##vso[task.setvariable variable=x;isOutput=true]</code>, then reference in a later job via <code>dependencies.&lt;job&gt;.outputs['step.x']</code> (or <code>stageDependencies</code> across stages) with <code>$[ ]</code> runtime expressions. Files pass via <strong>pipeline artifacts</strong>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q38</span> How do you secure secrets in pipelines? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Never in YAML/repo. Use secret variables or, better, a <strong>variable group linked to Azure Key Vault</strong>. Secrets are masked in logs and withheld from fork-PR builds. Scope service connections and use least-privilege identities.</p></div></details>
+
+      <!-- ============ SCENARIO/BEHAVIOURAL ============ -->
+      <h2>F · Scenario &amp; Design Questions</h2>
+
+      <details class="qa"><summary><span class="q">Q39</span> Design CI/CD for a team that must deploy to Dev/QA/Prod with manager sign-off on Prod. <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Multi-stage YAML: Build (publish immutable artifact) → Deploy_QA (deployment job, auto) → Deploy_Prod (deployment job targeting a Prod <em>environment</em> with a manager approval check + a gate on incident status). Secrets via Key Vault variable groups; branch policy requires the build to pass before merge.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q40</span> A pipeline works in QA but fails in Prod. First things you check? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Confirm the <em>same artifact</em> deployed (build-once). Diff environment variables/config, service connection permissions, secrets/Key Vault access, agent capabilities, and any environment-specific approvals/gates. Environment drift and config differences are the usual culprits — not the code.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q41</span> How do you enforce that every deployment is traceable to an approved change? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Branch policy requires a linked work item on every PR; the pipeline links build→release; Prod environment requires approval; optionally a gate that verifies an approved Change Request work item exists. Result: from any deploy you can trace back to the story, commits, PR and approver.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q42</span> Your builds are slow. How do you speed them up? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Enable caching (<code>Cache@2</code> for packages/deps), parallelize with jobs/matrix, use self-hosted agents with warm caches, run only affected tests, split build vs test stages, shard tests, and use incremental/Docker layer caching. Measure first with timeline analytics.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q43</span> How would you roll out a risky change safely? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use a <strong>canary</strong> or <strong>blue-green</strong> strategy behind feature flags, with automated gates on error rate/latency (Azure Monitor). Deploy to a small slice, validate health, then expand; roll back instantly (swap slots) if the gate fails.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q44</span> How do you manage config that differs per environment? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Keep one artifact; inject environment-specific values via scoped variables, environment-specific variable groups (Key Vault-linked), and transforms/App Service settings. Never bake environment config into the build.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q45</span> A stakeholder needs visibility but shouldn't touch code. What do you grant? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>The free <strong>Stakeholder</strong> access level — they can view/edit work items, use dashboards and approve releases, but can't access Repos or author pipelines. No licence cost.</p></div></details>
+
+      <!-- ============ MISC / ARTIFACTS / TEST ============ -->
+      <h2>G · Artifacts, Testing &amp; Extras</h2>
+
+      <details class="qa"><summary><span class="q">Q46</span> What is Azure Artifacts and an upstream source? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A package management service hosting Maven/npm/NuGet/Python/Universal feeds. An <strong>upstream source</strong> lets a feed proxy a public registry (e.g. npmjs) so you get caching, one URL, and the ability to vet/retain external packages.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q47</span> How do you publish and consume an internal NuGet package? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Create a feed, use <code>NuGetCommand@2</code>/<code>dotnet</code> tasks to <code>push</code> to it in CI, then add the feed as a package source (via <code>nuget.config</code> or a restore task with the service connection) in consuming projects. Version with SemVer.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q48</span> How do you integrate automated tests and quality gates? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Run unit/integration tests as pipeline steps, <strong>publish test results</strong> (<code>PublishTestResults@2</code>) and <strong>code coverage</strong> (<code>PublishCodeCoverageResults</code>). Add a SonarQube/SonarCloud quality gate as a PR status check so failing quality blocks merge.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q49</span> What are Azure Test Plans for? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Manual and exploratory testing — test cases, test suites, test plans, capturing results and linking them to requirements for quality traceability. Complements (not replaces) automated tests in pipelines.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q50</span> How do you automate Azure DevOps itself? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Via the <strong>REST API</strong> and the <strong>az devops</strong> CLI — create work items, run WIQL, manage pipelines, PRs and permissions from scripts. Combined with <code>$(System.AccessToken)</code>, a pipeline can call the API to, say, auto-create work items or update dashboards.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q51</span> What is a variable group and why prefer Key Vault linkage? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A named set of variables in the Library, shareable across pipelines. Linking to Key Vault means secrets live in Key Vault (central rotation, RBAC, audit) and are pulled at runtime rather than duplicated in each pipeline.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q52</span> How do you trigger one pipeline from another? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use a <strong>pipeline resource</strong> trigger: declare the upstream pipeline under <code>resources: pipelines:</code> with a <code>trigger:</code>; the downstream runs when the upstream completes and can consume its artifacts. Enables build/deploy chaining across repos.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q53</span> What's the difference between CI, Continuous Delivery and Continuous Deployment? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>CI</strong>: auto-build+test every change. <strong>Continuous Delivery</strong>: every green build is <em>deployable</em> and auto-promoted to staging, with a manual gate to Prod. <strong>Continuous Deployment</strong>: every green build goes to Prod automatically, no manual gate. The difference is the final human approval.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q54</span> How do you handle database changes in CD? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Version schema with migration tools (EF Core migrations, DACPAC, Flyway/Liquibase), run migrations as a pipeline step before/with the app deploy, make changes backward-compatible (expand/contract) so blue-green works, and gate destructive changes behind approvals with backups.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q55</span> What is Infrastructure as Code and how does it fit? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Define infra (ARM/Bicep/Terraform) in the repo and deploy it via pipelines with a service connection. Benefits: reproducible environments, PR-reviewed infra changes, and the same governance (approvals/gates) as app deploys.</p></div></details>
+
+      <!-- ============ RAPID FIRE ============ -->
+      <h2>H · Rapid-Fire One-Liners</h2>
+
+      <details class="qa"><summary><span class="q">Q56</span> What links a commit to a work item? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><code>#WorkItemId</code> in the commit/PR (e.g. <code>#123</code>).</p></div></details>
+      <details class="qa"><summary><span class="q">Q57</span> Where do YAML approvals live? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>On the <strong>Environment</strong>, as Approvals and checks.</p></div></details>
+      <details class="qa"><summary><span class="q">Q58</span> Default file name for a YAML pipeline? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><code>azure-pipelines.yml</code> at the repo root.</p></div></details>
+      <details class="qa"><summary><span class="q">Q59</span> Free parallel job allowance for private projects? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>One free Microsoft-hosted job (1,800 min/month) after grant approval, plus one self-hosted job — enough for learning.</p></div></details>
+      <details class="qa"><summary><span class="q">Q60</span> Which macro gives the current sprint in a query? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><code>@CurrentIteration</code>.</p></div></details>
+      <details class="qa"><summary><span class="q">Q61</span> One command to create a work item from the CLI? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><code>az boards work-item create --title "…" --type "User Story"</code>.</p></div></details>
+      <details class="qa"><summary><span class="q">Q62</span> Which permission verb overrides all others? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><strong>Deny.</strong></p></div></details>
+
+      <div class="callout tip">
+        <div class="h">🏆 You made it to Hero</div>
+        <p>If you can answer these confidently and build Use Case 1 from Module 06 hands-on,
+        you understand Azure DevOps end-to-end: work management, source control, and both
+        classic and scripted pipelines. Revisit the modules whenever you need a refresher.</p>
+      </div>
+
+      <div class="pager">
+        <a class="prev" href="06-scenarios.html"><small>← Previous</small><b>06 · Scenarios</b></a>
+        <a class="next" href="index.html"><small>Back to →</small><b>Home &amp; Learning Path</b></a>
+      </div>
+      <p class="foot">Module 07 of 07 · Azure DevOps Zero to Hero — end of handbook</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11 · Advanced Concepts — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+    <div class="nav-group">
+      <h4>Go Further</h4>
+      <a href="11-advanced-concepts.html"><span class="num">11</span>Advanced Concepts</a>
+      <a href="12-advanced-usecases.html"><span class="num">12</span>Advanced Use Cases</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>11 · Advanced Concepts</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 11 · Advanced Concepts</div>
+      <h1>11 · Advanced Concepts</h1>
+      <p class="lead">This module is where a competent pipeline author becomes a platform engineer. You already know how to build once and deploy many; now you will learn how to <b>release safely</b> (rolling, blue-green, canary, and feature-flag rollouts with automated rollback), how to make your supply chain <b>provable</b> (SLSA provenance, SBOMs, keyless signing, and verify-at-deploy gates), how to source secrets at scale without sprawl (OIDC-to-Vault, rotation, org governance), how to keep self-hosted fleets both fast and cheap (autoscaling, ephemeral runners, and concrete cost levers), and how to <b>validate, observe, and govern</b> workflows across an entire organization. Each section is written to be lifted into a real platform: accurate to 2024-era GitHub Actions and the surrounding OpenSSF / Sigstore / HashiCorp ecosystem, with the footguns called out where they actually bite.</p>
+
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🚦</div><h3>Release safely</h3><p>Rolling, blue-green, canary and dark launches — and how each maps onto Actions environments, gates, and weighted routing.</p></div>
+        <div class="feature"><div class="ico">🔗</div><h3>Prove the supply chain</h3><p>Build provenance, SBOMs, cosign keyless signing, and verifying attestations before anything reaches production.</p></div>
+        <div class="feature"><div class="ico">🏛️</div><h3>Govern at scale</h3><p>Required workflows, allowed-actions policy, secret governance, and observability across every repo in the org.</p></div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 1. DEPLOYMENT STRATEGIES -->
+      <!-- ============================================================ -->
+      <h2>1 · Deployment Strategies Deep-Dive</h2>
+      <p>A deployment strategy answers one question: <b>how do new bits reach users without breaking the ones who are already there?</b> The four dominant patterns trade <b>speed</b> against <b>blast radius</b>. Rolling replaces instances gradually in place. Blue-green stands up a whole parallel environment and flips traffic in one cut. Canary sends a small slice of live traffic to the new version and widens it as metrics stay healthy. Feature-flag / dark launch decouples <i>deploy</i> from <i>release</i> entirely — the code ships to everyone but stays dark behind a flag until you turn it on for a cohort. Actions rarely implements the traffic mechanics itself; it <b>orchestrates</b> the platform that does (ECS/Kubernetes, load balancers, slots, flag services) and enforces the <b>gates</b> between phases.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th>Rollout speed</th>
+              <th>Blast radius</th>
+              <th>Rollback</th>
+              <th>Infra cost</th>
+              <th>Complexity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Rolling</b></td>
+              <td>Gradual (batch by batch)</td>
+              <td>Medium — mixed versions serve during the roll</td>
+              <td>Slow — roll the old version forward again</td>
+              <td>Low — no duplicate fleet</td>
+              <td>Low</td>
+            </tr>
+            <tr>
+              <td><b>Blue-green</b></td>
+              <td>Instant cutover after warm-up</td>
+              <td>All-or-nothing — 100% flips at once</td>
+              <td>Instant — flip back to blue</td>
+              <td>High — two full environments</td>
+              <td>Medium</td>
+            </tr>
+            <tr>
+              <td><b>Canary</b></td>
+              <td>Slow &amp; controlled (1% → 100%)</td>
+              <td>Small — only the canary cohort at first</td>
+              <td>Fast — shift weight back to 0%</td>
+              <td>Medium — partial duplicate + routing</td>
+              <td>High — needs metrics + automation</td>
+            </tr>
+            <tr>
+              <td><b>Feature-flag / dark launch</b></td>
+              <td>Deploy anytime; release by toggle</td>
+              <td>Tunable per-flag, per-cohort</td>
+              <td>Instant — flip the flag off (no redeploy)</td>
+              <td>Low infra; flag-service overhead</td>
+              <td>Medium — flag lifecycle discipline</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>How each maps onto GitHub Actions</h3>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3><span class="pill">Rolling</span></h3>
+          <p>Let the platform roll: ECS rolling update with a <b>deployment circuit breaker</b>, or a Kubernetes <code>RollingUpdate</code> with <code>maxSurge</code>/<code>maxUnavailable</code>. Actions just runs <code>kubectl set image</code> / <code>ecs deploy</code> and waits for stability. One environment, one job, cheapest to operate.</p>
+        </div>
+        <div class="card">
+          <h3><span class="pill w">Blue-green</span></h3>
+          <p>Deploy to the idle color (an App Service <b>staging slot</b>, a second ECS <b>target group</b>, or a parallel Deployment) and warm it; the release step is a single swap — <code>az webapp deployment slot swap</code> or moving the ALB listener to the green target group.</p>
+        </div>
+        <div class="card">
+          <h3><span class="pill p">Canary</span></h3>
+          <p>Use <b>weighted routing</b>: ALB weighted target groups, an Ingress/Gateway (NGINX, Istio, Argo Rollouts) percentage, or App Service slot traffic %. Actions drives the phased weights (5 → 25 → 50 → 100) with a <b>bake/analysis step</b> or environment gate between each bump.</p>
+        </div>
+        <div class="card">
+          <h3><span class="pill g">Feature flag / dark</span></h3>
+          <p>Ship the binary through a normal pipeline, then flip a flag in LaunchDarkly / Unleash / OpenFeature. Actions can call the flag API as a post-deploy step, but the <i>release decision</i> lives in the flag system — deploy and release are fully decoupled.</p>
+        </div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    U[Live traffic] --> LB{{Weighted router<br/>ALB / Ingress / slot %}}
+    LB -->|95%| S[Stable v1<br/>current fleet]
+    LB -->|5%| C[Canary v2<br/>new version]
+    C --> M[Analyze metrics<br/>error rate · p95 · saturation]
+    M -->|healthy| P[Shift 25% → 50% → 100%<br/>promote v2]
+    M -->|breach| R[Shift back to 0%<br/>abort &amp; alert]
+    classDef gate fill:#2d333b,stroke:#f0883e,color:#fff;
+    class M gate;
+        </div>
+        <div class="cap">Figure 11.1 — Canary traffic shift: a weighted router sends a small slice to v2; automated analysis promotes on healthy metrics or reverts weight to 0% on a breach.</div>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Choosing a strategy</div>
+        <p>Start from your <b>rollback cost</b> and <b>observability maturity</b>, not from fashion. If you cannot measure error rate and latency per version in near-real-time, <b>canary is a liability</b> — you will promote a bad build blind; use blue-green (instant flip-back) instead. Rolling is the sane default for stateless services where a short mixed-version window is acceptable. Reach for canary only once you have metric-driven analysis (Argo Rollouts, Flagger, CodeDeploy canary, or a custom bake step). And remember the highest-leverage move: <b>feature flags decouple deploy from release</b>, so you can ship continuously and turn features on for 1% of users without any pipeline change at all.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 2. PROGRESSIVE DELIVERY & ROLLBACK -->
+      <!-- ============================================================ -->
+      <h2>2 · Progressive Delivery &amp; Automated Rollback</h2>
+      <p>"Deployed" is not "healthy." Progressive delivery closes that gap by making the pipeline <b>verify</b> each phase and <b>revert automatically</b> when verification fails. Three mechanisms compose: a <b>post-deploy smoke / health check</b> that proves the app actually serves traffic; an <b>automatic rollback</b> that re-deploys the previous known-good version on failure; and a <b>bake time / deployment gate</b> that holds the release while metrics settle before promotion. In Actions the glue is <code>if: failure()</code> (or <code>steps.&lt;id&gt;.outcome</code>) plus an immutable previous-version reference you can redeploy without a rebuild.</p>
+
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🩺</div><h3>Smoke / health check</h3><p>Curl a real endpoint after deploy; fail the job on a non-200 so platform success becomes application success.</p></div>
+        <div class="feature"><div class="ico">↩️</div><h3>Automatic rollback</h3><p>A guarded job that runs only <code>if: failure()</code> and redeploys the prior immutable tag/artifact.</p></div>
+        <div class="feature"><div class="ico">⏲️</div><h3>Bake time / gate</h3><p>Hold between phases while metrics settle — an environment wait timer or an analysis step before promoting.</p></div>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/progressive-deploy.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: progressive-deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.example.com
+    outputs:
+      previous: ${{ steps.record.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Capture the currently-running version BEFORE we change anything,
+      # so a rollback has a concrete target.
+      - name: Record current live version
+        id: record
+        run: echo "previous=$(curl -sf https://app.example.com/version)" &gt;&gt; "$GITHUB_OUTPUT"
+
+      - name: Deploy new version
+        run: ./deploy.sh "${GITHUB_SHA}"
+
+      # Post-deploy smoke test: retry a real health endpoint.
+      - name: Smoke test
+        id: smoke
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://app.example.com/healthz)
+            if [ "$code" = "200" ]; then echo "healthy"; exit 0; fi
+            echo "attempt $i: HTTP $code — retrying"; sleep 6
+          done
+          echo "never healthy"; exit 1
+
+  # Runs ONLY when the deploy job failed — redeploy the prior version.
+  rollback:
+    needs: deploy
+    if: failure()
+    runs-on: ubuntu-latest
+    environment:
+      name: production        # rollback is still a gated production change
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Re-deploy previous known-good version
+        run: ./deploy.sh "${{ needs.deploy.outputs.previous }}"
+</code></pre>
+
+      <div class="callout note">
+        <div class="h">📝 Bake time without burning a runner</div>
+        <p>Do not <code>sleep 900</code> inside a job to "bake" — you pay for idle runner minutes. Prefer an <b>Environment wait timer</b> (server-side, free) between a canary phase and full promotion, or split the release into two workflow runs so nothing holds a runner while metrics settle. For real metric-driven baking, delegate to a controller like <b>Argo Rollouts</b>/<b>Flagger</b> (Kubernetes) or <b>CodeDeploy</b> canary (AWS) and let Actions just trigger and observe.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>if: failure()</code> only sees jobs it <code>needs</code></div>
+        <p>A rollback job must declare <code>needs: [deploy]</code> for <code>failure()</code> to reflect the deploy's outcome — a job with no <code>needs</code> evaluates status conditions against the whole workflow and can fire at the wrong time. Also prefer <code>if: failure()</code> over <code>if: ${{ failure() }}</code> for status functions, and remember that <code>failure()</code> is short-circuited by a cancelled run — use <code>always() &amp;&amp; ...</code> deliberately if you also want to react to cancellation.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 3. SUPPLY-CHAIN SECURITY -->
+      <!-- ============================================================ -->
+      <h2>3 · Supply-Chain Security (Advanced)</h2>
+      <p>A modern release must be able to answer "<b>where did this artifact come from, and can you prove it wasn't tampered with?</b>" That is the domain of <b>SLSA</b> (Supply-chain Levels for Software Artifacts). The building blocks on GitHub are: <b>build provenance</b> (a signed statement of how/where an artifact was built) via <span class="objref">actions/attest-build-provenance</span>; an <b>SBOM</b> (a machine-readable inventory of every component) via Syft / <span class="objref">anchore/sbom-action</span>; <b>keyless signing</b> of container images with <b>cosign</b> backed by Sigstore + OIDC (no private key to leak); and <b>verification at deploy</b> so unsigned or unattested images are rejected before they run.</p>
+
+      <h3>SLSA levels at a glance</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Level</th>
+              <th>Requirement (v1.0 Build track)</th>
+              <th>What it buys you</th>
+              <th>Typical GitHub implementation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>L0</b></td>
+              <td>No guarantees</td>
+              <td>Nothing — baseline</td>
+              <td>Ad-hoc local builds</td>
+            </tr>
+            <tr>
+              <td><b>L1</b></td>
+              <td>Provenance <i>exists</i> and is distributed</td>
+              <td>Consumers can see how it was built</td>
+              <td>Generate provenance in a workflow</td>
+            </tr>
+            <tr>
+              <td><b>L2</b></td>
+              <td>Provenance is <i>signed</i> by a hosted build platform</td>
+              <td>Tamper-evident; forgery needs platform compromise</td>
+              <td><code>attest-build-provenance</code> on GitHub-hosted runners</td>
+            </tr>
+            <tr>
+              <td><b>L3</b></td>
+              <td>Hardened, isolated builds; non-falsifiable provenance</td>
+              <td>Strong resistance to insider/build tampering</td>
+              <td>SLSA GitHub generator (reusable workflow) with isolation</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📝 Attestations, provenance, SBOM, signature — how they relate</div>
+        <p>An <b>attestation</b> is a signed statement <i>about</i> an artifact. <b>Provenance</b> is one kind of attestation (the build recipe). An <b>SBOM</b> is a different kind (the ingredient list). A <b>signature</b> (cosign) binds a key/identity to the artifact digest. GitHub's <code>attest-*</code> actions store attestations in the <b>Sigstore transparency log</b> and the repo's attestations API; cosign stores signatures/attestations alongside the image in the registry. They are complementary — use both.</p>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/build-attest-sign.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: build-attest-sign
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+# Least privilege, then grant exactly what supply-chain steps need.
+permissions:
+  contents: read
+  packages: write          # push image to GHCR
+  id-token: write          # keyless signing + provenance (Sigstore OIDC)
+  attestations: write      # store the build-provenance attestation
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build &amp; push (capture the immutable digest)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
+
+      # 1) Build provenance attestation (SLSA), keyed to the digest.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      # 2) Generate an SBOM (SPDX) from the built image.
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      # 3) Attach the SBOM as an attestation bound to the digest.
+      - name: Attest SBOM
+        uses: actions/attest-sbom@v1
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          sbom-path: sbom.spdx.json
+          push-to-registry: true
+
+      # 4) Keyless image signature via cosign (Sigstore + OIDC).
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign image (keyless — no private key stored)
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: cosign sign --yes "${IMAGE}@${{ steps.build.outputs.digest }}"
+</code></pre>
+
+      <p>At deploy time you reverse the process: <b>verify before you run</b>. Reject any image whose signature or provenance does not match your expected workflow identity.</p>
+
+      <div class="code-head"><span>verify-at-deploy.sh</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Verify the keyless signature came from THIS repo's workflow identity.
+cosign verify \
+  --certificate-identity-regexp "https://github.com/acme/orders-api/.github/workflows/.+" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  "ghcr.io/acme/orders-api@sha256:abc123..."
+
+# Verify GitHub-native build provenance with the gh CLI.
+gh attestation verify \
+  "oci://ghcr.io/acme/orders-api@sha256:abc123..." \
+  --repo acme/orders-api
+</code></pre>
+
+      <div class="callout danger">
+        <div class="h">🛑 Verify the identity, not just "a signature exists"</div>
+        <p>A signature only means <i>someone</i> signed it. Attackers can sign their own malicious image. The security comes from pinning <code>--certificate-identity(-regexp)</code> to <b>your</b> workflow and <code>--certificate-oidc-issuer</code> to GitHub's issuer. Verifying without those flags is theater. Enforce verification as an <b>admission gate</b> (Kyverno / Sigstore policy-controller in Kubernetes, or a mandatory verify step before deploy) so an unsigned image can never reach production.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Pin to digests, and mind the permissions</div>
+        <p>Provenance and signatures bind to an immutable <code>@sha256:</code> <b>digest</b>, never a mutable tag — always deploy and verify by digest. And the three permissions <code>id-token: write</code>, <code>attestations: write</code>, and <code>packages: write</code> should be granted only in the job that needs them; a workflow-wide grant widens the blast radius of any compromised step.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 4. SECRETS MANAGEMENT AT SCALE -->
+      <!-- ============================================================ -->
+      <h2>4 · Secrets Management at Scale</h2>
+      <p>Storing secrets in GitHub works for a handful of repos; it does not scale to hundreds. The end-state is <b>keyless everywhere</b> (OIDC to your cloud and to a secrets broker), with GitHub holding as few long-lived secrets as possible. The strongest pattern is <b>OIDC to HashiCorp Vault</b> using the <span class="objref">JWT auth method</span>: the workflow presents its GitHub OIDC token, Vault validates the claims (repo, ref, environment) against a bound role, and returns short-lived secrets scoped to that run — nothing static is ever stored in GitHub.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sourcing option</th>
+              <th>Scope / lifetime</th>
+              <th>Rotation</th>
+              <th>Tradeoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Repository secret</b></td>
+              <td>One repo; long-lived</td>
+              <td>Manual, per repo</td>
+              <td>Simple but sprawls — N repos = N copies to rotate</td>
+            </tr>
+            <tr>
+              <td><b>Organization secret</b></td>
+              <td>Many repos (with visibility policy); long-lived</td>
+              <td>Manual, but once org-wide</td>
+              <td>Central, but a broad blast radius if leaked</td>
+            </tr>
+            <tr>
+              <td><b>Environment secret</b></td>
+              <td>One environment; gated by protection rules</td>
+              <td>Manual, per env</td>
+              <td>Best GitHub-native scoping (pairs with approvals)</td>
+            </tr>
+            <tr>
+              <td><b>OIDC → cloud (no secret)</b></td>
+              <td>Per-job; minutes</td>
+              <td>N/A — nothing stored</td>
+              <td>Best for cloud auth; needs trust-policy setup</td>
+            </tr>
+            <tr>
+              <td><b>OIDC → Vault / broker</b></td>
+              <td>Per-job; short TTL leases</td>
+              <td>Automatic (dynamic secrets)</td>
+              <td>Strongest at scale; adds Vault as a dependency</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>vault-oidc.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: fetch-secrets-from-vault
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write          # mint the GitHub OIDC JWT for Vault
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Exchange the GitHub OIDC token for short-lived Vault secrets.
+      # Vault validates bound_claims (repo/ref/env) on the JWT role.
+      - name: Import secrets from Vault
+        id: secrets
+        uses: hashicorp/vault-action@v3
+        with:
+          url: https://vault.example.com:8200
+          method: jwt
+          role: gha-orders-api          # Vault role bound to this repo's OIDC claims
+          # Pull only what this job needs — least privilege at the secret level.
+          secrets: |
+            secret/data/orders-api/db  password | DB_PASSWORD ;
+            secret/data/orders-api/api token     | API_TOKEN
+
+      - name: Use the leased secrets
+        run: ./run-migration.sh    # DB_PASSWORD / API_TOKEN are masked env vars
+</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Kill secret sprawl with these four moves</div>
+        <p><b>(1)</b> Replace every static cloud key with <b>OIDC federation</b>. <b>(2)</b> Prefer <b>dynamic secrets</b> (Vault DB/cloud engines) that are minted per-run and auto-expire, so a leaked value is useless in minutes. <b>(3)</b> Scope with <b>environment secrets</b> so a value only exists where an approval gate protects it. <b>(4)</b> Centralize governance: one org policy, an inventory of who-can-read-what, and rotation as code — not a spreadsheet. The goal is that a leaked log line exposes at most a secret that already expired.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Org secrets are convenient and dangerous</div>
+        <p>An org secret readable by <i>all repositories</i> means any repo — including a low-trust or newly created one — can print it. Restrict org-secret visibility to <b>selected repositories</b>, prefer environment scoping for anything production-grade, and never let a fork's <code>pull_request</code> workflow reach a production secret (forked PRs don't get secrets by default — keep it that way).</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 5. SELF-HOSTED AUTOSCALING & COST -->
+      <!-- ============================================================ -->
+      <h2>5 · Self-Hosted Autoscaling &amp; Cost Optimization</h2>
+      <p>At scale you outgrow GitHub-hosted runners for either cost, hardware (GPU, big builds), or network-isolation reasons. The modern answer is <b>Actions Runner Controller (ARC)</b> on Kubernetes, which scales runners as pods. ARC's current mode uses <b>runner scale sets</b> that register with GitHub and spin <b>ephemeral, just-in-time (JIT)</b> runners: each job gets a fresh pod that is destroyed afterward, so there is no state leakage between jobs and no long-lived runner to compromise. The other half of the story is <b>cost</b> — both billed minutes (hosted) and compute spend (self-hosted) respond to a handful of concrete levers.</p>
+
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">📈</div><h3>Scale sets</h3><p>ARC listens for queued jobs and scales runner pods up to demand, down to zero when idle — no idle fleet.</p></div>
+        <div class="feature"><div class="ico">💥</div><h3>Ephemeral / JIT</h3><p>One job per runner, then the pod is destroyed. Clean state every time; no cross-job contamination.</p></div>
+        <div class="feature"><div class="ico">🎯</div><h3>Right-sizing</h3><p>Match runner CPU/RAM (or GitHub larger-runner size) to the job — oversized runners waste money on every run.</p></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cost lever</th>
+              <th>What it does</th>
+              <th>When it pays off</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Concurrency + cancel-in-progress</b></td>
+              <td>Cancels superseded PR runs when a new commit lands</td>
+              <td>Busy PRs with frequent pushes — stops burning minutes on stale commits</td>
+            </tr>
+            <tr>
+              <td><b>Caching</b></td>
+              <td>Restores deps / build layers instead of rebuilding</td>
+              <td>Any repo with heavy dependency install or Docker builds</td>
+            </tr>
+            <tr>
+              <td><b>Right-sizing runners</b></td>
+              <td>Use the smallest runner that meets the job's needs</td>
+              <td>Default 2-core is plenty for most CI; reserve big runners for real bottlenecks</td>
+            </tr>
+            <tr>
+              <td><b>Larger runners (tradeoff)</b></td>
+              <td>More cores finish faster but cost a higher per-minute multiplier</td>
+              <td>Only when wall-clock savings beat the multiplier (e.g. compile-bound builds)</td>
+            </tr>
+            <tr>
+              <td><b>Scheduled vs on-demand</b></td>
+              <td>Move non-urgent work (nightly scans, full E2E) off the PR hot path</td>
+              <td>Expensive suites that don't need to gate every push</td>
+            </tr>
+            <tr>
+              <td><b>Spot / preemptible (self-hosted)</b></td>
+              <td>Run ephemeral runners on spot instances</td>
+              <td>Retry-safe CI — because jobs are ephemeral, a reclaimed node just re-queues</td>
+            </tr>
+            <tr>
+              <td><b>Scale to zero</b></td>
+              <td>ARC removes all runner pods when the queue is empty</td>
+              <td>Spiky, bursty workloads — pay only while jobs run</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Budgeting minutes</div>
+        <p>Track spend where it actually accrues: a <b>3-way matrix</b> is 3× the minutes, <b>larger runners</b> bill at a multiplier per minute, and <code>wait-for-service-stability</code> holds a runner idle-but-billed. The cheapest minute is the one you don't run — <code>paths:</code> filters, <code>cancel-in-progress</code>, and caching usually save more than any runner swap. For self-hosted, remember the bill flips: minutes are "free" but you pay for <b>compute and idle capacity</b>, so scale-to-zero and spot are your biggest levers. Watch <b>cache eviction</b> too — GitHub evicts least-recently-used caches over the 10 GB/repo limit, so a bloated cache silently stops helping.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 6. TESTING & VALIDATING WORKFLOWS -->
+      <!-- ============================================================ -->
+      <h2>6 · Testing &amp; Validating Workflows</h2>
+      <p>Workflow YAML is code, and untested code rots. Treat <code>.github/workflows/</code> like any other source: lint it statically, run it locally where feasible, scan it for security anti-patterns, and gate merges on the results. The ecosystem gives you a tight toolchain — <b>actionlint</b> for static correctness, <b>act</b> for local execution, and <b>zizmor</b> plus <b>OpenSSF Scorecard</b> for security posture.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool</th>
+              <th>What it catches</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>actionlint</b></td>
+              <td>Invalid workflow syntax, bad <code>runs-on</code> labels, broken <code>${{ }}</code> expressions, shellcheck issues in <code>run:</code>, undefined <code>needs</code>/matrix references</td>
+            </tr>
+            <tr>
+              <td><b>act</b></td>
+              <td>Runtime behavior locally in Docker — fast feedback on job wiring before pushing (not a perfect hosted-runner replica)</td>
+            </tr>
+            <tr>
+              <td><b>zizmor</b></td>
+              <td>Security anti-patterns: injectable <code>${{ github.* }}</code> in <code>run:</code>, overbroad <code>permissions</code>, unpinned actions, dangerous <code>pull_request_target</code> usage</td>
+            </tr>
+            <tr>
+              <td><b>OpenSSF Scorecard</b></td>
+              <td>Repo-level supply-chain health: token permissions, pinned dependencies, branch protection, dangerous workflow patterns</td>
+            </tr>
+            <tr>
+              <td><b>Required status checks</b></td>
+              <td>Enforces that lint/scan/test jobs must pass before a PR can merge (branch protection)</td>
+            </tr>
+            <tr>
+              <td><b>Schema validation</b></td>
+              <td>Catches structural errors against the workflow JSON schema in editors and CI</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/lint-workflows.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: lint-workflows
+
+on:
+  pull_request:
+    paths: [".github/workflows/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Run actionlint; it bundles shellcheck for `run:` blocks.
+      - name: Run actionlint
+        run: |
+          bash &lt;(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint -color
+
+  zizmor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Security-scan workflows
+        run: pipx run zizmor .github/workflows
+</code></pre>
+
+      <div class="callout note">
+        <div class="h">📝 Testing composite actions</div>
+        <p>A composite action is code you ship to other teams — give it its own test workflow. Add a job in the action's repo that <code>uses: ./</code> (the local action) with representative inputs and asserts the outputs, run it in a matrix across OSes if you claim cross-platform support, and pin a real example in the README that the CI actually executes. For heavier logic, factor it into a script the action calls so you can unit-test the script directly.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 7. OBSERVABILITY & NOTIFICATIONS -->
+      <!-- ============================================================ -->
+      <h2>7 · Observability &amp; Notifications</h2>
+      <p>You cannot improve a pipeline you cannot see. Actions gives you several native surfaces: <span class="objref">$GITHUB_STEP_SUMMARY</span> renders Markdown dashboards straight into the run page; <b>workflow annotations</b> (<code>::error::</code>, <code>::warning::</code>) surface problems inline on the diff; the <b>REST/GraphQL run APIs</b> expose timing and status for external dashboards; and <b>OpenTelemetry exporters</b> can ship spans per job/step to your tracing backend. On top of that, wire <b>failure notifications</b> to Slack or Teams so humans hear about broken deploys without watching the tab.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Step summaries as dashboards</h3>
+          <p>Append Markdown to <code>$GITHUB_STEP_SUMMARY</code> — tables of test results, coverage, deployed version, image digest. It becomes the run's front page, no external tooling required.</p>
+        </div>
+        <div class="card">
+          <h3>Telemetry &amp; timing</h3>
+          <p>Export per-step spans with an OpenTelemetry action to find slow steps across many runs, or poll the run API to build a "pipeline health" board (duration, flakiness, queue time).</p>
+        </div>
+      </div>
+
+      <div class="code-head"><span>notify-on-failure.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: deploy-with-notify
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        run: ./deploy.sh
+
+      # Write a dashboard into the run page.
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Deploy report"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Actor  | ${GITHUB_ACTOR} |"
+            echo "| Result | ${{ job.status }} |"
+          } &gt;&gt; "$GITHUB_STEP_SUMMARY"
+
+      # Post to Slack ONLY when something failed.
+      - name: Notify Slack on failure
+        if: failure()
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": ":red_circle: Deploy failed for ${{ github.repository }} @ ${{ github.sha }} — ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Alert on signal, not noise</div>
+        <p>Notify on <b>failure of protected branches and deploys</b>, not on every PR check — a channel that pings on green runs gets muted, and then the real failure is missed too. Include a <b>deep link to the run</b> and the <b>commit SHA</b> in every alert so the responder is one click from context. For deployment status specifically, use the <b>Deployments API</b> / environment URL so the state shows up on the repo and PR, not just in chat.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 8. GOVERNANCE AT ORG SCALE -->
+      <!-- ============================================================ -->
+      <h2>8 · Governance at Organization Scale</h2>
+      <p>One repo's discipline does not make an org secure — governance has to be enforced <b>centrally and server-side</b> so individual teams cannot opt out. GitHub gives you the controls: <b>required workflows</b> (now delivered via <b>repository rulesets</b>) run a mandated workflow on every targeted repo; an <b>allowed-actions policy</b> restricts which actions can run at all; <b>reusable workflows</b> standardize the golden path; <b>CODEOWNERS</b> on <code>.github/</code> forces review of pipeline changes; and <b>environment + branch protection rulesets</b> gate what can deploy and merge.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Governance control</th>
+              <th>What it enforces</th>
+              <th>Where it lives</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Required workflows (rulesets)</b></td>
+              <td>A mandated CI/security workflow runs on every targeted repo's PRs</td>
+              <td>Org rulesets → workflows</td>
+            </tr>
+            <tr>
+              <td><b>Allowed-actions policy</b></td>
+              <td>Only permitted actions run — allow list, "verified creators," or SHA-pinned only</td>
+              <td>Org/repo → Actions settings</td>
+            </tr>
+            <tr>
+              <td><b>Default <code>GITHUB_TOKEN</code> permissions</b></td>
+              <td>Org-wide read-only token default; workflows opt up explicitly</td>
+              <td>Org → Actions → Workflow permissions</td>
+            </tr>
+            <tr>
+              <td><b>Reusable-workflow standardization</b></td>
+              <td>Teams call a hardened golden-path workflow instead of hand-rolling</td>
+              <td><code>workflow_call</code> in a central repo</td>
+            </tr>
+            <tr>
+              <td><b>CODEOWNERS on <code>.github/</code></b></td>
+              <td>Platform team must review any change to workflows/actions</td>
+              <td><code>.github/CODEOWNERS</code></td>
+            </tr>
+            <tr>
+              <td><b>Branch protection / rulesets</b></td>
+              <td>Required checks, signed commits, no force-push, required reviewers</td>
+              <td>Repo/org rulesets</td>
+            </tr>
+            <tr>
+              <td><b>Environment protection</b></td>
+              <td>Required reviewers, wait timers, deployment branch policies</td>
+              <td>Repo → Environments</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Pin actions, and prefer SHA over tag</div>
+        <p>An allowed-actions policy of "verified creators only" still trusts a <i>mutable</i> tag — <code>@v4</code> can be re-pointed at malicious code after a maintainer account compromise. For high-trust pipelines, require actions pinned to a full <b>commit SHA</b> (<code>uses: actions/checkout@8e5e7e...</code>) and use Dependabot to bump them. Combine the allow list with SHA pinning and CODEOWNERS review, and a supply-chain attack has to defeat three independent controls.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📝 Standardize with a golden-path reusable workflow</div>
+        <p>The most effective governance is making the secure way the <i>easy</i> way. Publish a central <code>build-test-deploy.yml</code> reusable workflow that already encodes least-privilege permissions, pinned actions, OIDC auth, and required scans — then teams call it in three lines. Pair it with a required ruleset so the mandated security scan runs even on repos that ignored the golden path.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- 9. PERFORMANCE & CACHING -->
+      <!-- ============================================================ -->
+      <h2>9 · Performance &amp; Caching Deep-Dive</h2>
+      <p>Fast pipelines are cheaper and change developer behavior — a 3-minute CI gets run constantly, a 30-minute one gets bypassed. The big levers are <b>dependency caching</b> (skip re-downloading), <b>Docker buildx layer caching</b> (skip re-building unchanged layers), <b>remote build caches</b> (share work across machines with Turborepo/Nx), and <b>parallelism</b> via matrix and test sharding. Understanding the <b>cache key model</b> is the whole game: an exact key <b>hit</b> restores instantly; on a miss, <code>restore-keys</code> provide a partial (prefix) restore that you then top up.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Approach</th>
+              <th>Mechanism</th>
+              <th>Best for</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Dependency cache</b></td>
+              <td><code>actions/cache</code> keyed on lockfile hash + <code>restore-keys</code> prefix fallback</td>
+              <td>npm / pip / Maven / Gradle installs</td>
+            </tr>
+            <tr>
+              <td><b>setup-* built-in cache</b></td>
+              <td><code>cache: npm</code> on <code>setup-node</code> etc. — zero-config lockfile caching</td>
+              <td>The simple, common case</td>
+            </tr>
+            <tr>
+              <td><b>Buildx <code>type=gha</code></b></td>
+              <td>Docker layer cache stored in the GitHub Actions cache backend</td>
+              <td>Single-repo image builds</td>
+            </tr>
+            <tr>
+              <td><b>Buildx <code>type=registry</code></b></td>
+              <td>Layer cache pushed to a registry — shareable across repos/runners</td>
+              <td>Multi-repo / self-hosted fleets wanting durable shared cache</td>
+            </tr>
+            <tr>
+              <td><b>Remote build cache</b></td>
+              <td>Turborepo / Nx remote cache keyed on task inputs</td>
+              <td>Monorepos — skip tasks unchanged since any prior run</td>
+            </tr>
+            <tr>
+              <td><b>Test sharding / matrix</b></td>
+              <td>Split the suite across N parallel jobs</td>
+              <td>Large test suites — wall-clock scales with shard count</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>cache-and-buildx.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Dependency cache: exact key on lockfile, prefix fallback on miss.
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - run: npm ci
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Docker layer cache in the GHA backend: read old layers, write new.
+      - name: Build image with layer cache
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Shard a large test suite across parallel jobs.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Run shard ${{ matrix.shard }} of 4
+        run: npm test -- --shard=${{ matrix.shard }}/4
+</code></pre>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Cache correctness &amp; the 10 GB limit</div>
+        <p>A cache is only as good as its <b>key</b>. Key on the <i>real</i> inputs (lockfile hash, tool version, OS) — too loose and you restore stale deps; too tight and you never hit. Caches are <b>immutable once written</b> for a key, so bump the key to invalidate. Mind scope: caches are <b>branch-scoped</b> with fallback to the default branch, so a PR can read <code>main</code>'s cache but not sibling PRs'. And GitHub keeps only <b>10 GB per repo</b>, evicting least-recently-used — a bloated <code>mode=max</code> layer cache can evict your dependency cache, so measure before hoarding.</p>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 <code>type=gha</code> vs <code>type=registry</code></div>
+        <p>Use <code>type=gha</code> for the common single-repo case — it's zero-infra and lives in the same 10 GB budget. Switch to <code>type=registry</code> when you need the layer cache to be <b>durable and shared</b> across many repos or a self-hosted fleet (it isn't subject to the Actions cache eviction), at the cost of registry storage and pull time. On monorepos, a <b>remote task cache</b> (Turborepo/Nx) usually beats layer caching because it skips whole tasks, not just image layers.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- CHECK YOURSELF -->
+      <!-- ============================================================ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> When would you choose canary over blue-green, and what's the prerequisite? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Choose <b>canary</b> when you want to limit the blast radius of a bad release to a small percentage of live users and you have the <b>observability to make an automated go/no-go decision</b> — per-version error rate, p95 latency, and saturation available in near-real-time. Canary shines for high-traffic services where 1% of traffic is still statistically meaningful. Choose <b>blue-green</b> when you need an <b>instant, all-or-nothing cutover with instant rollback</b> (flip back to blue) and can afford two full environments, or when you <i>lack</i> reliable per-version metrics — canary without analysis is just a slow blind rollout. The hard prerequisite for canary is metric-driven analysis (Argo Rollouts, Flagger, CodeDeploy canary, or a bespoke bake step); without it, canary's main advantage evaporates and blue-green is safer.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why does <code>if: failure()</code> on a rollback job require <code>needs</code>, and what does cancellation do to it? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><code>failure()</code> evaluates the status of the jobs the current job <b>depends on</b>. If the rollback job doesn't declare <code>needs: [deploy]</code>, its condition is assessed against the overall workflow context rather than the deploy's outcome, so it can fire at the wrong time or not reflect the deploy at all. Declaring <code>needs</code> ties the rollback's <code>failure()</code> to the deploy job specifically. Regarding cancellation: <code>failure()</code> returns <code>false</code> for a cancelled run — so a job guarded only by <code>if: failure()</code> will <b>not</b> run if the workflow was cancelled. If you want rollback to also handle cancellation you must write <code>if: always() &amp;&amp; (needs.deploy.result == 'failure' || needs.deploy.result == 'cancelled')</code> deliberately.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What's the difference between build provenance, an SBOM, and a cosign signature — and why use all three? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>They answer different questions about the same artifact. <b>Build provenance</b> (SLSA, via <code>attest-build-provenance</code>) is a signed statement of <i>how and where</i> it was built — which repo, workflow, commit, and runner produced this digest. An <b>SBOM</b> (via Syft / <code>anchore/sbom-action</code>) is the <i>ingredient list</i> — every package and version inside, which is what lets you answer "am I affected by CVE-X?" instantly. A <b>cosign signature</b> binds a trusted <i>identity</i> (keyless, via Sigstore + GitHub OIDC) to the artifact digest so a verifier can confirm it came from you and wasn't swapped. You use all three because they're complementary: provenance proves origin, the SBOM enables vulnerability triage, and the signature enables an admission gate that rejects anything not signed by your workflow identity. Crucially, verification must pin the certificate identity and OIDC issuer — otherwise "signed" only means "someone signed it."</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Which permissions does keyless signing + provenance require, and why grant them narrowly? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>You need <code>id-token: write</code> (to mint the GitHub OIDC token that Sigstore/cosign exchange for a short-lived signing certificate), <code>attestations: write</code> (to store the provenance/SBOM attestation via the GitHub attestations API), and <code>packages: write</code> if you're pushing the image to GHCR. Grant them at the <b>job</b> level, not workflow-wide, because any step in a job runs with that job's token — a compromised or malicious dependency in a broadly-permissioned job could mint tokens or write attestations it shouldn't. Keeping the workflow default at <code>contents: read</code> and elevating only the build/sign job minimizes the blast radius.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How does OIDC-to-Vault beat storing secrets in GitHub, and how does Vault know to trust the run? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>With <code>hashicorp/vault-action</code> using <code>method: jwt</code>, the workflow presents its <b>GitHub OIDC token</b> (enabled by <code>id-token: write</code>) to Vault. Vault's JWT auth backend validates the token's signature against GitHub's issuer and checks <b>bound claims</b> — the role is configured to only accept tokens whose <code>repository</code>, <code>ref</code>, and/or <code>environment</code> claims match. On success Vault returns <b>short-lived, run-scoped secrets</b> (ideally <i>dynamic</i> secrets like a per-run database credential that auto-expires). This beats stored GitHub secrets three ways: nothing long-lived sits in GitHub to leak; the credential's TTL is minutes, so a leaked log line is quickly useless; and rotation is automatic because dynamic secrets are minted fresh each run. The trust anchor is entirely the OIDC claim binding — Vault will reject a token from any repo/ref/environment not on the role.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What does "ephemeral / JIT" mean for ARC runners, and why is it more secure? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>With Actions Runner Controller, a <b>runner scale set</b> listens for queued jobs and spins up a fresh runner pod per job using a <b>just-in-time (JIT)</b> registration token. That runner accepts exactly <b>one job</b> and is then destroyed — it never runs a second job. This is more secure than long-lived runners because there's <b>no state leakage</b> between jobs (a malicious job can't leave behind a modified toolchain, cached credential, or backdoor for the next job), the attack window is a single job's duration, and there's no persistent runner to compromise and squat on. It also composes beautifully with cost optimization: because runners are disposable and jobs re-queue cleanly, you can run them on <b>spot/preemptible</b> nodes and <b>scale to zero</b> when idle.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why pin actions to a commit SHA instead of a tag, even with an allowed-actions policy? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A tag like <code>@v4</code> is a <b>mutable pointer</b> — the maintainer (or an attacker who compromises the maintainer's account) can re-point it at new code, and your pipeline will silently run it on the next execution. An allowed-actions policy that trusts "verified creators" still trusts whatever those creators' <i>mutable tags</i> currently point to. Pinning to a full <b>commit SHA</b> (<code>uses: actions/checkout@8e5e7e...</code>) makes the reference <b>immutable</b>: you run exactly the reviewed code until you consciously bump the SHA (Dependabot can raise PRs for this). Defense in depth layers this with the allow list (which actions may run at all) and CODEOWNERS review on <code>.github/</code> (who may change pipeline code), so a supply-chain attack must defeat three independent controls.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do cache keys and <code>restore-keys</code> work, and what are the scoping and size gotchas? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><code>actions/cache</code> first looks for an <b>exact match</b> on <code>key</code> (typically <code>os-tool-${{ hashFiles('lockfile') }}</code>). On a hit it restores and skips saving. On a miss it walks <code>restore-keys</code> in order, doing a <b>prefix match</b> to restore the most recent partial cache (e.g. the previous lockfile's deps), then your install step tops up the delta and a <b>new</b> cache is saved under the exact key at job end. Gotchas: caches are <b>immutable per key</b> — to invalidate you must change the key, not overwrite. Scope is <b>branch-based</b> — a job can read caches from its own branch and fall back to the default branch, but not from unrelated sibling branches, so PRs share the base branch's cache but not each other's. And there's a hard <b>10 GB per repository</b> limit with least-recently-used eviction, so an oversized Docker <code>mode=max</code> layer cache can evict your dependency cache and quietly make CI slower — measure cache sizes rather than caching everything.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="10-interview-qa.html"><small>← Previous</small><b>10 · Technical Q&amp;A</b></a>
+        <a class="next" href="12-advanced-usecases.html"><small>Next →</small><b>12 · Advanced Use Cases</b></a>
+      </div>
+      <p class="foot">Module 11 of 12 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

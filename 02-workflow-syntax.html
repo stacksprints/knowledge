@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 · Workflow Syntax Reference — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>02 · Workflow Syntax Reference</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 02 · Workflow Syntax Reference</div>
+      <h1>02 · Workflow Syntax Reference</h1>
+      <p class="lead">This is the complete YAML schema reference for a GitHub Actions workflow — every top-level, job-level, and step-level key, what it means, and how the pieces fit together. Treat it as the page you keep open in a second tab while authoring pipelines: precise, exhaustive, and grounded in valid, runnable syntax.</p>
+
+      <h2>Top-level keys</h2>
+      <p>These keys live at the root of the workflow YAML and configure the workflow as a whole.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">name</span></td><td>Display name of the workflow shown in the Actions UI. Optional; defaults to the file path.</td></tr>
+            <tr><td><span class="objref">run-name</span></td><td>Custom name for each individual run (supports expressions, e.g. the actor or PR title). Shown in the run list.</td></tr>
+            <tr><td><span class="objref">on</span></td><td>The event(s) that trigger the workflow, with optional filters (branches, tags, paths, types, cron). <b>Required.</b></td></tr>
+            <tr><td><span class="objref">permissions</span></td><td>Default <code>GITHUB_TOKEN</code> permission scopes for all jobs (can be overridden per job).</td></tr>
+            <tr><td><span class="objref">env</span></td><td>Environment variables available to every job and step in the workflow.</td></tr>
+            <tr><td><span class="objref">defaults</span></td><td>Default settings (currently <code>run.shell</code> and <code>run.working-directory</code>) applied to all <code>run</code> steps.</td></tr>
+            <tr><td><span class="objref">concurrency</span></td><td>Groups runs so that only one runs at a time per group; can cancel in-progress runs.</td></tr>
+            <tr><td><span class="objref">jobs</span></td><td>The map of jobs the workflow executes. <b>Required.</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/top-level.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: CI                                   # display name in the Actions tab
+run-name: CI for ${{ github.ref_name }} by @${{ github.actor }}
+
+on:                                        # what triggers this workflow
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:                              # default token scopes (least privilege)
+  contents: read
+
+env:                                       # available to all jobs &amp; steps
+  NODE_ENV: test
+
+defaults:
+  run:
+    shell: bash                            # default shell for all run steps
+    working-directory: ./app               # default cwd for all run steps
+
+concurrency:                              # one run per branch; cancel older
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:                                      # required: the work to perform
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "hello"</code></pre>
+
+      <h3>Deeper notes on the top-level keys</h3>
+      <p>A few of these keys have behaviour worth spelling out, because the schema hides sharp edges:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Nuance you should know</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">run-name</span></td><td>Evaluated once, when the run is <b>created</b>. Only the <code>github</code> and <code>inputs</code> contexts are available — you cannot reference <code>env</code>, <code>jobs</code>, or step outputs here. If the expression is empty, GitHub falls back to the default run title.</td></tr>
+            <tr><td><span class="objref">on</span></td><td>Accepts a single event (<code>on: push</code>), a list (<code>on: [push, pull_request]</code>), or a map with per-event filters. Filters like <code>branches</code>/<code>tags</code>/<code>paths</code> only apply to the events that support them.</td></tr>
+            <tr><td><span class="objref">permissions</span></td><td>Setting <b>any</b> scope explicitly resets every other scope to <code>none</code>. So <code>permissions: {contents: read}</code> silently removes <code>packages</code>, <code>id-token</code>, etc. Use <code>read-all</code> / <code>write-all</code> for blanket grants, or list every scope you need.</td></tr>
+            <tr><td><span class="objref">env</span></td><td>Values must be strings; numbers/booleans are coerced. Expressions here can read <code>github</code>, <code>vars</code>, and <code>secrets</code>, but <b>not</b> other <code>env</code> keys defined in the same block.</td></tr>
+            <tr><td><span class="objref">concurrency</span></td><td>A plain string is shorthand for <code>{group: &lt;string&gt;}</code>. <code>cancel-in-progress</code> may itself be an expression, letting you cancel on PRs but queue on <code>main</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Permissions: workflow scope vs. job scope</h3>
+      <p>The <span class="objref">permissions</span> key exists at <b>both</b> the workflow level and the job level. A job-level block does not merge with the workflow-level one — it <b>replaces</b> it entirely for that job. This lets you keep a read-only default and grant write access to exactly the one job that needs it.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Placement</th><th>Effect</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td>Workflow level</td><td>Default token scopes inherited by every job that doesn't override.</td><td>Set <code>contents: read</code> as a least-privilege baseline.</td></tr>
+            <tr><td>Job level</td><td>Completely overrides the workflow default for that one job.</td><td>Grant <code>packages: write</code> or <code>id-token: write</code> only to the publish/deploy job.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/permissions-scope.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">permissions:
+  contents: read              # workflow-wide baseline (least privilege)
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "inherits contents: read only"
+
+  publish:
+    runs-on: ubuntu-latest
+    permissions:               # replaces the baseline for THIS job only
+      contents: read
+      packages: write          # needed to push to GHCR
+      id-token: write          # needed for OIDC cloud auth
+    steps:
+      - run: echo "elevated scopes, scoped to one job"</code></pre>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Explicit permissions are all-or-nothing</div>
+        <p>The moment you write a <code>permissions</code> block, every scope you <b>don't</b> list becomes <code>none</code> — not "inherited". If a step suddenly gets a 403 from the API after you added a narrow block, a scope you rely on was reset. List every scope the job actually uses.</p>
+      </div>
+
+      <h2><code>jobs.&lt;job_id&gt;</code> keys</h2>
+      <p>Each entry under <span class="objref">jobs</span> is keyed by a <code>job_id</code> (a string you choose, used by <code>needs</code> and outputs). The following keys configure a single job.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">name</span></td><td>Display name of the job in the UI. Defaults to the <code>job_id</code>.</td></tr>
+            <tr><td><span class="objref">runs-on</span></td><td>The runner the job executes on (label, array of labels, or group). <b>Required</b> unless the job uses <code>uses</code>.</td></tr>
+            <tr><td><span class="objref">permissions</span></td><td>Overrides the <code>GITHUB_TOKEN</code> scopes for this job.</td></tr>
+            <tr><td><span class="objref">needs</span></td><td>Job(s) that must complete successfully before this job starts.</td></tr>
+            <tr><td><span class="objref">if</span></td><td>Conditional expression; the job runs only if it evaluates to true.</td></tr>
+            <tr><td><span class="objref">environment</span></td><td>The deployment environment to target (enables protection rules and env-scoped secrets).</td></tr>
+            <tr><td><span class="objref">concurrency</span></td><td>Per-job concurrency group to serialize/cancel runs.</td></tr>
+            <tr><td><span class="objref">outputs</span></td><td>Map of output values this job exposes to downstream jobs via <code>needs</code>.</td></tr>
+            <tr><td><span class="objref">env</span></td><td>Environment variables for all steps in this job.</td></tr>
+            <tr><td><span class="objref">defaults</span></td><td>Default <code>run</code> settings (shell, working-directory) for this job.</td></tr>
+            <tr><td><span class="objref">steps</span></td><td>The ordered list of steps to execute. Required for a normal (non-reusable) job.</td></tr>
+            <tr><td><span class="objref">timeout-minutes</span></td><td>Max minutes before the job is cancelled. Default 360.</td></tr>
+            <tr><td><span class="objref">strategy</span></td><td>Matrix and execution strategy (<code>matrix</code>, <code>fail-fast</code>, <code>max-parallel</code>).</td></tr>
+            <tr><td><span class="objref">continue-on-error</span></td><td>If true, a failed job does not fail the whole workflow run.</td></tr>
+            <tr><td><span class="objref">container</span></td><td>Runs all steps inside the specified Docker container image.</td></tr>
+            <tr><td><span class="objref">services</span></td><td>Additional service containers (e.g. databases) available to the job over the network.</td></tr>
+            <tr><td><span class="objref">uses</span></td><td>Calls a reusable workflow instead of defining steps (job-level).</td></tr>
+            <tr><td><span class="objref">with</span></td><td>Inputs passed to the reusable workflow named in <code>uses</code>.</td></tr>
+            <tr><td><span class="objref">secrets</span></td><td>Secrets passed to the reusable workflow (map, or <code>inherit</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 <code>strategy</code> preview — full matrix deep-dive in module 08</div>
+        <p>The <span class="objref">strategy</span> key turns one job definition into many parallel runs. Its three sub-keys: <code>matrix</code> (the dimensions to fan out over), <code>fail-fast</code> (default <code>true</code> — cancel every sibling as soon as one fails), and <code>max-parallel</code> (cap how many matrix legs run at once). Inside a matrix job every leg can read <code>${{ matrix.&lt;dimension&gt; }}</code>. See <b>module 08 · Advanced Patterns</b> for <code>include</code>/<code>exclude</code>, dynamic matrices from JSON, and partial fail-fast.</p>
+      </div>
+
+      <div class="code-head"><span>strategy at a glance</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  test:
+    strategy:
+      fail-fast: false            # let all legs finish even if one fails
+      max-parallel: 3             # at most 3 legs run concurrently
+      matrix:
+        node: [18, 20, 22]
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}     # 3 × 2 = 6 parallel jobs
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 A reusable-workflow job has a different key set</div>
+        <p>When a job uses <code>uses:</code> to call a reusable workflow, it does <b>not</b> take <code>runs-on</code>, <code>steps</code>, <code>container</code>, <code>services</code>, or <code>defaults</code>. It only accepts <code>uses</code>, <code>with</code>, <code>secrets</code>, <code>needs</code>, <code>if</code>, <code>permissions</code>, <code>strategy</code>, and <code>concurrency</code>. Everything about <i>how</i> the work runs is decided inside the called workflow.</p>
+      </div>
+
+      <h2>Steps keys</h2>
+      <p>Each item in <span class="objref">jobs.&lt;job_id&gt;.steps</span> is a step. These are the keys a step can carry.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">id</span></td><td>Unique identifier so later steps can reference this step's outputs (<code>steps.&lt;id&gt;.outputs</code>).</td></tr>
+            <tr><td><span class="objref">name</span></td><td>Display name of the step in logs.</td></tr>
+            <tr><td><span class="objref">if</span></td><td>Conditional expression; the step runs only if it evaluates to true.</td></tr>
+            <tr><td><span class="objref">uses</span></td><td>The action to run: <code>owner/repo@ref</code>, a local path, or a Docker image.</td></tr>
+            <tr><td><span class="objref">run</span></td><td>Shell command(s) to execute. Mutually exclusive with <code>uses</code>.</td></tr>
+            <tr><td><span class="objref">shell</span></td><td>Which shell interprets the <code>run</code> script (bash, pwsh, python, etc.).</td></tr>
+            <tr><td><span class="objref">with</span></td><td>Input map passed to the action referenced by <code>uses</code>.</td></tr>
+            <tr><td><span class="objref">with.args</span> / <span class="objref">with.entrypoint</span></td><td>For Docker-container actions: override the container's <code>args</code> or <code>entrypoint</code>.</td></tr>
+            <tr><td><span class="objref">env</span></td><td>Environment variables for this step only.</td></tr>
+            <tr><td><span class="objref">working-directory</span></td><td>Directory in which the <code>run</code> command executes.</td></tr>
+            <tr><td><span class="objref">continue-on-error</span></td><td>If true, a failure in this step does not fail the job.</td></tr>
+            <tr><td><span class="objref">timeout-minutes</span></td><td>Max minutes the step may run before being cancelled.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/steps-detail.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout                       # human-readable label
+        uses: actions/checkout@v4            # invoke an action
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:                                # inputs to the action
+          node-version: '20'
+          cache: npm
+
+      - name: Install                        # a run step
+        run: npm ci
+        working-directory: ./frontend        # cwd for this command
+
+      - name: Build (only on main)
+        id: build                            # id so outputs are referenceable
+        if: github.ref == 'refs/heads/main'  # conditional execution
+        run: |
+          npm run build
+          echo "artifact=dist" &gt;&gt; "$GITHUB_OUTPUT"
+        env:
+          NODE_ENV: production               # step-scoped env
+        shell: bash
+        timeout-minutes: 10
+        continue-on-error: false</code></pre>
+
+      <h3>Steps keys — expanded reference</h3>
+      <p>Beyond the meaning of each key, it helps to know its type, whether it accepts expressions, and which keys it pairs with. A step is fundamentally <b>either</b> a <code>uses</code> step <b>or</b> a <code>run</code> step — never both.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Type</th><th>Expressions?</th><th>Valid with</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">id</span></td><td>string</td><td>No (static identifier)</td><td>any step</td></tr>
+            <tr><td><span class="objref">name</span></td><td>string</td><td>Yes</td><td>any step</td></tr>
+            <tr><td><span class="objref">if</span></td><td>expression</td><td>Yes (bare — no <code>${{ }}</code> needed)</td><td>any step</td></tr>
+            <tr><td><span class="objref">uses</span></td><td>string</td><td>Partial (not the version ref)</td><td>excludes <code>run</code>, <code>shell</code>, <code>working-directory</code></td></tr>
+            <tr><td><span class="objref">run</span></td><td>string / block scalar</td><td>Yes</td><td>excludes <code>uses</code>, <code>with</code></td></tr>
+            <tr><td><span class="objref">with</span></td><td>map</td><td>Yes (per value)</td><td>only with <code>uses</code></td></tr>
+            <tr><td><span class="objref">env</span></td><td>map</td><td>Yes</td><td>both <code>uses</code> and <code>run</code> steps</td></tr>
+            <tr><td><span class="objref">shell</span></td><td>string</td><td>No</td><td>only <code>run</code> steps</td></tr>
+            <tr><td><span class="objref">working-directory</span></td><td>string</td><td>Yes</td><td>only <code>run</code> steps</td></tr>
+            <tr><td><span class="objref">continue-on-error</span></td><td>boolean / expression</td><td>Yes</td><td>any step</td></tr>
+            <tr><td><span class="objref">timeout-minutes</span></td><td>number / expression</td><td>Yes</td><td>any step</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>working-directory</code> and <code>shell</code> apply to <code>run</code> only</div>
+        <p>These two keys have no effect on a <code>uses</code> step. To change where a <b>composite</b> or Docker action operates, pass an input the action defines (e.g. <code>with: {path: ./app}</code>) or set <code>working-directory</code> inside the action itself — the step-level key is ignored for actions.</p>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 <code>if</code> takes a bare expression</div>
+        <p>Unlike most keys, <code>if</code> is evaluated as an expression automatically, so <code>if: github.ref == 'refs/heads/main'</code> works without wrapping. You <i>may</i> add <code>${{ }}</code>, but if the whole value is a single <code>${{ }}</code> that returns a string, YAML/Actions can misread it — prefer the bare form for conditions.</p>
+      </div>
+
+      <h2><code>runs-on</code>: choosing a runner</h2>
+      <p>The <span class="objref">runs-on</span> key selects the runner. You can pass a single label, an array of labels that must <b>all</b> match (used for self-hosted targeting), or a runner group.</p>
+
+      <div class="code-head"><span>runs-on examples</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Single GitHub-hosted label
+runs-on: ubuntu-latest
+
+# Array of labels — the runner must match ALL of them (self-hosted targeting)
+runs-on: [self-hosted, linux, x64]
+
+# Runner group (e.g. an org-level group of self-hosted runners)
+runs-on:
+  group: ubuntu-runners
+  labels: [x64, gpu]</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Label</th><th>Image</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">ubuntu-latest</span></td><td>Latest stable Ubuntu Linux image (currently tracks Ubuntu 24.04).</td></tr>
+            <tr><td><span class="objref">ubuntu-24.04</span></td><td>Pinned Ubuntu 24.04 image.</td></tr>
+            <tr><td><span class="objref">ubuntu-22.04</span></td><td>Pinned Ubuntu 22.04 image.</td></tr>
+            <tr><td><span class="objref">windows-latest</span></td><td>Latest stable Windows Server image.</td></tr>
+            <tr><td><span class="objref">macos-latest</span></td><td>Latest stable macOS image.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Pin images for reproducibility</div>
+        <p>The <code>-latest</code> labels roll forward to new OS versions over time, which can silently change your toolchain. For long-lived enterprise pipelines, pin an explicit version (e.g. <code>ubuntu-24.04</code>) so upgrades are a deliberate, reviewed change rather than a surprise.</p>
+      </div>
+
+      <h3>Larger runners &amp; runner groups</h3>
+      <p>The standard GitHub-hosted runners are fixed-size (currently 2 vCPU / 7 GB for Linux). For heavier builds, organisations can provision <b>larger runners</b> — hosted machines with more CPU/RAM, optional GPUs, and static IP ranges — and expose them as custom labels. You then target them exactly like any other label.</p>
+
+      <div class="code-head"><span>larger &amp; grouped runners</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># A custom larger-runner label defined in org settings
+runs-on: ubuntu-latest-8-cores
+
+# Target a runner GROUP and further filter by labels within it
+runs-on:
+  group: gpu-runners
+  labels: [cuda, x64]
+
+# Matrix that fans out across hosted and self-hosted targets
+strategy:
+  matrix:
+    runner: [ubuntu-latest, [self-hosted, linux, arm64]]
+runs-on: ${{ matrix.runner }}</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Form</th><th>Matching rule</th><th>When to use</th></tr></thead>
+          <tbody>
+            <tr><td><code>runs-on: ubuntu-latest</code></td><td>Single label.</td><td>Standard GitHub-hosted runner.</td></tr>
+            <tr><td><code>runs-on: [self-hosted, linux, x64]</code></td><td>Runner must carry <b>every</b> label in the array.</td><td>Precisely target a self-hosted machine class.</td></tr>
+            <tr><td><code>runs-on: {group: G}</code></td><td>Any runner in group <code>G</code>.</td><td>Pool of interchangeable runners managed centrally.</td></tr>
+            <tr><td><code>runs-on: {group: G, labels: [...]}</code></td><td>Runner in group <code>G</code> that also has all listed labels.</td><td>Subset a group (e.g. GPU nodes) by capability.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🚨 An array is AND, not OR</div>
+        <p><code>runs-on: [self-hosted, linux, x64]</code> means "a runner that has <b>all three</b> labels", not "any of these". There is no built-in OR — to run on <i>either</i> of two runner types, use a <code>strategy.matrix</code> and set <code>runs-on: ${{ matrix.runner }}</code>.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 Self-hosted runners need <code>self-hosted</code></div>
+        <p>Always include the implicit <code>self-hosted</code> label when targeting your own machines. Omitting it can let a job land on a GitHub-hosted runner that happens to match your other labels, or fail to schedule at all.</p>
+      </div>
+
+      <h2><code>env</code> &amp; <code>defaults</code></h2>
+      <p>Environment variables can be declared at three scopes — workflow, job, and step. When the same variable is defined at more than one scope, the <b>most specific scope wins</b>: step overrides job, and job overrides workflow. The <span class="objref">defaults</span> key sets fallback <code>run</code> options (shell and working-directory) so you don't repeat them on every step.</p>
+
+      <div class="code-head"><span>.github/workflows/env-defaults.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">env:
+  STAGE: workflow          # workflow scope
+
+defaults:
+  run:
+    shell: bash
+    working-directory: ./service
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    env:
+      STAGE: job            # overrides workflow for this job
+    steps:
+      - run: echo "$STAGE"  # prints: job
+
+      - run: echo "$STAGE"  # prints: step
+        env:
+          STAGE: step        # overrides job for this step only</code></pre>
+
+      <p>Precedence, from lowest to highest: <span class="pill">workflow <code>env</code></span> → <span class="pill w">job <code>env</code></span> → <span class="pill g">step <code>env</code></span>.</p>
+
+      <h3>Every place environment variables come from</h3>
+      <p>Beyond the three <code>env:</code> scopes, variables also arrive from configuration (repo/org/environment <code>vars</code>), from the runner itself (default variables like <code>GITHUB_SHA</code>), and can be <b>set at runtime</b> by writing to the <code>$GITHUB_ENV</code> file — which exposes them to <i>all later steps</i>, not just the current one.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Source</th><th>Where declared</th><th>Visible to</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Workflow <code>env</code></td><td>Top-level <code>env:</code></td><td>Every job &amp; step</td><td>Lowest of the three explicit scopes.</td></tr>
+            <tr><td>Job <code>env</code></td><td><code>jobs.&lt;id&gt;.env</code></td><td>All steps in that job</td><td>Overrides workflow scope.</td></tr>
+            <tr><td>Step <code>env</code></td><td><code>steps[*].env</code></td><td>That single step</td><td>Highest priority; wins ties.</td></tr>
+            <tr><td>Runtime via <code>$GITHUB_ENV</code></td><td><code>echo "K=v" &gt;&gt; "$GITHUB_ENV"</code></td><td>All <b>subsequent</b> steps</td><td>Not visible to the step that sets it.</td></tr>
+            <tr><td>Configuration variables</td><td>Repo/org/environment settings</td><td>Read via <code>${{ vars.NAME }}</code></td><td>Non-secret, UI-managed; good for per-env config.</td></tr>
+            <tr><td>Default variables</td><td>Provided by the runner</td><td>Every step</td><td><code>GITHUB_*</code> / <code>RUNNER_*</code> (e.g. <code>GITHUB_SHA</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>runtime env via $GITHUB_ENV</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - name: Derive a value
+    run: echo "BUILD_ID=$(date +%s)" &gt;&gt; "$GITHUB_ENV"   # set for later steps
+
+  - name: Use it
+    run: echo "Build was $BUILD_ID"                     # available here, not above</code></pre>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>$GITHUB_ENV</code> is not the same as step <code>env:</code></div>
+        <p>A step-level <code>env:</code> block is scoped to just that step. Writing to <code>$GITHUB_ENV</code> persists the variable to <b>all following steps</b> in the job, but crucially <b>not</b> to the step doing the writing. Reach for it when a later step needs a value you compute at runtime.</p>
+      </div>
+
+      <h3><code>defaults</code> deep-dive: <code>run.shell</code> &amp; <code>run.working-directory</code></h3>
+      <p>The <span class="objref">defaults</span> key only affects <code>run</code> steps (never <code>uses</code>). It currently exposes exactly two settings under <code>run</code>, and — like <code>env</code> — it cascades from workflow to job, with the more specific level winning. A step's own <code>shell</code>/<code>working-directory</code> overrides any default.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Purpose</th><th>Overridden by</th></tr></thead>
+          <tbody>
+            <tr><td><code>defaults.run.shell</code></td><td>Default interpreter for every <code>run</code> step (e.g. force <code>bash</code> on Windows too).</td><td>Step-level <code>shell:</code></td></tr>
+            <tr><td><code>defaults.run.working-directory</code></td><td>Default cwd for every <code>run</code> step, so you don't repeat <code>cd</code>.</td><td>Step-level <code>working-directory:</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/defaults-cascade.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">defaults:
+  run:
+    shell: bash                 # workflow-wide default shell
+    working-directory: ./app    # workflow-wide default cwd
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./service   # job overrides workflow cwd
+    steps:
+      - run: pwd                        # runs in ./service (job default)
+      - run: pwd                        # runs in ./tools (step override)
+        working-directory: ./tools</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Force <code>bash</code> everywhere for portable scripts</div>
+        <p>Setting <code>defaults.run.shell: bash</code> at the workflow level lets the same script run identically on Linux, macOS, <b>and</b> Windows runners (Git Bash ships on the Windows image). It removes a whole class of "works on Ubuntu, breaks on Windows" bugs caused by the default per-OS shell differing.</p>
+      </div>
+
+      <h2><code>container</code> &amp; <code>services</code></h2>
+      <p>Set <span class="objref">container</span> on a job to run <b>all of its steps inside a Docker container</b> instead of directly on the runner host — giving you a controlled toolchain regardless of the runner image. Use <span class="objref">services</span> to spin up sidecar containers (databases, caches, message brokers) that your steps reach over the Docker network. GitHub maps service ports and can wait on health checks before steps run.</p>
+
+      <div class="code-head"><span>.github/workflows/container-services.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  integration:
+    runs-on: ubuntu-latest
+
+    container:                          # run all steps inside this image
+      image: node:20-bookworm
+      env:
+        CI: 'true'
+
+    services:                           # sidecar containers
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: appdb
+        ports:
+          - 5432:5432
+        # wait until Postgres is ready before steps run
+        options: &gt;-
+          --health-cmd="pg_isready -U app"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run integration tests
+        run: npm ci &amp;&amp; npm run test:integration
+        env:
+          # 'postgres' resolves to the service container on the network
+          DATABASE_URL: postgres://app:secret@postgres:5432/appdb</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 Hostname resolution</div>
+        <p>When the job itself runs in a <code>container</code>, service containers are reachable by their <b>service name</b> as the hostname (<code>postgres</code> above). When the job runs directly on the runner (no job container), you instead reach services via <code>localhost</code> and the mapped port.</p>
+      </div>
+
+      <h3>Full <code>container</code> / service configuration</h3>
+      <p>Both <span class="objref">container</span> and each entry under <span class="objref">services</span> accept the same rich sub-keys. The most useful ones in enterprise pipelines are <code>credentials</code> (to pull from a private registry), <code>options</code> (raw <code>docker create</code> flags), and <code>volumes</code> (bind mounts).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Sub-key</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">image</span></td><td>The Docker image reference (<code>name:tag</code> or full registry path). <b>Required.</b></td></tr>
+            <tr><td><span class="objref">credentials</span></td><td><code>username</code> / <code>password</code> to authenticate against a private registry before the image is pulled.</td></tr>
+            <tr><td><span class="objref">env</span></td><td>Environment variables set inside the container.</td></tr>
+            <tr><td><span class="objref">ports</span></td><td>Ports to publish (<code>HOST:CONTAINER</code> or a single port). Mainly for services reached over <code>localhost</code>.</td></tr>
+            <tr><td><span class="objref">volumes</span></td><td>Bind/volume mounts (<code>source:destinationPath</code>) to share data with the runner or between containers.</td></tr>
+            <tr><td><span class="objref">options</span></td><td>Extra raw flags passed to <code>docker create</code> — health checks, <code>--cpus</code>, <code>--memory</code>, <code>--hostname</code>, etc.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/private-registry.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    container:
+      image: ghcr.io/acme/build-toolchain:1.9   # private image
+      credentials:                              # auth to pull it
+        username: ${{ github.actor }}
+        password: ${{ secrets.GHCR_TOKEN }}
+      env:
+        LANG: C.UTF-8
+      volumes:
+        - ${{ github.workspace }}:/workspace     # share the checkout
+        - build-cache:/root/.cache               # named volume for caching
+      options: --cpus 2 --memory 4g              # resource limits
+
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: &gt;-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test</code></pre>
+
+      <div class="callout danger">
+        <div class="h">🚨 Container jobs only run on Linux runners</div>
+        <p>The <code>container</code> and <code>services</code> keys require a Linux runner (they rely on the Docker daemon preinstalled there). They are <b>not</b> supported on GitHub-hosted Windows or macOS runners. If you need Windows containers, use a self-hosted Windows runner with Docker configured, or run <code>docker</code> commands directly in <code>run</code> steps.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 <code>ports</code> vs. service-name networking</div>
+        <p>You only need to publish <code>ports</code> when the job runs <b>directly on the runner</b> and reaches the service via <code>localhost:&lt;port&gt;</code>. When the job itself runs in a <code>container</code>, all containers share a user-defined Docker network and talk to each other by <b>service name</b> on the container's native port — the <code>ports</code> mapping is then optional.</p>
+      </div>
+
+      <h2><code>outputs</code> — passing data between jobs</h2>
+      <p>Because jobs run on separate runners, you pass small values between them with <b>job outputs</b>. A step writes a key/value to the <span class="objref">$GITHUB_OUTPUT</span> file, the job exposes it under <span class="objref">jobs.&lt;id&gt;.outputs</span>, and a downstream job (declaring <code>needs</code>) reads it via <span class="objref">needs.&lt;job&gt;.outputs.&lt;name&gt;</span>.</p>
+
+      <div class="code-head"><span>.github/workflows/job-outputs.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  produce:
+    runs-on: ubuntu-latest
+    outputs:                                    # expose step output at job level
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Compute version
+        id: meta                                # id used to reference outputs
+        run: echo "version=1.4.2" &gt;&gt; "$GITHUB_OUTPUT"
+
+  consume:
+    needs: produce                              # required to read the output
+    runs-on: ubuntu-latest
+    steps:
+      - name: Use the version
+        run: echo "Building version ${{ needs.produce.outputs.version }}"</code></pre>
+
+      <h3>Step outputs vs. job outputs</h3>
+      <p>There are two output layers, and they differ in reach. A <b>step output</b> is written to <code>$GITHUB_OUTPUT</code> and is readable by later steps <b>in the same job</b> via <code>steps.&lt;id&gt;.outputs.&lt;name&gt;</code> — it never leaves the job on its own. A <b>job output</b> is the mechanism that re-exports a chosen step output at the job level so <code>needs</code>-dependent jobs can read it.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Layer</th><th>Set by</th><th>Read by</th><th>Reference</th></tr></thead>
+          <tbody>
+            <tr><td>Step output</td><td><code>echo "k=v" &gt;&gt; "$GITHUB_OUTPUT"</code> (step needs an <code>id</code>)</td><td>Later steps in the same job</td><td><code>steps.&lt;id&gt;.outputs.k</code></td></tr>
+            <tr><td>Job output</td><td><code>jobs.&lt;id&gt;.outputs.k: ${{ steps.&lt;id&gt;.outputs.k }}</code></td><td>Downstream jobs (via <code>needs</code>)</td><td><code>needs.&lt;job&gt;.outputs.k</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Multiline &amp; matrix output gotchas</div>
+        <p>For a <b>multiline</b> value, single-line <code>echo</code> won't work — use a heredoc delimiter:
+        <code>{ echo "notes&lt;&lt;EOF"; cat file.txt; echo "EOF"; } &gt;&gt; "$GITHUB_OUTPUT"</code>.
+        Also note that when a job uses a <code>matrix</code>, all legs write to the <b>same</b> job output key, so the last leg to finish wins — capture per-leg data with artifacts instead.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 Job summaries are a separate channel</div>
+        <p>Don't confuse outputs with <code>$GITHUB_STEP_SUMMARY</code>. Writing Markdown to that file renders a rich summary on the run page (test results, tables, links) but produces <b>no</b> machine-readable value for other jobs. Use <code>$GITHUB_OUTPUT</code> for data flow, <code>$GITHUB_STEP_SUMMARY</code> for human-readable reporting.</p>
+      </div>
+
+      <h2><code>timeout-minutes</code>, <code>continue-on-error</code>, <code>if</code> conditions</h2>
+      <p>These three keys shape how failures and time are handled at the job or step level.</p>
+      <ul>
+        <li><span class="objref">timeout-minutes</span> — caps how long a job or step may run. The <b>default job timeout is 360 minutes</b>; set a tighter value to fail fast and stop runaway builds from burning minutes.</li>
+        <li><span class="objref">continue-on-error</span> — when <code>true</code>, a failure is tolerated: the step's failure won't fail the job, or the job's failure won't fail the run.</li>
+        <li><span class="objref">if</span> — a conditional expression gating whether a job or step executes (e.g. only on <code>main</code>, only on success, or with status functions like <code>always()</code>, <code>failure()</code>, <code>cancelled()</code>).</li>
+      </ul>
+
+      <div class="code-head"><span>conditions &amp; limits</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15                         # override the 360-min default
+    if: github.ref == 'refs/heads/main'         # only deploy from main
+    steps:
+      - name: Optional linter (non-blocking)
+        run: npm run lint
+        continue-on-error: true                 # a lint failure won't fail the job
+
+      - name: Notify on failure
+        if: failure()                           # runs only if a prior step failed
+        run: echo "Deployment step failed"</code></pre>
+
+      <h3>Status-check functions in <code>if</code></h3>
+      <p>By default every step carries an implicit <code>if: success()</code> — it runs only while no earlier step has failed. To run a step in other situations (cleanup, notifications, uploading logs), call a status function explicitly. Adding <b>any</b> <code>if</code> replaces that implicit <code>success()</code>, which is why a bare <code>if: always()</code> makes a step run no matter what.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Function</th><th>Runs when…</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td><code>success()</code></td><td>No previous step/job failed (the implicit default).</td><td>Normal happy-path steps.</td></tr>
+            <tr><td><code>failure()</code></td><td>A previous step/job in the same scope failed.</td><td>Send alerts, mark builds red.</td></tr>
+            <tr><td><code>always()</code></td><td>Always — even after failure or cancellation.</td><td>Upload logs, tear down resources.</td></tr>
+            <tr><td><code>cancelled()</code></td><td>The run was cancelled.</td><td>Distinguish user-cancel from real failure.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🚨 <code>continue-on-error</code> reports the step as successful</div>
+        <p>When a step has <code>continue-on-error: true</code> and fails, its outcome is recorded as <b>failure</b> but its <i>conclusion</i> becomes <b>success</b> — so <code>failure()</code> in a later step won't fire, and the job stays green. To branch on what actually happened, give the step an <code>id</code> and test <code>steps.&lt;id&gt;.outcome == 'failure'</code>.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Timeouts fail the job — they don't skip it</div>
+        <p>Hitting <code>timeout-minutes</code> cancels the step/job and marks it <b>failed</b> (not cancelled), which fails the run unless <code>continue-on-error</code> is set. The default job timeout is 360 minutes; the whole workflow is also bounded (35 days), but individual jobs on hosted runners are additionally capped at 6 hours regardless of a higher <code>timeout-minutes</code>.</p>
+      </div>
+
+      <h2>Shell options</h2>
+      <p>The <span class="objref">shell</span> key selects which interpreter runs a <code>run</code> step. The default depends on the runner OS.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>shell</th><th>Description</th><th>Default on</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">bash</span></td><td>Bash shell; the default on Linux and macOS, and used on Windows if available.</td><td>Linux, macOS (default)</td></tr>
+            <tr><td><span class="objref">pwsh</span></td><td>PowerShell Core (cross-platform). Default on Windows runners.</td><td>Windows (default)</td></tr>
+            <tr><td><span class="objref">powershell</span></td><td>Windows PowerShell (Desktop). Windows only.</td><td>—</td></tr>
+            <tr><td><span class="objref">python</span></td><td>Runs the script with the Python interpreter.</td><td>—</td></tr>
+            <tr><td><span class="objref">sh</span></td><td>POSIX shell; fallback on Linux/macOS when bash is unavailable.</td><td>fallback (Linux/macOS)</td></tr>
+            <tr><td><span class="objref">cmd</span></td><td>Windows Command Prompt.</td><td>Windows only</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Default flags &amp; fail-fast behaviour per shell</h3>
+      <p>GitHub doesn't just pick an interpreter — it invokes each shell with specific flags that control how errors abort the script. This is why an unset variable or a failing command mid-pipeline behaves differently across shells.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>shell</th><th>Invoked as</th><th>Fail-fast behaviour</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">bash</span></td><td><code>bash --noprofile --norc -eo pipefail {0}</code></td><td>Exits on first error (<code>-e</code>) and on failures inside a pipe (<code>pipefail</code>).</td></tr>
+            <tr><td><span class="objref">sh</span></td><td><code>sh -e {0}</code></td><td>Exits on first error; no <code>pipefail</code>.</td></tr>
+            <tr><td><span class="objref">pwsh</span> / <span class="objref">powershell</span></td><td><code>pwsh -command ". '{0}'"</code> (with <code>$ErrorActionPreference</code>)</td><td>Job fails if the last statement's exit code is non-zero.</td></tr>
+            <tr><td><span class="objref">python</span></td><td><code>python {0}</code></td><td>Fails on an uncaught exception (non-zero exit).</td></tr>
+            <tr><td><span class="objref">cmd</span></td><td><code>%ComSpec% /D /E:ON /V:OFF /S /C "CALL "{0}""</code></td><td>Only the <b>last</b> error level is checked — earlier failures are ignored.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🚨 The <code>cmd</code> shell hides intermediate failures</div>
+        <p>Because Windows <code>cmd</code> only surfaces the final <code>ERRORLEVEL</code>, a script where step 2 of 5 fails can still report success. For any multi-command Windows logic, prefer <code>pwsh</code> (which honours <code>$ErrorActionPreference</code>) or force <code>shell: bash</code> to get <code>set -e</code> semantics.</p>
+      </div>
+
+      <h3>Custom shells &amp; overriding the fail-fast flags</h3>
+      <p>You can supply your own command template, or opt out of bash's strict mode when a script legitimately expects non-zero exit codes mid-run. The <code>{0}</code> placeholder is where GitHub substitutes the temp script file.</p>
+
+      <div class="code-head"><span>custom &amp; relaxed shells</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  # Opt OUT of bash strict mode (no -e): allow a command to "fail" without aborting
+  - shell: bash --noprofile --norc {0}
+    run: |
+      grep TODO src/*.js   # exit 1 when nothing matches — but we don't want to fail
+      echo "scan done"
+
+  # Bring your own interpreter entirely
+  - shell: perl {0}
+    run: print "hello from perl\n";
+
+  # Same command, different cwd per OS-independent default
+  - shell: bash
+    working-directory: ./packages/api
+    run: pwd</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Remember the per-OS default before you rely on <code>bash</code>-isms</div>
+        <p>On Windows runners the default shell is <code>pwsh</code>, not bash — so <code>$GITHUB_OUTPUT</code>-style POSIX redirection and <code>$VAR</code> expansion won't behave as expected unless you set <code>shell: bash</code> (or a workflow-wide <code>defaults.run.shell: bash</code>). Always be explicit about <code>shell</code> in cross-platform matrices.</p>
+      </div>
+
+      <h2>A complete annotated workflow</h2>
+      <p>The capstone: a realistic CI workflow that ties the reference together — triggers with filters, least-privilege permissions, concurrency, caching, a build/test flow, job outputs, and a conditional deploy. (A full matrix deep-dive lives in module 08; the note below shows the shape.)</p>
+
+      <div class="code-head"><span>.github/workflows/ci.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: CI
+run-name: CI · ${{ github.ref_name }} by @${{ github.actor }}
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']              # skip docs-only changes
+  pull_request:
+    branches: [main]
+
+permissions:                            # least privilege by default
+  contents: read
+
+concurrency:                            # one active run per ref; cancel older
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  build:
+    name: Build &amp; Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm                     # built-in npm cache
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Compute version
+        id: meta
+        run: echo "version=$(node -p "require('./package.json').version")" &gt;&gt; "$GITHUB_OUTPUT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  # NOTE: to run the build job across multiple Node versions / OSes, add:
+  #   strategy:
+  #     matrix:
+  #       node: [18, 20, 22]
+  #       os: [ubuntu-latest, windows-latest]
+  #   runs-on: ${{ matrix.os }}
+  # then reference ${{ matrix.node }} in setup-node. (See module 08.)
+
+  deploy:
+    name: Deploy
+    needs: build                         # fan-in: wait for build+test
+    if: github.ref == 'refs/heads/main'  # only from main
+    runs-on: ubuntu-latest
+    environment: production              # protection rules + scoped secrets
+    permissions:
+      contents: read
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Deploy
+        run: ./scripts/deploy.sh
+        env:
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}</code></pre>
+
+      <h3>Why the annotated workflow is shaped this way</h3>
+      <p>Every key in that <code>ci.yml</code> is a deliberate decision. Read top-to-bottom, here's the reasoning behind each block:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Block</th><th>What it buys you</th></tr></thead>
+          <tbody>
+            <tr><td><code>on.push.paths-ignore</code></td><td>Skips whole runs for docs-only commits — saves minutes and keeps the required-check history meaningful.</td></tr>
+            <tr><td><code>permissions: {contents: read}</code></td><td>Least-privilege baseline; the token can read the repo but not push, comment, or publish.</td></tr>
+            <tr><td><code>concurrency + cancel-in-progress</code></td><td>New pushes to a ref supersede stale runs, so a rapid series of commits doesn't queue six redundant builds.</td></tr>
+            <tr><td><code>env.NODE_VERSION</code></td><td>Single source of truth for the Node version, referenced by <code>setup-node</code> — change it in one place.</td></tr>
+            <tr><td><code>outputs.version</code> + <code>needs</code></td><td>The build job computes a version once and hands it to deploy, avoiding recomputation on a different runner.</td></tr>
+            <tr><td><code>deploy.if</code> + <code>environment</code></td><td>Deploy only from <code>main</code>, and route it through a protected environment so approvals/secrets apply.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Fan-in with <code>needs</code> gates the deploy</div>
+        <p>Because <code>deploy</code> declares <code>needs: build</code>, it starts only after build+test succeed. Combined with <code>if: github.ref == 'refs/heads/main'</code>, a broken PR can never reach the deploy job — the dependency graph, not manual discipline, enforces the gate.</p>
+      </div>
+
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you pass data from one job to another? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Use <b>job outputs</b>. In the producing job, a step writes <code>key=value</code> to the <code>$GITHUB_OUTPUT</code> file (giving the step an <code>id</code>), and the job maps it under <code>outputs:</code>. The consuming job declares <code>needs: &lt;producer&gt;</code> and reads it via <code>needs.&lt;producer&gt;.outputs.&lt;key&gt;</code>. For files (not small strings), use <code>actions/upload-artifact@v4</code> and <code>actions/download-artifact@v4</code> instead.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the precedence order for <code>env</code> variables? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Most specific wins. A <b>step</b>-level <code>env</code> overrides a <b>job</b>-level <code>env</code>, which overrides a <b>workflow</b>-level <code>env</code>. So the order from lowest to highest priority is: workflow → job → step. If the same variable name appears at multiple levels, the value from the nearest scope to the running step is used.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is a service container for? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>A service container is a sidecar Docker container (declared under <code>services:</code>) that runs alongside your job to provide a dependency your tests need — most commonly a database like PostgreSQL or Redis. GitHub starts it, optionally waits for its health check, and your steps reach it over the network. It gives integration tests a real backing service without you provisioning external infrastructure.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you run every step of a job inside a Docker container? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Add a <code>container:</code> key to the job with an <code>image:</code> (e.g. <code>node:20-bookworm</code>). All of that job's steps then execute inside that container instead of directly on the runner host, giving you a pinned, reproducible toolchain independent of the runner image. You can also set <code>env</code>, <code>ports</code>, <code>volumes</code>, and <code>options</code> on the container.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between <code>uses</code> at the job level and at the step level? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>At the <b>step</b> level, <code>uses</code> invokes a single <b>action</b> (e.g. <code>actions/checkout@v4</code>) as one task within a job's step list. At the <b>job</b> level, <code>uses</code> calls an entire <b>reusable workflow</b> (e.g. <code>owner/repo/.github/workflows/deploy.yml@v1</code>) — the called workflow supplies its own jobs and steps, and you pass data with <code>with:</code> (inputs) and <code>secrets:</code>. A job that uses a reusable workflow does not define <code>steps</code> or <code>runs-on</code> itself.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What happens to the other <code>GITHUB_TOKEN</code> scopes when you set <code>permissions</code> explicitly? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>They are all reset to <code>none</code>. A <code>permissions</code> block is not additive — declaring even a single scope like <code>contents: read</code> revokes every scope you didn't list (<code>packages</code>, <code>id-token</code>, <code>pull-requests</code>, etc.). To keep broad access use <code>read-all</code>/<code>write-all</code>, or enumerate every scope the job needs. A job-level block likewise <b>replaces</b>, not merges with, the workflow-level one.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you set an environment variable for later steps at runtime? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Append <code>NAME=value</code> to the file referenced by <code>$GITHUB_ENV</code>, e.g. <code>echo "BUILD_ID=$(date +%s)" &gt;&gt; "$GITHUB_ENV"</code>. It becomes available as <code>$BUILD_ID</code> in all <b>subsequent</b> steps of the same job — but not in the step that wrote it. That's the key difference from a step-level <code>env:</code> block, which is scoped to only its own step. For values other jobs need, use job <code>outputs</code> instead.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why might a step with <code>continue-on-error: true</code> stop your <code>if: failure()</code> step from running? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Because <code>continue-on-error</code> changes the step's <b>conclusion</b> to success even though its <b>outcome</b> is failure. Status functions like <code>failure()</code> evaluate against conclusions, so from their point of view nothing failed. To react to the real result, give the tolerant step an <code>id</code> and branch on <code>steps.&lt;id&gt;.outcome == 'failure'</code> rather than relying on <code>failure()</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> On a Windows runner, why does a bash-style <code>run</code> script sometimes misbehave? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>The default shell on Windows runners is <code>pwsh</code> (PowerShell Core), not bash. POSIX constructs — <code>$VAR</code> expansion, <code>&gt;&gt; "$GITHUB_OUTPUT"</code> redirection, <code>&amp;&amp;</code> chaining — are interpreted by PowerShell and can fail or behave differently. Set <code>shell: bash</code> on the step, or <code>defaults.run.shell: bash</code> workflow-wide, to get consistent behaviour across Linux, macOS, and Windows.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> When you write <code>runs-on: [self-hosted, linux, arm64]</code>, are those labels OR'd or AND'd? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>AND'd. The array selects a runner that carries <b>every</b> label listed — here a self-hosted, Linux, ARM64 machine. There is no OR operator for <code>runs-on</code>. To allow a job to run on <i>either</i> of two runner types, drive it from a <code>strategy.matrix</code> and set <code>runs-on: ${{ matrix.runner }}</code>, where each matrix value is itself a label or array of labels.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why do <code>container</code> and <code>services</code> jobs only work on Linux runners? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>The feature depends on the Docker daemon that GitHub preinstalls on Linux runner images. GitHub-hosted Windows and macOS runners don't provide a compatible Docker environment for job/service containers, so those keys are unsupported there. If you need containers on Windows, use a self-hosted Windows runner with Docker configured, or invoke <code>docker</code> directly inside <code>run</code> steps.</p></div></details>
+
+      <div class="pager">
+        <a class="prev" href="01-fundamentals.html"><small>← Previous</small><b>01 · Fundamentals</b></a>
+        <a class="next" href="03-events-triggers.html"><small>Next →</small><b>03 · Events &amp; Triggers</b></a>
+      </div>
+      <p class="foot">Module 02 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>08 · Advanced Patterns — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>08 · Advanced Patterns</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 08 · Advanced Patterns</div>
+      <h1>08 · Advanced Patterns</h1>
+      <p class="lead">The patterns that scale Actions to enterprise monorepos and delivery — matrices, reusable workflows, caching, artifacts, concurrency, and more.</p>
+
+      <p>Once the fundamentals are solid, the next challenge is <b>scale</b>: hundreds of repos, monorepos with dozens of projects, long build graphs, and deployment safety. The patterns in this module are the tools senior engineers reach for to keep pipelines fast, DRY, and correct — running work in parallel, reusing logic across teams, caching expensive steps, passing outputs between jobs, and preventing dangerous overlapping runs.</p>
+
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🔢</div><h3>Matrices</h3><p>Fan one job out over many OS/version combinations in parallel.</p></div>
+        <div class="feature"><div class="ico">♻️</div><h3>Reusable workflows</h3><p>Define a pipeline once, call it from every repo with <code>uses:</code>.</p></div>
+        <div class="feature"><div class="ico">⚡</div><h3>Cache &amp; artifacts</h3><p>Skip repeat work and hand build output between jobs.</p></div>
+      </div>
+
+      <h2>1 · Matrix builds (<code>strategy.matrix</code>)</h2>
+      <p>A matrix runs one job definition across every combination of the variables you list, each combination as an independent parallel job. Ideal for testing across operating systems and language versions.</p>
+
+      <div class="code-head"><span>matrix.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  test:
+    strategy:
+      fail-fast: false        # let all combos finish even if one fails
+      max-parallel: 4         # cap concurrent matrix jobs
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 20, 22]
+        include:
+          - os: ubuntu-latest  # add an extra dimension to one combo
+            node: 22
+            experimental: true
+        exclude:
+          - os: macos-latest   # skip this specific combination
+            node: 18
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci &amp;&amp; npm test</code></pre>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Key</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>matrix.&lt;name&gt;</code></td><td>A list of values; the Cartesian product of all lists defines the jobs.</td></tr>
+          <tr><td><code>include</code></td><td>Adds properties to matching combos, or appends new combinations not in the product.</td></tr>
+          <tr><td><code>exclude</code></td><td>Removes specific combinations from the product.</td></tr>
+          <tr><td><code>fail-fast</code></td><td>Default <code>true</code>: cancel all in-progress matrix jobs if any one fails. Set <code>false</code> to see every result.</td></tr>
+          <tr><td><code>max-parallel</code></td><td>Maximum matrix jobs running at once (default: as many as runners allow).</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">🧮 How the matrix is expanded</div>
+        <p>The runner first builds the <b>Cartesian product</b> of every list variable, then applies <code>exclude</code> (removes combinations), then applies <code>include</code>. An <code>include</code> entry whose keys are a subset of an existing combination <i>merges into it</i>; an entry that introduces a new key or doesn't match any combo is <i>appended</i> as an extra job. Order of operations is fixed: <span class="objref">product</span> → <span class="objref">exclude</span> → <span class="objref">include</span>.</p>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Limit / behaviour</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Max jobs per matrix</td><td>A single matrix may generate at most <b>256</b> jobs per run. Large monorepos must shard or filter to stay under this cap.</td></tr>
+          <tr><td>Concurrency ceiling</td><td>Actual parallelism is bounded by your plan's concurrent-job limit and available runners, regardless of <code>max-parallel</code>.</td></tr>
+          <tr><td><code>fail-fast: true</code> (default)</td><td>The first failing job cancels all siblings. Great for fast feedback, bad when you want the full failure map.</td></tr>
+          <tr><td>Empty matrix</td><td>If a matrix variable resolves to an empty list (e.g. dynamic <code>[]</code>), the job is <b>skipped</b>, not failed — guard downstream jobs with <code>if:</code>.</td></tr>
+          <tr><td>Job naming</td><td>Matrix values appear in the job name, e.g. <code>test (ubuntu-latest, 20)</code>. Add a <code>name:</code> with expressions to customise it.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>fail-fast</code> and required checks</div>
+        <p>When a matrix job is <i>cancelled</i> by <code>fail-fast</code>, its status is <code>cancelled</code>, not <code>failure</code>. If you gate merges on a specific matrix leg as a required status check, a cancellation can leave that check pending. For branch-protection stability, either set <code>fail-fast: false</code> or require an aggregating "all-green" gate job (<code>needs:</code> the matrix job) instead of individual legs.</p>
+      </div>
+
+      <p>The matrix can also be <b>dynamic</b> — generated by an earlier job and consumed via <code>fromJSON()</code>. This is the backbone of monorepo "build only what changed" pipelines.</p>
+
+      <div class="code-head"><span>dynamic-matrix.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: echo 'matrix={"pkg":["api","web","worker"]}' &gt;&gt; "$GITHUB_OUTPUT"
+  build:
+    needs: discover
+    strategy:
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Building ${{ matrix.pkg }}"</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 What <code>fromJSON()</code> expects</div>
+        <p>The string fed to <code>fromJSON()</code> must be valid JSON. You can supply either the <b>whole matrix object</b> (<code>{"pkg":["api","web"],"include":[...]}</code>) or just a <b>single dimension's list</b> assigned to a matrix key (<code>pkg: ${{ fromJSON(...) }}</code>). Emit it with <code>echo "matrix=$JSON" &gt;&gt; "$GITHUB_OUTPUT"</code> as a <b>single line</b> — multi-line output silently truncates. Validate locally with <code>jq -c</code> so a stray newline or trailing comma doesn't fail the downstream job with an opaque parse error.</p>
+      </div>
+
+      <div class="code-head"><span>dynamic-matrix-object.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: |
+          # Build the JSON with jq so it is always well-formed
+          MATRIX=$(jq -c -n \
+            '{pkg:["api","web","worker"], include:[{pkg:"api",coverage:true}]}')
+          echo "matrix=$MATRIX" &gt;&gt; "$GITHUB_OUTPUT"
+  build:
+    needs: discover
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Building ${{ matrix.pkg }} (coverage=${{ matrix.coverage }})"</code></pre>
+
+      <h2>2 · Reusable workflows (<code>workflow_call</code>)</h2>
+      <p>A reusable workflow is a complete workflow that other workflows call with <code>uses:</code>. It is how you enforce one canonical build/test/deploy pipeline across many repos instead of copy-pasting YAML.</p>
+
+      <div class="code-head"><span>.github/workflows/build.yml (called)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+    secrets:
+      registry-token:
+        required: true
+    outputs:
+      image:
+        description: "Published image tag"
+        value: ${{ jobs.build.outputs.image }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: push
+        run: echo "tag=ghcr.io/acme/app:$GITHUB_SHA" &gt;&gt; "$GITHUB_OUTPUT"
+        env:
+          TOKEN: ${{ secrets.registry-token }}</code></pre>
+
+      <div class="code-head"><span>caller.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  call-build:
+    uses: acme/ci-templates/.github/workflows/build.yml@v1
+    with:
+      environment: production
+    secrets:
+      registry-token: ${{ secrets.GHCR_TOKEN }}
+      # or forward every secret the caller has:
+      # secrets: inherit
+</code></pre>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    A[Caller workflow<br/>repo: acme/api] --&gt;|uses: ...@v1<br/>with + secrets| B[Reusable workflow<br/>build.yml]
+    B --&gt;|outputs.image| A
+    C[Caller workflow<br/>repo: acme/web] --&gt;|uses: ...@v1| B
+        </div>
+        <div class="cap">Figure 8.1 — Many callers, one canonical reusable workflow; outputs flow back to each caller.</div>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Key</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>on.workflow_call.inputs</code></td><td>Typed inputs (<code>string</code>/<code>boolean</code>/<code>number</code>) the caller passes with <code>with:</code>.</td></tr>
+          <tr><td><code>on.workflow_call.secrets</code></td><td>Secrets the caller must pass explicitly, or via <code>secrets: inherit</code>.</td></tr>
+          <tr><td><code>on.workflow_call.outputs</code></td><td>Values the caller can read as <code>needs.&lt;job&gt;.outputs.&lt;name&gt;</code>.</td></tr>
+          <tr><td><code>uses:</code> (job level)</td><td>References the reusable workflow at a ref: <code>owner/repo/.github/workflows/x.yml@v1</code>.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📐 Nesting limit</div>
+        <p>Reusable workflows can call other reusable workflows, but the chain is limited to <b>4 levels</b> of nesting (the caller plus up to three nested). Keep the graph shallow and versioned with tags for stability.</p>
+      </div>
+
+      <h3>Inputs, secrets &amp; outputs reference</h3>
+      <p>A reusable workflow's contract is its <code>on.workflow_call</code> block. Inputs are typed and validated; secrets are never passed implicitly except via <code>inherit</code>; outputs must be wired all the way from a step to the job to the <code>workflow_call.outputs</code> map.</p>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Contract element</th><th>Declared as</th><th>Consumed by caller</th></tr></thead>
+        <tbody>
+          <tr><td>Input</td><td><code>inputs.&lt;name&gt;.type</code> = <code>string</code> / <code>boolean</code> / <code>number</code> (+ <code>required</code>, <code>default</code>)</td><td><code>with:</code> in the calling job</td></tr>
+          <tr><td>Secret (explicit)</td><td><code>secrets.&lt;name&gt;.required</code></td><td><code>secrets:</code> map in the calling job</td></tr>
+          <tr><td>Secret (bulk)</td><td>— (nothing to declare)</td><td><code>secrets: inherit</code> forwards <i>all</i> caller secrets</td></tr>
+          <tr><td>Output</td><td><code>outputs.&lt;name&gt;.value: ${{ jobs.&lt;job&gt;.outputs.&lt;x&gt; }}</code></td><td><code>needs.&lt;callJob&gt;.outputs.&lt;name&gt;</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>secrets: inherit</code> vs explicit</div>
+        <p><code>inherit</code> only works when caller and callee are in the <b>same organisation/enterprise</b> (or the same repo). It forwards every secret the caller can see — convenient, but it widens the blast radius. Prefer naming the exact secrets a shared workflow needs so its dependency surface is auditable. Note also: a reusable workflow <b>cannot</b> read <code>secrets.GITHUB_TOKEN</code>-derived org secrets that weren't passed, and <code>env:</code> defined at caller level is <b>not</b> inherited.</p>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🔒 Permissions are intersected, not granted</div>
+        <p>The <code>GITHUB_TOKEN</code> permissions available inside a reusable workflow are the <b>intersection</b> of what the caller grants and what the callee declares — a called workflow can never obtain <i>more</i> permission than its caller. If a shared deploy workflow needs <code>packages: write</code>, the calling workflow must also grant it. Declare a least-privilege <code>permissions:</code> block in both.</p>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Constraint</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Nesting depth</td><td>Max 4 levels (caller + 3 nested).</td></tr>
+          <tr><td>Reusable calls per workflow</td><td>A single workflow file may call up to <b>20</b> reusable workflows (counting the full nested tree).</td></tr>
+          <tr><td><code>strategy.matrix</code> on the call</td><td>Supported — you can fan a reusable workflow out over a matrix at the calling-job level.</td></tr>
+          <tr><td><code>env</code> inheritance</td><td>Caller <code>env:</code> is <b>not</b> visible inside the called workflow; pass values as <code>inputs</code>.</td></tr>
+          <tr><td>Ref pinning</td><td>Reference by tag/SHA (<code>@v1</code>, <code>@&lt;sha&gt;</code>) for stability; <code>@main</code> tracks a moving target.</td></tr>
+          <tr><td>Local calls</td><td>Same-repo reusable workflows can be referenced with a relative path <code>./.github/workflows/x.yml</code>.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>3 · Composite actions vs reusable workflows</h2>
+      <p>Both promote reuse but operate at different layers. A <b>composite action</b> bundles <i>steps</i>; a <b>reusable workflow</b> bundles <i>jobs</i>.</p>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Aspect</th><th>Composite action</th><th>Reusable workflow</th></tr></thead>
+        <tbody>
+          <tr><td>Unit of reuse</td><td>A sequence of steps</td><td>One or more full jobs</td></tr>
+          <tr><td>Referenced by</td><td><code>uses:</code> inside a <code>step</code></td><td><code>uses:</code> at the <code>job</code> level</td></tr>
+          <tr><td>Runner control</td><td>Runs on the caller's runner</td><td>Defines its own <code>runs-on</code></td></tr>
+          <tr><td>Multiple jobs / matrix</td><td>No</td><td>Yes</td></tr>
+          <tr><td>Secrets</td><td>Passed as inputs</td><td>Declared <code>secrets:</code> / <code>inherit</code></td></tr>
+          <tr><td>Best for</td><td>Shared step logic (setup, lint)</td><td>Shared end-to-end pipelines</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Detail</th><th>Composite action</th><th>Reusable workflow</th></tr></thead>
+        <tbody>
+          <tr><td>Where it lives</td><td><code>action.yml</code> in a repo/path (or <code>./local/path</code>)</td><td><code>.github/workflows/*.yml</code> with <code>on: workflow_call</code></td></tr>
+          <tr><td>Shows in UI as</td><td>A step <i>inside</i> the calling job (no separate node)</td><td>A separate, expandable job group in the run graph</td></tr>
+          <tr><td>Own <code>runs-on</code> / OS</td><td>No — inherits the caller's runner</td><td>Yes — each job picks its runner</td></tr>
+          <tr><td><code>if:</code> per contained unit</td><td>Per step (composite steps support <code>if:</code>)</td><td>Per job</td></tr>
+          <tr><td>Access to <code>secrets</code></td><td>Not directly — must be passed in as <code>inputs</code></td><td>Via declared <code>secrets:</code> or <code>inherit</code></td></tr>
+          <tr><td>Sees caller <code>env:</code></td><td>No (only inputs + <code>GITHUB_*</code>)</td><td>No (only inputs + declared secrets)</td></tr>
+          <tr><td>Concurrency / environments</td><td>No — belongs to the calling job</td><td>Yes — can declare <code>environment</code>, <code>concurrency</code></td></tr>
+          <tr><td>Nesting</td><td>Composite can call other actions</td><td>Up to 4 levels of workflow nesting</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Rule of thumb</div>
+        <p>If the thing you want to reuse must control <b>where</b> it runs (runner/OS), span <b>multiple jobs</b>, use a <b>matrix</b>, or gate on an <b>environment</b> — reach for a reusable workflow. If it's just a repeatable chunk of steps that slots into an existing job — a composite action is lighter and composes better inside other jobs.</p>
+      </div>
+
+      <h2>4 · Caching dependencies (<code>actions/cache</code>)</h2>
+      <p>Downloading and building dependencies on every run is slow. <code>actions/cache</code> saves a directory keyed by a hash of your lockfile and restores it on later runs when the key matches.</p>
+
+      <div class="code-head"><span>cache.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- uses: actions/cache@v4
+  with:
+    path: ~/.npm
+    key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+    restore-keys: |
+      ${{ runner.os }}-npm-
+- run: npm ci</code></pre>
+
+      <p>The <code>key</code> is an exact match: change the lockfile and <code>hashFiles()</code> produces a new key, forcing a fresh cache. <code>restore-keys</code> is an ordered prefix fallback — on a miss it loads the most recent cache whose key starts with that prefix, so you still get <i>most</i> of your dependencies. Caches are <b>scoped by branch</b> (a branch can read its own and its base/default branch caches), are <b>evicted after 7 days of no access</b>, and a repo is capped at <b>10&nbsp;GB</b> total before least-recently-used caches are purged.</p>
+
+      <div class="callout tip">
+        <div class="h">💡 Setup actions cache for you</div>
+        <p>Most <code>setup-*</code> actions have built-in caching — <code>actions/setup-node@v4</code> with <code>cache: 'npm'</code>, or <code>setup-python</code> with <code>cache: 'pip'</code> — which is simpler than wiring <code>actions/cache</code> by hand for the common case.</p>
+      </div>
+
+      <h3>Key-strategy patterns</h3>
+      <p>A good key changes exactly when the cached content should change, and no more. Compose it from a namespace, the OS, and a content hash — then let <code>restore-keys</code> supply a warm fallback.</p>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Goal</th><th><code>key</code></th><th><code>restore-keys</code></th></tr></thead>
+        <tbody>
+          <tr><td>Exact deps, warm fallback</td><td><code>${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}</code></td><td><code>${{ runner.os }}-npm-</code></td></tr>
+          <tr><td>Per-language-version</td><td><code>${{ runner.os }}-py${{ matrix.python }}-${{ hashFiles('poetry.lock') }}</code></td><td><code>${{ runner.os }}-py${{ matrix.python }}-</code></td></tr>
+          <tr><td>Bust weekly (rebuild caches)</td><td><code>${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}-week${{ steps.wk.outputs.n }}</code></td><td><code>${{ runner.os }}-gradle-</code></td></tr>
+          <tr><td>Monorepo per-package</td><td><code>${{ runner.os }}-${{ matrix.pkg }}-${{ hashFiles(format('packages/{0}/**/lock', matrix.pkg)) }}</code></td><td><code>${{ runner.os }}-${{ matrix.pkg }}-</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Immutable keys &amp; branch scope</div>
+        <p>A cache entry is <b>write-once</b>: once a <code>key</code> is saved you cannot overwrite it in the same run — a second save with the same key is a no-op ("Cache already exists"). So the <code>key</code> must incorporate the content hash, never a constant. On scope: a job can restore caches created on its <b>own branch</b> or on the repo's <b>default/base branch</b>, but <b>not</b> caches from sibling feature branches. That's why PR builds warm from <code>main</code> but the first push to a new branch starts cold.</p>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Constraint</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Repo total cache size</td><td><b>10&nbsp;GB</b> — over this, least-recently-used entries are evicted automatically.</td></tr>
+          <tr><td>Idle eviction</td><td>Any entry <b>not accessed for 7 days</b> is removed.</td></tr>
+          <tr><td>Cross-branch reads</td><td>Own branch + base/default branch only.</td></tr>
+          <tr><td>Restore-only</td><td>Set <code>lookup-only: true</code> (or use <code>actions/cache/restore</code>) to check/restore without saving.</td></tr>
+          <tr><td>Save on failure</td><td>Split into <code>cache/restore</code> + <code>cache/save</code> with <code>if: always()</code> to persist a partial build cache even when the job fails.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="code-head"><span>cache-restore-save.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - id: cache
+    uses: actions/cache/restore@v4
+    with:
+      path: ~/.gradle/caches
+      key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
+      restore-keys: ${{ runner.os }}-gradle-
+  - run: ./gradlew build
+  # Save even if the build failed, and only when we didn't hit an exact match
+  - uses: actions/cache/save@v4
+    if: always() &amp;&amp; steps.cache.outputs.cache-hit != 'true'
+    with:
+      path: ~/.gradle/caches
+      key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}</code></pre>
+
+      <h2>5 · Artifacts (upload / download)</h2>
+      <p>Artifacts persist files <i>produced</i> by a run — build output, test reports, coverage — so later jobs (or humans) can retrieve them. Use them to hand compiled output from a <code>build</code> job to a <code>deploy</code> job.</p>
+
+      <div class="code-head"><span>artifacts.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci &amp;&amp; npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - run: ./deploy.sh dist/</code></pre>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>Artifact identifier used to download it later.</td></tr>
+          <tr><td><code>path</code></td><td>File(s)/dir(s) to upload, or destination on download.</td></tr>
+          <tr><td><code>retention-days</code></td><td>How long to keep it (1–90; repo/org max applies).</td></tr>
+          <tr><td><code>if-no-files-found</code></td><td><code>warn</code> (default), <code>error</code>, or <code>ignore</code> when the path matches nothing.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📦 Cache vs artifact</div>
+        <p><b>Cache</b> optimizes <i>speed</i> — it restores dependency directories to avoid repeat work and may be evicted at any time; never rely on it existing. <b>Artifacts</b> are <i>deliverables</i> — durable outputs you intentionally store and pass between jobs or download after the run.</p>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🧨 v4 breaking changes &amp; gotchas</div>
+        <p><code>upload-artifact@v4</code> / <code>download-artifact@v4</code> are a ground-up rewrite and are <b>not cross-compatible</b> with v3 (a v4 uploader can't be read by a v3 downloader and vice-versa). Key differences:</p>
+      </div>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Behaviour</th><th>v3</th><th>v4</th></tr></thead>
+        <tbody>
+          <tr><td>Immutability</td><td>Could append/overwrite by name</td><td>Artifacts are <b>immutable</b>; uploading the same <code>name</code> twice in a run <b>fails</b></td></tr>
+          <tr><td>Matrix uploads</td><td>All legs could write one artifact</td><td>Each leg needs a <b>unique name</b> (e.g. <code>dist-${{ matrix.os }}</code>)</td></tr>
+          <tr><td>Availability</td><td>Visible after job ends</td><td>Available <b>immediately</b> after upload, even mid-run, and downloadable via API right away</td></tr>
+          <tr><td>Download all</td><td><code>download-artifact</code> with no name</td><td>Same, but merges into subfolders unless you set <code>merge-multiple: true</code></td></tr>
+          <tr><td>Speed</td><td>Baseline</td><td>Up to ~10× faster uploads</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Merging per-matrix artifacts</div>
+        <p>Because each matrix leg must upload under a unique name in v4, collect them afterward with a name pattern and <code>merge-multiple</code>, or use <code>actions/upload-artifact/merge@v4</code> to combine <code>dist-*</code> into a single <code>dist</code> artifact.</p>
+      </div>
+
+      <div class="code-head"><span>matrix-artifacts.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    strategy:
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: npm ci &amp;&amp; npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}   # unique per leg (v4 requirement)
+          path: dist/
+  collect:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true          # flatten all legs into one dir
+          path: all-dist/</code></pre>
+
+      <p><b>Cross-run</b> retrieval — downloading an artifact produced by a <i>different</i> workflow run — isn't done with <code>download-artifact</code> (which only sees the current run). Use the API/CLI with a <code>run-id</code> and a token that has <code>actions: read</code>:</p>
+
+      <div class="code-head"><span>cross-run-download.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: acme/app
+          run-id: ${{ github.event.workflow_run.id }}
+      # or via CLI:
+      # gh run download &lt;run-id&gt; -n dist -R acme/app</code></pre>
+
+      <h2>6 · Concurrency &amp; cancellation</h2>
+      <p>The <code>concurrency</code> key groups runs so that only one per group proceeds at a time. It solves two problems: wasting runners on superseded PR builds, and racing production deploys.</p>
+
+      <div class="code-head"><span>pr-concurrency.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Cancel an in-progress PR build when a newer commit is pushed
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true</code></pre>
+
+      <div class="code-head"><span>prod-deploy-concurrency.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Serialize production deploys — never cancel one mid-flight; queue instead
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false</code></pre>
+
+      <p>For PRs, <code>cancel-in-progress: true</code> keeps only the latest commit's build alive. For production, <code>false</code> lets the current deploy finish and queues the next — deployments should never be interrupted halfway.</p>
+
+      <h3>Concurrency recipe table</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th><code>group</code></th><th><code>cancel-in-progress</code></th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td>PR CI (kill stale)</td><td><code>${{ github.workflow }}-${{ github.ref }}</code></td><td><code>true</code></td><td>New push cancels the older run on the same branch/PR.</td></tr>
+          <tr><td>PR CI keyed by PR number</td><td><code>ci-${{ github.event.pull_request.number || github.ref }}</code></td><td><code>true</code></td><td>Cancels prior run for the same PR; safe on non-PR events.</td></tr>
+          <tr><td>Prod deploy (serialize)</td><td><code>deploy-production</code></td><td><code>false</code></td><td>One deploy at a time; newer runs queue behind the active one.</td></tr>
+          <tr><td>Per-environment deploy</td><td><code>deploy-${{ github.event.inputs.environment }}</code></td><td><code>false</code></td><td>Queues per target env; staging and prod don't block each other.</td></tr>
+          <tr><td>Release train (latest wins)</td><td><code>release</code></td><td><code>true</code></td><td>Only the newest release run survives; earlier ones are cancelled.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>github.ref</code> vs <code>github.head_ref</code> in the group key</div>
+        <p>On <code>pull_request</code> events, <code>github.ref</code> is the synthetic merge ref (<code>refs/pull/&lt;n&gt;/merge</code>) and <code>github.head_ref</code> is the source branch — the latter is only set for PR events. A group like <code>${{ github.workflow }}-${{ github.head_ref || github.ref }}</code> collapses <i>push</i> and <i>pull_request</i> runs of the same branch into <b>one</b> group so a PR build and a branch build don't run redundantly. Include <code>github.workflow</code> so unrelated workflows never share a group.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">🧩 Job-level vs workflow-level concurrency</div>
+        <p><code>concurrency</code> can sit at the top level (governs the whole run) or on an individual <b>job</b> (governs just that job — handy to serialize only the deploy job while letting build/test jobs run freely). A queued run waiting on a group shows as <i>pending</i>; note that only <b>one</b> run can be queued per group — a third arrival evicts the previously-pending one.</p>
+      </div>
+
+      <h2>7 · Job dependencies &amp; conditional pipelines</h2>
+      <p><code>needs</code> builds the job graph. It supports fan-in (a job waiting on several), and combined with <code>if:</code> and <code>needs.&lt;job&gt;.result</code> you can gate later jobs on precise conditions.</p>
+
+      <div class="code-head"><span>conditional.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  lint:   { runs-on: ubuntu-latest, steps: [{ run: echo lint }] }
+  test:   { runs-on: ubuntu-latest, steps: [{ run: echo test }] }
+  deploy:
+    needs: [lint, test]           # fan-in: wait for both
+    if: ${{ github.ref == 'refs/heads/main' &amp;&amp; needs.test.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./deploy.sh</code></pre>
+
+      <h3>The <code>needs</code> context: <code>.result</code> and <code>.outputs</code></h3>
+      <p>Each entry in <code>needs</code> exposes two things: the dependency's <code>result</code> (its final conclusion) and any job-level <code>outputs</code> it declared. A crucial subtlety: if <b>any</b> needed job fails or is skipped, the dependent job is normally skipped too — unless you override with a status function like <code>always()</code>.</p>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Expression</th><th>Meaning / when the job runs</th></tr></thead>
+        <tbody>
+          <tr><td><code>needs.&lt;job&gt;.result</code></td><td>One of <code>success</code>, <code>failure</code>, <code>cancelled</code>, <code>skipped</code>.</td></tr>
+          <tr><td><code>needs.&lt;job&gt;.outputs.&lt;x&gt;</code></td><td>A value the upstream job put in its <code>outputs:</code> map.</td></tr>
+          <tr><td><code>if: ${{ always() }}</code></td><td>Run even if a dependency failed/was cancelled — e.g. a cleanup or notify job.</td></tr>
+          <tr><td><code>if: ${{ success() }}</code></td><td>Default behaviour: only if all dependencies succeeded.</td></tr>
+          <tr><td><code>if: ${{ failure() }}</code></td><td>Only if a dependency failed — e.g. an alert job.</td></tr>
+          <tr><td><code>if: ${{ !cancelled() }}</code></td><td>Run unless the run was cancelled — common for "always report unless aborted".</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ <code>always()</code> short-circuits <code>needs</code> gating</div>
+        <p>Writing <code>if: always()</code> makes a job run <b>regardless</b> of upstream results — but it also means the job runs even if you <i>wanted</i> a success gate. To run after failures <i>and</i> still check a specific result, combine them: <code>if: ${{ always() &amp;&amp; needs.test.result == 'success' }}</code>. And remember an upstream <code>skipped</code> counts as "not success" — an aggregating gate job with <code>if: always()</code> must inspect each <code>result</code> explicitly rather than assume success.</p>
+      </div>
+
+      <div class="code-head"><span>notify-always.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build: { runs-on: ubuntu-latest, steps: [{ run: exit 1 }] }
+  notify:
+    needs: [build]
+    if: ${{ always() }}          # run even though build failed
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "build result was ${{ needs.build.result }}"</code></pre>
+
+      <h2>8 · Environments &amp; manual approvals recap</h2>
+      <p>As covered in <a href="06-runners-environments.html">Module 06</a>, attaching a job to an <code>environment</code> lets protection rules (required reviewers, wait timers, allowed branches) gate execution. A deploy job simply declares the environment:</p>
+
+      <div class="code-head"><span>gated-deploy.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.acme.com     # shown on the deployment
+    steps:
+      - run: ./deploy.sh   # pauses here until required reviewers approve</code></pre>
+
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Protection rule</th><th>What it enforces</th></tr></thead>
+        <tbody>
+          <tr><td>Required reviewers</td><td>Up to 6 users/teams must approve before the job proceeds; the run pauses in <i>Waiting</i>.</td></tr>
+          <tr><td>Wait timer</td><td>Forces a delay (0–43,200 min / 30 days) before the job can start — a soak/cool-off window.</td></tr>
+          <tr><td>Deployment branches</td><td>Restrict which branches (or tags) may deploy to this environment — e.g. only <code>main</code> reaches <code>production</code>.</td></tr>
+          <tr><td>Environment secrets/vars</td><td>Scoped to the environment; only jobs targeting it can read them — safer than repo-wide secrets.</td></tr>
+          <tr><td>Custom protection rules</td><td>Third-party gates (e.g. change-management, observability) can approve/reject via the deployment protection API.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">🔑 Environment secrets take precedence</div>
+        <p>When a job declares an <code>environment</code>, secrets defined on that environment <b>override</b> repo- and org-level secrets of the same name. This lets one workflow use different credentials per stage (staging vs production keys) purely by switching <code>environment.name</code> — no branching logic in the YAML.</p>
+      </div>
+
+      <h2>9 · Monorepo strategies</h2>
+      <p>In a monorepo you want to build only the projects that changed. Combine <b>path filters</b> (to trigger), a <b>change-detection</b> step (to decide what changed), a <b>dynamic matrix</b> (to fan out), and <b>reusable workflows</b> (to run the same pipeline per project).</p>
+
+      <div class="callout tip">
+        <div class="h">💡 The monorepo recipe</div>
+        <p>Trigger on <code>paths:</code>, run a detection step that emits a JSON list of affected packages to <code>$GITHUB_OUTPUT</code>, then feed it to a matrix via <code>fromJSON()</code>. Only changed projects build — turning a 40-minute all-projects run into a 3-minute targeted one.</p>
+      </div>
+
+      <div class="code-head"><span>monorepo.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  pull_request:
+    paths:
+      - 'packages/**'
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      pkgs: ${{ steps.detect.outputs.pkgs }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: detect
+        run: |
+          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}... \
+            | grep '^packages/' | cut -d/ -f2 | sort -u \
+            | jq -R . | jq -s -c .)
+          echo "pkgs=${CHANGED:-[]}" &gt;&gt; "$GITHUB_OUTPUT"
+  build:
+    needs: changes
+    if: ${{ needs.changes.outputs.pkgs != '[]' }}
+    strategy:
+      matrix:
+        pkg: ${{ fromJSON(needs.changes.outputs.pkgs) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm --workspace packages/${{ matrix.pkg }} run build</code></pre>
+
+      <h3>Change-detection approaches compared</h3>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Approach</th><th>How it decides</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td><code>on.&lt;event&gt;.paths</code> filter</td><td>Whole workflow runs only if changed files match globs</td><td>Coarse — triggers/skips the entire workflow, can't fan out per package</td></tr>
+          <tr><td><code>dorny/paths-filter</code></td><td>Action emits per-filter booleans from the diff</td><td>Clean per-package flags; still needs a matrix to fan out</td></tr>
+          <tr><td>Raw <code>git diff</code> + <code>jq</code></td><td>Custom script emits a JSON package list</td><td>Full control (used above); needs <code>fetch-depth: 0</code> and careful base-ref handling</td></tr>
+          <tr><td>Nx / Turborepo affected</td><td>Build-graph tool computes the affected project set</td><td>Dependency-aware (rebuilds dependents), but adds tool + graph config</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Base ref &amp; fetch depth</div>
+        <p>Diff-based detection needs the merge base. Set <code>fetch-depth: 0</code> (full history) or a sufficient depth, and diff against the right ref: <code>origin/${{ github.base_ref }}</code> for PRs, but <code>${{ github.event.before }}</code> for pushes. A shallow checkout makes <code>git diff</code> see "everything changed" and defeats the whole optimisation.</p>
+      </div>
+
+      <div class="code-head"><span>paths-filter.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.f.outputs.api }}
+      web: ${{ steps.f.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: f
+        with:
+          filters: |
+            api:
+              - 'packages/api/**'
+            web:
+              - 'packages/web/**'
+  build-api:
+    needs: detect
+    if: ${{ needs.detect.outputs.api == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "build api"</code></pre>
+
+      <h2>10 · Other useful bits</h2>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>timeout-minutes</code></td><td>Kills a job/step that overruns (default job timeout is 6 hours) — protects against hung runners.</td></tr>
+          <tr><td><code>continue-on-error</code></td><td>Lets a step/job fail without failing the whole run (e.g. flaky optional checks).</td></tr>
+          <tr><td><code>$GITHUB_STEP_SUMMARY</code></td><td>Append Markdown to this file to render a rich per-run summary on the job page.</td></tr>
+          <tr><td>Status badges</td><td><code>![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)</code> shows live status in your README.</td></tr>
+          <tr><td><code>workflow_dispatch</code> inputs</td><td>Typed inputs for manual runs — parameterize deploys from the Actions UI.</td></tr>
+          <tr><td><code>actions/github-script@v7</code></td><td>Run inline JavaScript with an authenticated Octokit client — comment on PRs, label, call the API without a custom action.</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="code-head"><span>step-summary.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- run: |
+    echo "## Test results" &gt;&gt; "$GITHUB_STEP_SUMMARY"
+    echo "- Passed: 128" &gt;&gt; "$GITHUB_STEP_SUMMARY"
+    echo "- Duration: 42s" &gt;&gt; "$GITHUB_STEP_SUMMARY"</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Job summaries render full Markdown</div>
+        <p><code>$GITHUB_STEP_SUMMARY</code> accepts GitHub-Flavored Markdown — tables, task lists, collapsed <code>&lt;details&gt;</code>, even Mermaid diagrams — up to <b>1&nbsp;MiB</b> per job. Each step <i>appends</i>; write a <code>&gt;</code> redirect (not <code>&gt;&gt;</code>) to reset within a step. Summaries from every job are stitched onto the run's page, replacing the old habit of scraping logs.</p>
+      </div>
+
+      <div class="code-head"><span>summary-table.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- run: |
+    {
+      echo "### Coverage by package"
+      echo "| Package | Lines | Status |"
+      echo "| ------- | ----- | ------ |"
+      echo "| api | 92% | ✅ |"
+      echo "| web | 78% | ⚠️ |"
+    } &gt;&gt; "$GITHUB_STEP_SUMMARY"</code></pre>
+
+      <h3>Status badges</h3>
+      <p>A badge is a live SVG served by GitHub. Pin it to a branch or event so the README reflects the state you care about (e.g. <code>main</code> only, not every PR).</p>
+
+      <div class="code-head"><span>README.md</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-markdown">![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg?branch=main)
+![Deploy](https://github.com/OWNER/REPO/actions/workflows/deploy.yml/badge.svg?event=push)</code></pre>
+
+      <h3><code>actions/github-script</code></h3>
+      <p>Run inline JavaScript with a pre-authenticated Octokit (<code>github</code>) and workflow <code>context</code> — ideal for one-off API calls (comment, label, dispatch) without publishing a custom action.</p>
+
+      <div class="code-head"><span>github-script.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- uses: actions/github-script@v7
+  with:
+    script: |
+      await github.rest.issues.createComment({
+        owner: context.repo.owner,
+        repo: context.repo.repo,
+        issue_number: context.issue.number,
+        body: `Build ${context.sha.slice(0,7)} passed ✅`
+      });</code></pre>
+
+      <div class="callout note">
+        <div class="h">🧰 <code>github-script</code> capabilities</div>
+        <p>The script has <code>github</code> (Octokit), <code>context</code> (event payload), <code>core</code> (set outputs/summaries/masking), <code>glob</code>, <code>io</code>, and <code>exec</code> in scope. Return a value and it's exposed as the step's <code>result</code> output. Its token is the workflow <code>GITHUB_TOKEN</code>, so it obeys the same <code>permissions:</code> block — grant <code>pull-requests: write</code> to comment on PRs.</p>
+      </div>
+
+      <h2>11 · Check Yourself — Q&amp;A</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between matrix <code>include</code> and <code>exclude</code>? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p><code>exclude</code> removes specific combinations from the generated product. <code>include</code> does two things: it adds extra properties to combinations that already match, and — when its object doesn't match any existing combo — it appends a brand-new combination. Excludes are applied first, then includes.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> When do you choose a reusable workflow over a composite action? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Use a <b>composite action</b> to package a reusable sequence of <i>steps</i> that run on the caller's runner (e.g. a shared setup routine). Use a <b>reusable workflow</b> when you need whole <i>jobs</i> — its own <code>runs-on</code>, multiple jobs, a matrix, environments, or declared secrets. In short: steps → composite action; pipelines → reusable workflow.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How does the cache <code>key</code> work with <code>restore-keys</code>? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p><code>key</code> is an exact identifier — typically <code>hashFiles()</code> of the lockfile, so it changes whenever dependencies change and forces a fresh cache. On an exact miss, <code>restore-keys</code> is tried in order as prefixes: the most recent cache whose key <i>starts with</i> a given prefix is restored, giving a warm partial cache. The new content is then saved under the exact <code>key</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you cancel superseded PR runs? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Add a <code>concurrency</code> block keyed per ref, e.g. <code>group: ci-${{ github.workflow }}-${{ github.ref }}</code> with <code>cancel-in-progress: true</code>. When a new commit lands on the same PR branch, the in-progress run in that group is cancelled and only the latest proceeds. For production deploys you instead set <code>cancel-in-progress: false</code> to queue rather than interrupt.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you pass a build artifact from one job to another? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>In the producing job, <code>actions/upload-artifact@v4</code> with a <code>name</code> and <code>path</code>. In the consuming job, declare <code>needs:</code> on the producer and use <code>actions/download-artifact@v4</code> with the same <code>name</code>. Jobs run on separate runners with no shared filesystem, so artifacts (not the workspace) are the transport for build output.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why does uploading the same artifact name twice in a matrix fail on v4? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>In <code>upload-artifact@v4</code> artifacts are <b>immutable</b> — a name can be written exactly once per run. Every matrix leg is the same job running in parallel, so if they all upload <code>dist</code> the second writer errors with "an artifact with this name already exists." Give each leg a unique name (<code>dist-${{ matrix.os }}</code>) and, if you need one bundle, merge them afterward with <code>pattern: dist-*</code> + <code>merge-multiple: true</code> or <code>upload-artifact/merge@v4</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How are <code>GITHUB_TOKEN</code> permissions resolved when a caller invokes a reusable workflow? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>They are the <b>intersection</b> of the caller's granted permissions and the called workflow's declared <code>permissions:</code>. A reusable workflow can never gain more scope than its caller already has — so if it needs <code>packages: write</code> to push an image, the calling workflow must also grant <code>packages: write</code>. Declare least-privilege blocks in both and widen the caller only where required.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> A cleanup job with <code>if: always()</code> still ran after a dependency was cancelled — is that expected? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Yes. <code>always()</code> forces the job to run regardless of upstream <code>success</code>, <code>failure</code>, <code>cancelled</code>, or <code>skipped</code>. If you want "run after failures but not after a manual cancel," use <code>if: ${{ !cancelled() }}</code>. To also require a specific upstream result, combine explicitly: <code>if: ${{ always() &amp;&amp; needs.build.result == 'success' }}</code> — otherwise the job fires even when you intended a success gate.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why did my monorepo change-detection think every package changed? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Almost always a shallow checkout. <code>actions/checkout</code> defaults to <code>fetch-depth: 1</code>, so <code>git diff</code> has no merge base and reports the whole tree as changed. Set <code>fetch-depth: 0</code> (or enough depth), and diff against the correct ref — <code>origin/${{ github.base_ref }}</code> for pull requests, <code>${{ github.event.before }}</code> for pushes.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you make a cache survive a build failure? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>The combined <code>actions/cache@v4</code> only saves in a post-step when the job succeeds. Split it: restore with <code>actions/cache/restore@v4</code>, then save with <code>actions/cache/save@v4</code> guarded by <code>if: always()</code> (and typically <code>&amp;&amp; steps.restore.outputs.cache-hit != 'true'</code> to skip re-saving an exact hit). Because keys are write-once, the save is a no-op if the exact key already exists.</p></div></details>
+
+      <div class="pager">
+        <a class="prev" href="07-security.html"><small>← Previous</small><b>07 · Security, Secrets &amp; OIDC</b></a>
+        <a class="next" href="09-usecases.html"><small>Next →</small><b>09 · Enterprise Pipeline Use Cases</b></a>
+      </div>
+      <p class="foot">Module 08 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

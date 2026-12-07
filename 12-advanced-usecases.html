@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12 · Advanced Use Cases — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+    <div class="nav-group">
+      <h4>Go Further</h4>
+      <a href="11-advanced-concepts.html"><span class="num">11</span>Advanced Concepts</a>
+      <a href="12-advanced-usecases.html"><span class="num">12</span>Advanced Use Cases</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>12 · Advanced Use Cases</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 12 · Advanced Use Cases</div>
+      <h1>12 · Advanced Use Cases</h1>
+      <p class="lead">Module 09 taught the two dominant delivery models. This module goes past application delivery into the four pipelines that separate a mature platform team from a beginner one: <b>Infrastructure as Code</b> with a reviewed plan and a gated apply, a <b>secure container supply chain</b> that signs and attests what it ships, <b>monorepo selective CI/CD</b> that only builds what changed, and <b>ephemeral PR preview environments</b> that spin up and tear themselves down. Each is a complete reference architecture — keyless OIDC, least-privilege permissions, real action names and versions, and the security reasoning behind every control. Lift them, adapt the identifiers, and you have production-grade automation for the hardest quadrants of platform engineering.</p>
+
+      <p>Here is how the four use cases map to the problem each one solves, so you can jump straight to the one you need.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Use Case</th>
+              <th>Problem it solves</th>
+              <th>Headline techniques</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>1 — Terraform IaC</b></td>
+              <td>Change cloud infrastructure safely, with a reviewed plan and an auditable, gated apply</td>
+              <td>plan-as-PR-comment, OIDC to AWS, remote state, protected <code>production</code>, nightly drift detection</td>
+            </tr>
+            <tr>
+              <td><b>2 — Secure container supply chain</b></td>
+              <td>Prove what you ship: multi-arch image that is scanned, SBOM'd, signed, and attested</td>
+              <td>buildx + QEMU multi-arch, GHCR, SBOM, cosign keyless signing, build provenance attestation, verify-before-deploy</td>
+            </tr>
+            <tr>
+              <td><b>3 — Monorepo selective CI/CD</b></td>
+              <td>Build and deploy only the services that actually changed in a large monorepo</td>
+              <td>change detection → JSON output → dynamic <code>fromJSON</code> matrix, per-service concurrency, "nothing changed" handling</td>
+            </tr>
+            <tr>
+              <td><b>4 — Ephemeral PR previews</b></td>
+              <td>Give every PR a live, isolated environment that is created on open and destroyed on close</td>
+              <td>namespaced deploy, PR comment with URL, <code>preview</code> environment, teardown on close, per-PR concurrency, fork-secret safety</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- USE CASE 1 — TERRAFORM IaC -->
+      <!-- ============================================================ -->
+      <div class="scenario">
+        <div class="head">
+          <b>Use Case 1 — Infrastructure as Code with Terraform</b>
+          <span>plan on PR · apply gated by protected environment · OIDC to AWS · remote state · nightly drift detection</span>
+        </div>
+        <div class="body">
+          <p>Your platform team manages AWS infrastructure — VPCs, ECS clusters, RDS, IAM — entirely in <b>Terraform</b>. You need every change to be proposed as a pull request with a <b>human-readable plan</b> attached, applied only after review and a protected-environment approval, and you need to catch <b>out-of-band drift</b> (someone clicking in the console) before it bites you at 3am. No AWS access keys may live in GitHub.</p>
+          <p><b>Goals</b></p>
+          <ul>
+            <li>On every <b>pull request</b>: run <code>terraform fmt -check</code>, <code>validate</code>, and <code>plan</code>, then post the plan as a <b>sticky PR comment</b> so reviewers see exactly what will change.</li>
+            <li>On <b>merge to <code>main</code></b>: run <code>terraform apply</code> gated behind a protected <code>production</code> environment with required reviewers.</li>
+            <li><b>Keyless</b> AWS auth via OIDC; state stored in a <b>remote S3 backend</b> with DynamoDB locking.</li>
+            <li>A <b>scheduled nightly</b> run performs <b>drift detection</b> and fails (alerting the team) when real infrastructure no longer matches code.</li>
+            <li><b>Least privilege:</b> <code>pull-requests: write</code> only where the comment is posted, <code>id-token: write</code> only where AWS is touched.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Requirements</h2>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🔑</div><h3>OIDC IAM role</h3><p>An IAM role federating <code>token.actions.githubusercontent.com</code>, scoped by <code>sub</code> to this repo. Two roles ideally: a plan role (read-only) and an apply role (write).</p></div>
+        <div class="feature"><div class="ico">🗄️</div><h3>Remote state backend</h3><p>An S3 bucket (versioned, encrypted) for <code>terraform.tfstate</code> plus a DynamoDB table for state locking so concurrent runs can't corrupt state.</p></div>
+        <div class="feature"><div class="ico">💬</div><h3>PR comment surface</h3><p>The plan is rendered into a collapsible, sticky comment on the PR so reviewers approve against the actual diff — not a guess.</p></div>
+        <div class="feature"><div class="ico">🛡️</div><h3>Protected environment</h3><p>A GitHub <code>production</code> Environment with required reviewers; <code>apply</code> pauses server-side until an authorized human approves.</p></div>
+        <div class="feature"><div class="ico">🕒</div><h3>Nightly schedule</h3><p>A <code>schedule</code> cron trigger runs <code>plan -detailed-exitcode</code> to detect drift and fails the run when the world has moved away from code.</p></div>
+        <div class="feature"><div class="ico">📌</div><h3>Pinned versions</h3><p><code>hashicorp/setup-terraform</code> with a pinned Terraform version and a committed <code>.terraform.lock.hcl</code> so providers are reproducible.</p></div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    A[Pull Request] --&gt; B[fmt -check + validate]
+    B --&gt; C[terraform plan<br/>OIDC read-only role]
+    C --&gt; D[Post plan as<br/>sticky PR comment]
+    E[Merge to main] --&gt; F{{Protected env<br/>production approval}}
+    F --&gt; G[terraform apply<br/>OIDC apply role]
+    H[schedule: nightly cron] --&gt; I[plan -detailed-exitcode]
+    I --&gt; J{Exit code 2?}
+    J --&gt;|drift| K[Fail run + alert]
+    J --&gt;|clean| L[No drift]
+    classDef gate fill:#2d333b,stroke:#f0883e,color:#fff;
+    class F gate;
+        </div>
+        <div class="cap">Figure 12.1 — PRs produce a reviewable plan comment; merges apply behind an approval gate; a nightly cron flags drift by treating a non-empty plan as failure.</div>
+      </div>
+
+      <h3>Repository layout</h3>
+<pre>platform-infra/
+├── .github/
+│   └── workflows/
+│       └── terraform.yml          # plan · apply · drift — one workflow
+├── modules/
+│   ├── network/                   # reusable VPC module
+│   └── ecs-service/               # reusable service module
+├── envs/
+│   └── production/
+│       ├── main.tf                # root module for production
+│       ├── backend.tf             # S3 + DynamoDB remote state
+│       ├── variables.tf
+│       └── outputs.tf
+└── .terraform.lock.hcl            # committed provider lock (reproducible)</pre>
+
+      <h3>The remote state backend — <code>envs/production/backend.tf</code></h3>
+      <p>State never lives on the runner. It is stored in S3 (versioned + encrypted) and locked in DynamoDB so two runs can't apply simultaneously and corrupt state.</p>
+
+      <div class="code-head"><span>envs/production/backend.tf</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">terraform {
+  required_version = "~&gt; 1.9"
+
+  backend "s3" {
+    bucket         = "acme-tfstate-prod"
+    key            = "production/terraform.tfstate"
+    region         = "eu-west-1"
+    dynamodb_table = "acme-tf-locks"   # state locking
+    encrypt        = true
+  }
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~&gt; 5.60"
+    }
+  }
+}</code></pre>
+
+      <h3>The pipeline — <code>.github/workflows/terraform.yml</code></h3>
+      <p>One workflow implements plan-on-PR, apply-on-merge, and nightly drift detection. Every job raises only the permissions it actually needs.</p>
+
+      <div class="code-head"><span>.github/workflows/terraform.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: terraform
+
+# ── Triggers ─────────────────────────────────────────────
+# PRs plan; pushes to main apply; a nightly cron checks drift.
+on:
+  pull_request:
+    branches: [main]
+    paths: ["envs/**", "modules/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["envs/**", "modules/**"]
+  schedule:
+    - cron: "0 3 * * *"        # 03:00 UTC nightly drift check
+  workflow_dispatch:
+
+# ── Least-privilege defaults ─────────────────────────────
+# Start read-only; each job raises exactly what it needs.
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TF_WORKING_DIR: envs/production
+  AWS_REGION: eu-west-1
+
+jobs:
+  # ═══════════════════════════════════════════════════════
+  # 1) PLAN — runs on PRs; posts the plan back as a comment
+  # ═══════════════════════════════════════════════════════
+  plan:
+    name: Plan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write          # OIDC → AWS (read-only plan role)
+      pull-requests: write      # to post/update the plan comment
+    defaults:
+      run:
+        working-directory: ${{ env.TF_WORKING_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, read-only)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-tf-plan
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+
+      - name: Terraform fmt (check)
+        id: fmt
+        run: terraform fmt -check -recursive
+        continue-on-error: true
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        id: validate
+        run: terraform validate -no-color
+
+      - name: Terraform plan
+        id: plan
+        run: |
+          terraform plan -no-color -input=false -out=tfplan \
+            | tee plan.txt
+        continue-on-error: true
+
+      - name: Post plan as a sticky PR comment
+        uses: peter-evans/create-or-update-comment@v4
+        if: always()
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          body-path: ${{ env.TF_WORKING_DIR }}/plan.txt
+
+      - name: Fail the job if plan errored
+        if: steps.plan.outcome == 'failure'
+        run: exit 1
+
+  # ═══════════════════════════════════════════════════════
+  # 2) APPLY — runs on push to main, gated by environment
+  # ═══════════════════════════════════════════════════════
+  apply:
+    name: Apply
+    if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production          # protected: required reviewers pause here
+    permissions:
+      contents: read
+      id-token: write          # OIDC → AWS (apply role, write)
+    defaults:
+      run:
+        working-directory: ${{ env.TF_WORKING_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, apply role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-tf-apply
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve -input=false
+
+  # ═══════════════════════════════════════════════════════
+  # 3) DRIFT — nightly plan; non-empty plan == failure
+  # ═══════════════════════════════════════════════════════
+  drift:
+    name: Drift detection
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write          # OIDC → AWS (read-only plan role)
+    defaults:
+      run:
+        working-directory: ${{ env.TF_WORKING_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, read-only)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-tf-plan
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.5
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      # -detailed-exitcode returns 0 (no changes), 1 (error), 2 (drift).
+      - name: Detect drift
+        run: terraform plan -detailed-exitcode -input=false -no-color
+</code></pre>
+
+      <h3>How it works, step by step</h3>
+      <ol class="steps">
+        <li>A pull request touching <code>envs/</code> or <code>modules/</code> triggers the <b>plan</b> job. It assumes the <b>read-only</b> IAM role via OIDC, runs <code>fmt -check</code>, <code>init</code>, <code>validate</code>, and <code>plan -out=tfplan</code>, capturing the human-readable plan to <code>plan.txt</code>.</li>
+        <li><code>peter-evans/create-or-update-comment</code> posts that plan back onto the PR. Reviewers approve against the <b>actual</b> resource diff — <code>continue-on-error</code> ensures the comment is posted even when plan fails, then a final step re-fails the job so a broken plan blocks merge.</li>
+        <li>Merging to <code>main</code> fires the <b>apply</b> job. Because it declares <code>environment: production</code>, GitHub pauses for a <b>required reviewer</b> before any credentials are minted — the approval gate sits in front of the write-scoped role.</li>
+        <li>On approval, <b>apply</b> assumes the <b>write</b> role via OIDC, re-inits against the S3 backend (acquiring the DynamoDB lock), and runs <code>terraform apply -auto-approve</code>. State is written back to S3, versioned.</li>
+        <li>Every night at 03:00 UTC the <b>drift</b> job runs <code>terraform plan -detailed-exitcode</code>. Exit code <code>2</code> means real infrastructure diverged from code — the job fails, and your failure notifications tell the team someone changed something out of band.</li>
+      </ol>
+
+      <div class="callout tip">
+        <div class="h">💡 The plan comment is the review artifact</div>
+        <p>Reviewers should never approve a Terraform change by reading only the <code>.tf</code> diff — a one-line variable change can destroy and recreate a database. Posting <code>terraform plan</code> output onto the PR means the human is approving the <b>concrete</b> "will create / will destroy / will replace" list. This is the single highest-leverage safety control in an IaC pipeline.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Split plan and apply into two roles</div>
+        <p>The PR <code>plan</code> job runs code from a branch that has not been reviewed yet, so it must assume a <b>read-only</b> IAM role — a compromised or malicious PR then cannot mutate infrastructure. Only the post-merge <code>apply</code> job, gated by the protected environment, assumes the <b>write</b> role. Scope both roles' trust policies by <code>sub</code> to this repo (and the apply role ideally to <code>environment:production</code>).</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📝 Why remote state + locking is non-negotiable</div>
+        <p>Ephemeral runners have no local disk to trust, and two concurrent runs applying to the same state will corrupt it. The S3 backend keeps state durable and versioned (so you can recover a previous state), and the DynamoDB lock guarantees only one apply mutates state at a time. The <code>concurrency</code> group is a first line of defense; the DynamoDB lock is the real one.</p>
+      </div>
+
+      <div class="card">
+        <h3>What makes it enterprise-grade</h3>
+        <ul>
+          <li><b>Reviewed changes:</b> every infra change is a PR with a rendered plan attached — approvals are against real diffs, not intentions.</li>
+          <li><b>Gated apply:</b> writes to production wait on a protected-environment approval, enforced server-side.</li>
+          <li><b>Keyless &amp; least-privilege:</b> OIDC removes static keys; separate plan (read) and apply (write) roles bound the blast radius.</li>
+          <li><b>Durable, locked state:</b> versioned S3 backend + DynamoDB locking make state recoverable and concurrency-safe.</li>
+          <li><b>Drift caught proactively:</b> a nightly <code>-detailed-exitcode</code> plan turns silent console changes into a loud, actionable failure.</li>
+          <li><b>Reproducible:</b> pinned Terraform version and a committed <code>.terraform.lock.hcl</code> make provider resolution deterministic.</li>
+        </ul>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- USE CASE 2 — SECURE CONTAINER SUPPLY CHAIN -->
+      <!-- ============================================================ -->
+      <div class="scenario">
+        <div class="head">
+          <b>Use Case 2 — Secure Container Supply Chain to GHCR</b>
+          <span>multi-arch buildx · SBOM · cosign keyless signing · build provenance attestation · verify before deploy</span>
+        </div>
+        <div class="body">
+          <p>Your org has adopted <b>SLSA</b>-style supply-chain requirements: every image you deploy must be <b>multi-architecture</b>, have a published <b>SBOM</b>, be <b>cryptographically signed</b>, carry <b>build provenance</b>, and be <b>verified</b> before it is allowed anywhere near production. You publish to <b>GitHub Container Registry (GHCR)</b> and want to use keyless (Sigstore) signing so there are no signing keys to store or rotate.</p>
+          <p><b>Goals</b></p>
+          <ul>
+            <li>Build a <b>multi-arch</b> image (<code>linux/amd64</code> + <code>linux/arm64</code>) with QEMU + Buildx and push it to <code>ghcr.io</code>, referencing it by <b>digest</b>.</li>
+            <li>Generate an <b>SBOM</b> (Syft via <code>anchore/sbom-action</code>) and attach it as a build artifact.</li>
+            <li><b>Sign</b> the image <b>keyless</b> with <code>cosign</code> (Sigstore, using the workflow's OIDC identity).</li>
+            <li>Produce <b>build provenance</b> with <code>actions/attest-build-provenance</code>.</li>
+            <li>In a downstream deploy job, <b>verify</b> the signature and provenance before rolling the image out.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Requirements</h2>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🏗️</div><h3>QEMU + Buildx</h3><p><code>docker/setup-qemu-action</code> registers emulators so a single amd64 runner can build arm64; <code>docker/setup-buildx-action</code> enables the multi-platform builder.</p></div>
+        <div class="feature"><div class="ico">📦</div><h3>GHCR write</h3><p>Push to <code>ghcr.io/&lt;org&gt;/&lt;image&gt;</code> using the built-in <code>GITHUB_TOKEN</code> with <code>packages: write</code> — no external registry credentials.</p></div>
+        <div class="feature"><div class="ico">📄</div><h3>SBOM tooling</h3><p><code>anchore/sbom-action</code> (Syft) produces an SPDX/CycloneDX SBOM describing every package in the image, uploaded for audit.</p></div>
+        <div class="feature"><div class="ico">✍️</div><h3>Cosign keyless</h3><p><code>sigstore/cosign-installer</code> + <code>cosign sign</code> using the job's OIDC identity — the signature is logged in the public Rekor transparency log, no private key stored.</p></div>
+        <div class="feature"><div class="ico">🧾</div><h3>Provenance attestation</h3><p><code>actions/attest-build-provenance</code> generates a signed SLSA provenance statement binding the image digest to this exact workflow run.</p></div>
+        <div class="feature"><div class="ico">🔍</div><h3>Verify gate</h3><p>Before deploy, <code>cosign verify</code> and <code>gh attestation verify</code> confirm the digest was signed and built by <b>this</b> repo — an unverified image never ships.</p></div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    A[Push tag / main] --&gt; B[setup-qemu + buildx]
+    B --&gt; C[build-push multi-arch<br/>linux/amd64 + arm64<br/>push by digest to GHCR]
+    C --&gt; D[SBOM<br/>anchore/sbom-action]
+    C --&gt; E[cosign sign<br/>keyless / OIDC]
+    C --&gt; F[attest-build-provenance<br/>SLSA statement]
+    E --&gt; G{{Verify gate}}
+    F --&gt; G
+    G --&gt; H[cosign verify +<br/>gh attestation verify]
+    H --&gt; I[Deploy verified digest]
+    classDef gate fill:#2d333b,stroke:#f0883e,color:#fff;
+    class G gate;
+        </div>
+        <div class="cap">Figure 12.2 — One build produces a multi-arch image referenced by digest; SBOM, signature, and provenance attach to that digest; deploy verifies all three before rollout.</div>
+      </div>
+
+      <h3>Repository layout</h3>
+<pre>payments-svc/
+├── .github/
+│   └── workflows/
+│       └── supply-chain.yml       # build · sbom · sign · attest · verify · deploy
+├── src/
+│   └── main.go
+├── Dockerfile                     # multi-stage, arch-agnostic build
+└── go.mod</pre>
+
+      <h3>The pipeline — <code>.github/workflows/supply-chain.yml</code></h3>
+      <p>A build job produces the multi-arch image and all its supply-chain metadata; a deploy job verifies everything before it rolls out. Note the precise permission set each control requires.</p>
+
+      <div class="code-head"><span>.github/workflows/supply-chain.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: supply-chain
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}   # ghcr.io/acme/payments-svc
+
+jobs:
+  # ═══════════════════════════════════════════════════════
+  # BUILD — multi-arch image + SBOM + signature + provenance
+  # ═══════════════════════════════════════════════════════
+  build:
+    name: Build, sign &amp; attest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write        # push to GHCR
+      id-token: write        # OIDC identity for cosign + attestation
+      attestations: write    # store the provenance attestation
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Register QEMU emulators so amd64 runners can build arm64.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata (tags &amp; labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha
+
+      # Build BOTH architectures and push by digest.
+      - name: Build and push (multi-arch)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # ── SBOM: enumerate every package in the image ────────
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.spdx.json
+
+      # ── SIGN: keyless cosign using the job's OIDC identity ─
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign the image (keyless)
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: cosign sign --yes "${IMAGE}@${{ steps.build.outputs.digest }}"
+
+      # ── PROVENANCE: signed SLSA build attestation ─────────
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  # ═══════════════════════════════════════════════════════
+  # DEPLOY — verify signature + provenance, THEN roll out
+  # ═══════════════════════════════════════════════════════
+  deploy:
+    name: Verify &amp; deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    permissions:
+      contents: read
+      id-token: write        # OIDC for verify + cloud auth
+      packages: read
+    env:
+      REF: ghcr.io/${{ github.repository }}@${{ needs.build.outputs.digest }}
+    steps:
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      # Verify the image was signed by THIS repo's workflow.
+      - name: Verify signature (cosign)
+        run: |
+          cosign verify "${REF}" \
+            --certificate-identity-regexp \
+              "https://github.com/${{ github.repository }}/.github/workflows/.+" \
+            --certificate-oidc-issuer \
+              "https://token.actions.githubusercontent.com"
+
+      # Verify SLSA build provenance via the gh CLI.
+      - name: Verify build provenance
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh attestation verify "oci://${REF}" --repo "${{ github.repository }}"
+
+      - name: Deploy the verified digest
+        run: echo "Rolling out ${REF} — signature and provenance verified."
+</code></pre>
+
+      <h3>How it works, step by step</h3>
+      <ol class="steps">
+        <li><b>QEMU</b> registers cross-arch emulators and <b>Buildx</b> creates a multi-platform builder, so one <code>ubuntu-latest</code> runner builds both <code>linux/amd64</code> and <code>linux/arm64</code> in a single <code>build-push-action</code> invocation, pushing a multi-arch manifest to GHCR and exposing the resulting <b>digest</b> as an output.</li>
+        <li><b>anchore/sbom-action</b> (Syft) scans the pushed image <b>by digest</b> and emits an SPDX SBOM listing every OS and language package — uploaded as an artifact for audit and vulnerability triage.</li>
+        <li><b>cosign sign</b> runs keyless: it uses the job's OIDC token as its identity, gets a short-lived Fulcio certificate, signs the digest, and records the signature in the public <b>Rekor</b> transparency log. No private key is ever stored.</li>
+        <li><b>actions/attest-build-provenance</b> generates a signed <b>SLSA provenance</b> statement binding the image digest to this workflow, commit, and run, and pushes it to the registry alongside the image.</li>
+        <li>The <b>deploy</b> job runs only after build. It <code>cosign verify</code>s that the digest was signed by an identity matching <code>this-repo/.github/workflows/…</code> issued by GitHub's OIDC issuer, then <code>gh attestation verify</code>s the provenance. Only if <b>both</b> pass does it roll out — an image lacking a valid signature or provenance is refused.</li>
+      </ol>
+
+      <div class="callout note">
+        <div class="h">📝 Why reference everything by digest, not tag</div>
+        <p>Tags are mutable — <code>:latest</code> or <code>:v1.2.3</code> can be repointed at different bits later. The SBOM, signature, and provenance all attach to the immutable <b>digest</b> (<code>@sha256:…</code>), and the deploy job pulls that same digest. This closes the "sign one image, deploy another" gap: what you verified is provably what you run.</p>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Keyless signing needs id-token: write</div>
+        <p>Sigstore keyless signing works because <code>cosign</code> presents the job's GitHub OIDC token to Fulcio in exchange for a short-lived signing certificate — which is why the build job needs <code>id-token: write</code>. There is no long-lived key to leak or rotate, and the whole event is transparency-logged in Rekor, so signatures are publicly auditable after the fact.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Verification is the control — signing alone proves nothing</div>
+        <p>Signing and attesting produce metadata; they only become a <b>security control</b> when something <b>verifies</b> them before deploy. Pin your <code>cosign verify</code> to a specific <code>--certificate-identity</code>/<code>-regexp</code> and <code>--certificate-oidc-issuer</code> — verifying "some signature exists" is nearly worthless, because an attacker can sign their own image too. You must assert <b>who</b> signed it and <b>which</b> issuer minted the identity.</p>
+      </div>
+
+      <div class="card">
+        <h3>What makes it enterprise-grade</h3>
+        <ul>
+          <li><b>Multi-arch by default:</b> one manifest serves amd64 and arm64 (Graviton, Apple Silicon) without a separate pipeline.</li>
+          <li><b>Full SBOM:</b> every shipped image has a machine-readable bill of materials for audits and CVE response.</li>
+          <li><b>Keyless signing:</b> Sigstore/cosign removes signing-key custody entirely; Rekor makes signatures publicly auditable.</li>
+          <li><b>Signed provenance:</b> SLSA build attestation cryptographically ties the digest to the exact source and workflow that built it.</li>
+          <li><b>Verify-before-deploy:</b> the deploy gate refuses any image whose signature and provenance don't match this repo's identity.</li>
+          <li><b>Least privilege:</b> <code>packages: write</code>, <code>id-token: write</code>, and <code>attestations: write</code> are scoped to the build job only.</li>
+        </ul>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- USE CASE 3 — MONOREPO SELECTIVE CI/CD -->
+      <!-- ============================================================ -->
+      <div class="scenario">
+        <div class="head">
+          <b>Use Case 3 — Monorepo Selective CI/CD</b>
+          <span>change detection → JSON output → dynamic <code>fromJSON</code> matrix · per-service concurrency · "nothing changed" handling</span>
+        </div>
+        <div class="body">
+          <p>Your company runs a <b>monorepo</b> with a dozen services under <code>services/</code>. Building and testing <b>all</b> of them on every PR wastes runner-minutes and slows feedback to a crawl. You want a pipeline where a <b>detect</b> job figures out which services actually changed and emits a JSON list, and a downstream <b>matrix</b> job builds, tests, and deploys <b>only</b> those services — gracefully doing nothing when a PR touches only docs.</p>
+          <p><b>Goals</b></p>
+          <ul>
+            <li>A <b>change-detection</b> job maps changed paths to affected services and emits a <b>JSON array</b> as a job output.</li>
+            <li>A downstream job consumes that output via <code>fromJSON</code> to build a <b>dynamic matrix</b> — one leg per changed service, and none when nothing changed.</li>
+            <li><b>Per-service concurrency groups</b> so a new push for <code>orders</code> cancels an in-flight <code>orders</code> run without touching <code>payments</code>.</li>
+            <li>Correct handling of the <b>"nothing changed"</b> case — no empty-matrix error, no wasted jobs.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Requirements</h2>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🔎</div><h3>Path filtering</h3><p><code>dorny/paths-filter</code> maps globs (<code>services/orders/**</code>) to named filters, so you learn which services a PR touched without hand-rolling <code>git diff</code>.</p></div>
+        <div class="feature"><div class="ico">🧬</div><h3>JSON job output</h3><p>The detect job serializes the affected-service list to a JSON array and exposes it as an <code>outputs.services</code> value for downstream jobs.</p></div>
+        <div class="feature"><div class="ico">🔀</div><h3>Dynamic matrix</h3><p>The build job's <code>strategy.matrix</code> is populated at runtime with <code>fromJSON(needs.detect.outputs.services)</code> — the matrix legs are computed, not hard-coded.</p></div>
+        <div class="feature"><div class="ico">🚦</div><h3>Per-service concurrency</h3><p>Each matrix leg sets a concurrency group keyed on the service name so runs for different services never cancel each other.</p></div>
+        <div class="feature"><div class="ico">🈳</div><h3>Empty-set guard</h3><p>A boolean output (<code>any</code>) lets downstream jobs skip cleanly with <code>if:</code> when no service changed — avoiding an invalid empty matrix.</p></div>
+        <div class="feature"><div class="ico">📥</div><h3>Full history for diff</h3><p>On <code>push</code>, <code>fetch-depth: 0</code> (or a base ref) lets change detection compare against the right baseline commit.</p></div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    A[PR / push] --&gt; B[detect job<br/>dorny/paths-filter]
+    B --&gt; C{Any service<br/>changed?}
+    C --&gt;|no| D[Skip build<br/>if: needs.detect.outputs.any == 'true']
+    C --&gt;|yes| E[emit JSON array<br/>outputs.services]
+    E --&gt; F[build matrix<br/>fromJSON services]
+    F --&gt; G[orders: build·test·deploy]
+    F --&gt; H[payments: build·test·deploy]
+    F --&gt; I[... only changed services]
+        </div>
+        <div class="cap">Figure 12.3 — One detect job emits a JSON array of changed services; a dynamic matrix fans out only over those, and skips entirely when nothing changed.</div>
+      </div>
+
+      <h3>Repository layout</h3>
+<pre>acme-monorepo/
+├── .github/
+│   └── workflows/
+│       └── selective.yml          # detect → dynamic matrix build/deploy
+└── services/
+    ├── orders/
+    │   ├── Dockerfile
+    │   └── src/
+    ├── payments/
+    │   ├── Dockerfile
+    │   └── src/
+    └── notifications/
+        ├── Dockerfile
+        └── src/</pre>
+
+      <h3>The pipeline — <code>.github/workflows/selective.yml</code></h3>
+      <p>The <b>detect</b> job produces two outputs: a JSON array of changed services and a boolean saying whether any changed. The <b>build</b> job fans out only over that array.</p>
+
+      <div class="code-head"><span>.github/workflows/selective.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: selective-ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # ═══════════════════════════════════════════════════════
+  # 1) DETECT — which services changed? emit JSON + boolean
+  # ═══════════════════════════════════════════════════════
+  detect:
+    name: Detect changed services
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.set.outputs.services }}   # JSON array
+      any: ${{ steps.filter.outputs.changes != '[]' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # full history so diff has a baseline
+
+      - name: Path filter → per-service flags
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          # Each key becomes an output flag AND joins the
+          # built-in `changes` JSON array of matched filters.
+          filters: |
+            orders: "services/orders/**"
+            payments: "services/payments/**"
+            notifications: "services/notifications/**"
+
+      # `steps.filter.outputs.changes` is already a JSON array of the
+      # filter names that matched, e.g. ["orders","payments"].
+      - name: Expose changed services as matrix input
+        id: set
+        run: echo "services=${{ steps.filter.outputs.changes }}" &gt;&gt; "$GITHUB_OUTPUT"
+
+  # ═══════════════════════════════════════════════════════
+  # 2) BUILD — dynamic matrix over ONLY the changed services
+  # ═══════════════════════════════════════════════════════
+  build:
+    name: Build ${{ matrix.service }}
+    needs: detect
+    if: needs.detect.outputs.any == 'true'   # skip cleanly if nothing changed
+    runs-on: ubuntu-latest
+    # Per-service concurrency: a new push for one service cancels
+    # its own in-flight run but never another service's run.
+    concurrency:
+      group: build-${{ matrix.service }}-${{ github.ref }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        # The matrix legs are computed at runtime from the JSON array.
+        service: ${{ fromJSON(needs.detect.outputs.services) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build service
+        run: |
+          echo "Building services/${{ matrix.service }}"
+          docker build -t ${{ matrix.service }}:${{ github.sha }} \
+            services/${{ matrix.service }}
+
+      - name: Test service
+        run: echo "Running tests for ${{ matrix.service }}"
+
+      - name: Deploy service (main only)
+        if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'
+        run: echo "Deploying ${{ matrix.service }}"
+
+  # ═══════════════════════════════════════════════════════
+  # 3) SUMMARY — a stable status check even when nothing built
+  # ═══════════════════════════════════════════════════════
+  ci-ok:
+    name: CI complete
+    needs: [detect, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any build failed
+        # `build` is skipped (not failed) when nothing changed — that's OK.
+        run: |
+          if [ "${{ needs.build.result }}" = "failure" ]; then
+            echo "A service build failed"; exit 1
+          fi
+          echo "All required builds passed (or nothing changed)."
+</code></pre>
+
+      <h3>How it works, step by step</h3>
+      <ol class="steps">
+        <li>The <b>detect</b> job checks out with full history and runs <code>dorny/paths-filter</code>. Each filter key (<code>orders</code>, <code>payments</code>, …) matches a path glob; the action's built-in <code>changes</code> output is a <b>JSON array</b> of the filter names that matched.</li>
+        <li>Detect exposes two outputs: <code>services</code> (that JSON array) and <code>any</code> (a boolean, true when the array isn't <code>[]</code>). These become the contract the downstream jobs consume.</li>
+        <li>The <b>build</b> job is guarded by <code>if: needs.detect.outputs.any == 'true'</code>, so when a PR touches only docs the whole job is <b>skipped</b> — no empty-matrix error, no wasted runners.</li>
+        <li>When services did change, <code>strategy.matrix.service</code> is populated with <code>fromJSON(needs.detect.outputs.services)</code>, producing exactly one parallel leg per changed service. Each leg builds, tests, and (on <code>main</code>) deploys just that service.</li>
+        <li>Each leg declares a <b>per-service</b> concurrency group keyed on the service name, so a rapid second push to <code>orders</code> cancels only the in-flight <code>orders</code> leg while <code>payments</code> keeps running. A final <code>ci-ok</code> job gives branch protection a single stable status check that passes whether five services built or none did.</li>
+      </ol>
+
+      <div class="callout tip">
+        <div class="h">💡 fromJSON is what turns data into a matrix</div>
+        <p>A matrix normally must be static YAML, but <code>fromJSON()</code> parses a JSON string produced at runtime into the array the matrix expects. This is the core trick of every dynamic-fan-out pipeline: a job computes work as JSON, exposes it as an output, and a downstream matrix consumes it with <code>fromJSON(needs.&lt;job&gt;.outputs.&lt;name&gt;)</code>.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ An empty matrix is an error — guard it</div>
+        <p>If <code>fromJSON</code> yields <code>[]</code>, GitHub treats the matrix as invalid and the job fails rather than skipping. That is why the <code>detect</code> job also emits the <code>any</code> boolean and the build job gates on <code>if: needs.detect.outputs.any == 'true'</code>. Always pair a dynamic matrix with an explicit "is there any work?" guard.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📝 Make the required status check stable</div>
+        <p>If branch protection requires the <code>build</code> job by name, PRs that change nothing (so <code>build</code> is skipped) can get stuck "waiting" for a check that never runs. The fix is the small <code>ci-ok</code> aggregator job with <code>if: always()</code> — require <b>that</b> in branch protection. It passes when builds pass <b>or</b> when nothing needed building, and fails only on a real build failure.</p>
+      </div>
+
+      <div class="card">
+        <h3>What makes it enterprise-grade</h3>
+        <ul>
+          <li><b>Minutes scale with change, not repo size:</b> a one-service PR runs one service's CI, not twelve.</li>
+          <li><b>Data-driven fan-out:</b> the matrix is computed from a JSON output — add a service by adding a filter, nothing else changes.</li>
+          <li><b>Isolated cancellation:</b> per-service concurrency groups stop one service's churn from killing another's build.</li>
+          <li><b>Correct empty-set behavior:</b> the <code>any</code> guard and aggregator job make "nothing changed" a first-class, non-failing outcome.</li>
+          <li><b>Stable required check:</b> a single <code>ci-ok</code> gate keeps branch protection green across every path a PR can take.</li>
+          <li><b>Deterministic diff baseline:</b> full-history checkout gives change detection a correct comparison point.</li>
+        </ul>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- USE CASE 4 — EPHEMERAL PR PREVIEW ENVIRONMENTS -->
+      <!-- ============================================================ -->
+      <div class="scenario">
+        <div class="head">
+          <b>Use Case 4 — Ephemeral PR Preview Environments</b>
+          <span>deploy a namespaced preview on open/sync · comment the URL · <code>preview</code> environment · teardown on close · per-PR concurrency</span>
+        </div>
+        <div class="body">
+          <p>Reviewers want to <b>click</b> a PR's changes, not imagine them. You want every pull request to get its own <b>ephemeral, isolated</b> deployment — a dedicated Kubernetes namespace per PR — with the live URL posted as a comment, and you want that environment <b>destroyed automatically</b> when the PR closes so preview infrastructure never leaks. And you need to do it safely given that PRs from <b>forks</b> must not receive your deploy secrets.</p>
+          <p><b>Goals</b></p>
+          <ul>
+            <li>On <code>pull_request</code> <b>opened/synchronize</b>: build the app and deploy it to a <b>per-PR namespace</b> (<code>pr-&lt;number&gt;</code>), then <b>comment the preview URL</b> on the PR.</li>
+            <li>Use a GitHub <code>preview</code> <b>Environment</b> so previews show up in the environments UI with their URL.</li>
+            <li>On <code>pull_request</code> <b>closed</b>: a <b>teardown</b> job destroys the namespace so nothing lingers.</li>
+            <li><b>Per-PR concurrency</b> keyed on <code>github.head_ref</code> so a new push supersedes the previous in-flight preview deploy for that PR.</li>
+            <li>Handle the <b>fork-secret</b> reality: <code>pull_request</code> from forks has no access to deploy secrets — understand why, and the <code>pull_request_target</code> caution.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Requirements</h2>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">☸️</div><h3>Target cluster</h3><p>A Kubernetes cluster (EKS/AKS/GKE) where each PR gets an isolated namespace <code>pr-&lt;number&gt;</code>; a wildcard DNS/ingress maps <code>pr-N.preview.example.com</code> to it.</p></div>
+        <div class="feature"><div class="ico">🏷️</div><h3>Namespaced deploy</h3><p>The manifests are templated with the PR number so name collisions are impossible and cleanup is a single <code>kubectl delete namespace</code>.</p></div>
+        <div class="feature"><div class="ico">💬</div><h3>PR comment</h3><p>A sticky comment (via <code>marocchino/sticky-pull-request-comment</code>) shows the preview URL and updates in place on each push.</p></div>
+        <div class="feature"><div class="ico">🌡️</div><h3>preview environment</h3><p>A GitHub <code>preview</code> Environment records each deployment and its URL, so the environments UI and API track live previews.</p></div>
+        <div class="feature"><div class="ico">🧹</div><h3>Teardown trigger</h3><p>The <code>closed</code> activity type (merged or not) triggers a job that deletes the namespace — no orphaned preview infra.</p></div>
+        <div class="feature"><div class="ico">🚦</div><h3>Per-PR concurrency</h3><p>A concurrency group on <code>github.head_ref</code> ensures each new push cancels the prior in-flight preview build for that same PR.</p></div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    A[pull_request<br/>opened / synchronize] --&gt; B[build image]
+    B --&gt; C[deploy to namespace<br/>pr-NUMBER]
+    C --&gt; D[env: preview<br/>url = pr-N.preview...]
+    D --&gt; E[sticky comment<br/>preview URL on PR]
+    F[pull_request<br/>closed] --&gt; G[teardown job<br/>kubectl delete ns pr-NUMBER]
+    G --&gt; H[comment: preview removed]
+        </div>
+        <div class="cap">Figure 12.4 — Opening or updating a PR builds and deploys an isolated namespace and comments the URL; closing the PR triggers a teardown that deletes the namespace.</div>
+      </div>
+
+      <h3>Repository layout</h3>
+<pre>web-app/
+├── .github/
+│   └── workflows/
+│       ├── preview.yml            # deploy preview on open/sync
+│       └── preview-teardown.yml   # destroy preview on close
+├── deploy/
+│   └── preview.yaml               # namespaced manifest template
+├── src/
+└── Dockerfile</pre>
+
+      <h3>The deploy workflow — <code>.github/workflows/preview.yml</code></h3>
+      <p>Runs on <code>opened</code>/<code>synchronize</code>/<code>reopened</code>. It builds, deploys into a PR-specific namespace under the <code>preview</code> environment, and posts a sticky comment with the URL.</p>
+
+      <div class="code-head"><span>.github/workflows/preview.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: pr-preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+# One preview per PR: a new push cancels the previous in-flight deploy.
+concurrency:
+  group: preview-${{ github.head_ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-preview:
+    name: Deploy preview
+    runs-on: ubuntu-latest
+    # Fork PRs cannot read repo/environment secrets, so guard the job:
+    # only same-repo branches (where secrets are available) deploy.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write        # OIDC to the cluster's cloud
+      pull-requests: write    # to post the preview-URL comment
+    environment:
+      name: preview
+      url: https://pr-${{ github.event.pull_request.number }}.preview.example.com
+    env:
+      NS: pr-${{ github.event.pull_request.number }}
+      HOST: pr-${{ github.event.pull_request.number }}.preview.example.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cloud login (OIDC, keyless)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-preview-deploy
+          aws-region: eu-west-1
+
+      - name: Get kubeconfig for the preview cluster
+        run: aws eks update-kubeconfig --name preview-cluster --region eu-west-1
+
+      - name: Create / update the PR namespace
+        run: kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Deploy into the namespace
+        run: |
+          sed -e "s/__NS__/${NS}/g" -e "s/__HOST__/${HOST}/g" \
+            deploy/preview.yaml | kubectl apply -n "$NS" -f -
+          kubectl rollout status deployment/web-app -n "$NS" --timeout=180s
+
+      - name: Comment the preview URL (sticky)
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: preview
+          message: |
+            🚀 **Preview environment is live**
+
+            | | |
+            |---|---|
+            | URL | https://${{ env.HOST }} |
+            | Namespace | `${{ env.NS }}` |
+            | Commit | `${{ github.event.pull_request.head.sha }}` |
+
+            This preview updates on every push and is destroyed when the PR closes.
+</code></pre>
+
+      <h3>The teardown workflow — <code>.github/workflows/preview-teardown.yml</code></h3>
+      <p>Runs on <code>closed</code> (merged or abandoned) and deletes the namespace, then updates the comment. One <code>kubectl delete namespace</code> reclaims everything the preview created.</p>
+
+      <div class="code-head"><span>.github/workflows/preview-teardown.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: pr-preview-teardown
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+jobs:
+  teardown:
+    name: Destroy preview
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    env:
+      NS: pr-${{ github.event.pull_request.number }}
+    steps:
+      - name: Cloud login (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-preview-deploy
+          aws-region: eu-west-1
+
+      - name: Get kubeconfig
+        run: aws eks update-kubeconfig --name preview-cluster --region eu-west-1
+
+      # Deleting the namespace cascades to every resource inside it.
+      - name: Delete the PR namespace
+        run: kubectl delete namespace "$NS" --ignore-not-found
+
+      - name: Update the comment
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: preview
+          message: "🧹 Preview environment `${{ env.NS }}` has been torn down."
+</code></pre>
+
+      <h3>How it works, step by step</h3>
+      <ol class="steps">
+        <li>Opening or pushing to a PR fires <b>preview.yml</b>. A <code>concurrency</code> group keyed on <code>github.head_ref</code> with <code>cancel-in-progress: true</code> means a new push supersedes the previous in-flight preview deploy for <b>that</b> PR only.</li>
+        <li>The job authenticates to the cloud via OIDC, fetches the cluster kubeconfig, and creates (idempotently) a namespace named <code>pr-&lt;number&gt;</code> — every PR is fully isolated, so two PRs never collide.</li>
+        <li>The manifest template is rendered with the PR's namespace and hostname and applied; <code>kubectl rollout status</code> waits until the preview is actually ready before proceeding.</li>
+        <li>Because the job sets <code>environment: preview</code> with a <code>url</code>, the deployment (and its live URL) shows up in the repo's environments UI, and a <b>sticky comment</b> posts the URL onto the PR — updated in place on every push rather than spamming new comments.</li>
+        <li>When the PR closes (merged or not), <b>preview-teardown.yml</b> runs on the <code>closed</code> type and <code>kubectl delete namespace pr-&lt;number&gt;</code> cascades away every resource the preview created, then updates the comment. No orphaned infrastructure, no cost leak.</li>
+      </ol>
+
+      <div class="callout danger">
+        <div class="h">🚫 Fork PRs must not get your deploy secrets</div>
+        <p>For a <code>pull_request</code> from a <b>fork</b>, GitHub deliberately withholds repository/environment secrets and grants a read-only <code>GITHUB_TOKEN</code> — otherwise anyone could open a PR whose workflow exfiltrates your cloud credentials. That is why the deploy job guards with <code>if: github.event.pull_request.head.repo.full_name == github.repository</code>, so only same-repo (trusted) branches deploy. Fork previews require a deliberate, sandboxed design — never a blanket secret grant.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ pull_request_target is a loaded gun</div>
+        <p>The common "fix" for missing fork secrets is <code>pull_request_target</code>, which runs in the <b>base</b> repo's context <b>with</b> secrets — but it also runs against the base ref while the PR author controls the code being tested. If you <code>checkout</code> the PR head and execute it under <code>pull_request_target</code>, a malicious fork can steal every secret. If you must use it, never check out or run untrusted PR code in that context; treat it as privileged and keep it to labelling/commenting only.</p>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Namespace-per-PR makes cleanup trivial</div>
+        <p>Because every preview resource lives inside <code>pr-&lt;number&gt;</code>, teardown is a single <code>kubectl delete namespace</code> that cascades to deployments, services, and ingress. The same idea maps cleanly to other platforms: a Cloud Run <b>revision/tag</b> per PR (<code>gcloud run services update-traffic --remove-tags</code>), or an App Service <b>deployment slot</b> per PR — the pattern is "one disposable, namespaced unit per PR."</p>
+      </div>
+
+      <div class="card">
+        <h3>What makes it enterprise-grade</h3>
+        <ul>
+          <li><b>Reviewer-clickable changes:</b> every PR ships a live, isolated URL — review moves from imagination to interaction.</li>
+          <li><b>No leaked infrastructure:</b> the <code>closed</code>-triggered teardown guarantees previews are destroyed, capping cost automatically.</li>
+          <li><b>Full isolation:</b> namespace-per-PR removes collisions and makes cleanup a single cascading delete.</li>
+          <li><b>Fork-safe by design:</b> the same-repo guard keeps deploy secrets away from untrusted fork PRs, with a clear <code>pull_request_target</code> caution.</li>
+          <li><b>Tidy feedback:</b> a sticky comment updates in place instead of spamming the PR on every push.</li>
+          <li><b>Superseding deploys:</b> per-PR concurrency on <code>head_ref</code> keeps only the latest preview build alive.</li>
+        </ul>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- CHOOSING -->
+      <!-- ============================================================ -->
+      <h2>Choosing your advanced pattern</h2>
+      <p>These four use cases attack four different problems. Map the problem in front of you to the pattern that solves it — and note that real platforms often run all four at once.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>If your problem is…</th>
+              <th>Reach for…</th>
+              <th>Because it gives you…</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Changing cloud infrastructure safely and auditably</td>
+              <td><b>Use Case 1 — Terraform IaC</b></td>
+              <td>Reviewed plan-as-comment, gated apply, remote locked state, and nightly drift detection</td>
+            </tr>
+            <tr>
+              <td>Proving the integrity of what you ship</td>
+              <td><b>Use Case 2 — Secure supply chain</b></td>
+              <td>Multi-arch build, SBOM, keyless cosign signature, SLSA provenance, and a verify-before-deploy gate</td>
+            </tr>
+            <tr>
+              <td>CI that's slow and expensive in a big monorepo</td>
+              <td><b>Use Case 3 — Selective CI/CD</b></td>
+              <td>Change detection → JSON → dynamic <code>fromJSON</code> matrix that only builds what changed</td>
+            </tr>
+            <tr>
+              <td>Reviewers needing to click changes before merge</td>
+              <td><b>Use Case 4 — PR previews</b></td>
+              <td>Namespaced ephemeral environments with URL comments and automatic teardown on close</td>
+            </tr>
+            <tr>
+              <td>All of the above (a real platform team)</td>
+              <td><b>Compose them</b></td>
+              <td>IaC provisions the clusters; selective CI builds only changed services; the supply chain signs each image; previews validate PRs before merge</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 The common thread</div>
+        <p>Every pattern here rests on the same four disciplines from earlier modules: <b>keyless OIDC</b> instead of stored secrets, <b>least-privilege</b> per-job permissions, <b>immutable references</b> (SHA/digest/artifact) instead of mutable tags, and <b>server-enforced gates</b> (protected environments) instead of honor-system YAML. Master those and every advanced pipeline becomes a recombination of primitives you already know.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- Q&A -->
+      <!-- ============================================================ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why post the Terraform plan as a PR comment, and why split plan/apply into two IAM roles? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>The plan comment makes reviewers approve the <b>concrete</b> effect of a change — the "will create / destroy / replace" list — rather than eyeballing a <code>.tf</code> diff where a one-line edit can silently force-replace a database. Splitting roles is defense-in-depth: the PR <code>plan</code> job runs <b>unreviewed</b> branch code, so it assumes a <b>read-only</b> role and physically cannot mutate infrastructure; only the post-merge <code>apply</code> job — behind the protected <code>production</code> environment — assumes the <b>write</b> role. Scope both roles' trust policies by <code>sub</code> to the repo, and ideally scope the apply role to <code>environment:production</code> so the write token can only be minted after approval.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How does nightly drift detection actually work with <code>terraform plan</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A <code>schedule</code> cron runs <code>terraform plan -detailed-exitcode</code> against the real backend. That flag makes the exit code meaningful: <b>0</b> = no changes (infra matches code), <b>1</b> = an error, <b>2</b> = a non-empty plan, i.e. reality has drifted from code (someone changed something in the console). Treating exit code 2 as a job failure turns drift into a loud, actionable alert instead of a surprise the next time someone runs <code>apply</code>. It reads state and refreshes against the provider, so it needs only the read-only OIDC role.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> In the supply-chain pipeline, why is <code>cosign verify</code> — not <code>cosign sign</code> — the real security control? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Signing only <b>produces</b> metadata; anyone (including an attacker) can sign an image they control. The protection comes from <b>verification at the deploy gate</b>, and specifically from asserting <b>who</b> signed and <b>which issuer</b> minted that identity. That's why the verify step pins <code>--certificate-identity-regexp</code> to <code>github.com/&lt;this-repo&gt;/.github/workflows/…</code> and <code>--certificate-oidc-issuer</code> to <code>token.actions.githubusercontent.com</code>. Verifying merely that "a signature exists" is nearly worthless. Pairing keyless cosign (id-token: write, Rekor-logged) with a pinned-identity verify is what makes the chain trustworthy — and referencing everything by immutable <b>digest</b> ensures you verify the exact bits you deploy.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How does a downstream matrix consume a JSON list from an upstream job, and why does an empty list break it? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>The detect job serializes its result to a JSON array and exposes it as a job <b>output</b> (e.g. <code>outputs.services</code>). The downstream job sets <code>strategy.matrix.service: ${{ fromJSON(needs.detect.outputs.services) }}</code> — <code>fromJSON</code> parses the string into the array the matrix fans out over, one leg per element. The trap: if the array is <code>[]</code>, GitHub considers the matrix invalid and the job <b>fails</b> rather than skipping. So you emit a companion boolean (<code>any</code>) and guard the job with <code>if: needs.detect.outputs.any == 'true'</code>, making "nothing changed" a clean skip. A final <code>if: always()</code> aggregator job then provides a stable required status check regardless of how many legs ran.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why do <code>pull_request</code> workflows from forks lack secrets, and what makes <code>pull_request_target</code> dangerous? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>On a <code>pull_request</code> from a fork, GitHub withholds repo/environment secrets and issues a read-only <code>GITHUB_TOKEN</code> — because the PR author controls the code that would run, and giving that code your cloud credentials would let any stranger's PR exfiltrate them. <code>pull_request_target</code> "solves" the missing-secrets problem by running in the <b>base</b> repo's context <b>with</b> secrets — but it still runs in response to a fork PR. If you then check out and execute the PR's head code, that untrusted code runs <b>with your secrets</b>: a total compromise. The safe rule is to guard preview deploys with a same-repo check (<code>head.repo.full_name == github.repository</code>), and if you ever use <code>pull_request_target</code>, never check out or run untrusted PR code under it.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why is namespace-per-PR (with a <code>closed</code>-triggered teardown) better than one shared preview environment? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A shared preview forces PRs to overwrite each other — only one change is viewable at a time, and reviewers can't trust what they're seeing. A dedicated namespace (<code>pr-&lt;number&gt;</code>) gives each PR a fully isolated, collision-free environment, so any number of PRs can be reviewed simultaneously. It also makes lifecycle management trivial: teardown is a single <code>kubectl delete namespace</code> that cascades to every resource, wired to the <code>closed</code> activity type so it fires whether the PR merges or is abandoned. Combined with per-PR concurrency on <code>github.head_ref</code>, you always have exactly one live, current preview per open PR and zero leaked infrastructure once it closes. The same shape maps to Cloud Run revision tags or App Service slots.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="11-advanced-concepts.html"><small>← Previous</small><b>11 · Advanced Concepts</b></a>
+        <a class="next" href="index.html"><small>Back to →</small><b>00 · Home</b></a>
+      </div>
+      <p class="foot">Module 12 of 12 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

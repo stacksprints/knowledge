@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 · Boards &amp; Work Management — Azure DevOps Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">AZ</div>
+      <div><b>Azure DevOps</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Modules</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Setup</a>
+      <a href="02-boards-work-management.html"><span class="num">02</span>Boards &amp; Work Management</a>
+      <a href="03-repos.html"><span class="num">03</span>Repos &amp; Branching</a>
+      <a href="04-classic-pipelines.html"><span class="num">04</span>Classic Pipelines</a>
+      <a href="05-yaml-pipelines.html"><span class="num">05</span>YAML / Scripted Pipelines</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="06-scenarios.html"><span class="num">06</span>Use Cases &amp; Scenarios</a>
+      <a href="07-interview-qa.html"><span class="num">07</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>02 · Boards &amp; Work Management</b>
+    </div>
+
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 02 · Boards &amp; Work Management</div>
+      <h1>02 · Boards &amp; Work Management</h1>
+      <p class="lead">This is the heart of Azure DevOps for planning teams. You'll learn how
+      work is modelled, planned, tracked, visualized, queried and reported — end to end, from
+      a business idea (Epic) down to a developer's daily Task.</p>
+
+      <!-- ============ WORK ITEMS ============ -->
+      <h2>Work Items &amp; the Hierarchy</h2>
+      <p>Everything a team plans or tracks is a <strong>work item</strong>. Work items link
+      together into a hierarchy so leadership can see the big picture while developers work at
+      the detail level. (Types shown are for the <strong>Agile</strong> process.)</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    EPIC["🏔️ Epic<br/><i>Large business goal · months</i>"]
+    FEAT["🎯 Feature<br/><i>Shippable capability · weeks</i>"]
+    STORY["📄 User Story<br/><i>User-visible value · a sprint</i>"]
+    TASK["✅ Task<br/><i>Dev/QA work · hours</i>"]
+    BUG["🐞 Bug<br/><i>A defect to fix</i>"]
+    EPIC --> FEAT --> STORY
+    STORY --> TASK
+    STORY --> BUG
+        </div>
+        <div class="cap">Figure 2.1 — The Agile work item hierarchy, from strategy (Epic) to execution (Task).</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Work item</th><th>Answers</th><th>Owned by</th><th>Sized in</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Epic</strong></td><td>What big outcome are we pursuing?</td><td>Product / leadership</td><td>Quarters</td></tr>
+            <tr><td><strong>Feature</strong></td><td>What capability delivers part of that Epic?</td><td>Product Owner</td><td>Weeks</td></tr>
+            <tr><td><strong>User Story / PBI</strong></td><td>What value does a user get?</td><td>Team</td><td>Story Points</td></tr>
+            <tr><td><strong>Task</strong></td><td>What concrete step implements the story?</td><td>Developer / QA</td><td>Hours (Remaining Work)</td></tr>
+            <tr><td><strong>Bug</strong></td><td>What is broken?</td><td>Developer / QA</td><td>Story Points or hours</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Anatomy of a Work Item</h3>
+      <p>Every work item shares common fields. Learn these — they drive boards, queries and reports:</p>
+      <ul>
+        <li><strong>Title, Description, Assigned To, State, Reason</strong> — the basics.</li>
+        <li><strong>Area Path</strong> — which team/component owns it.</li>
+        <li><strong>Iteration Path</strong> — which sprint/release it belongs to.</li>
+        <li><strong>Effort / Story Points / Remaining Work</strong> — sizing for capacity &amp; velocity.</li>
+        <li><strong>Priority, Tags, Acceptance Criteria</strong> — triage &amp; definition of done.</li>
+        <li><strong>Links</strong> — parent/child, related, and links to commits, PRs, branches, builds.</li>
+        <li><strong>Discussion &amp; History</strong> — @mentions and a full audit trail of every change.</li>
+      </ul>
+
+      <div class="callout tip">
+        <div class="h">💡 The "Definition of Ready" and "Definition of Done"</div>
+        <p>Pro teams don't pull a story into a sprint until it meets a <em>Definition of Ready</em>
+        (clear acceptance criteria, estimated, no blockers) and don't close it until it meets a
+        <em>Definition of Done</em> (code merged, tests pass, deployed to test). Encode these in
+        your <strong>Acceptance Criteria</strong> field and board rules.</p>
+      </div>
+
+      <!-- ============ AREA & ITERATION ============ -->
+      <h2>Area Paths &amp; Iteration Paths</h2>
+      <p>These two hierarchies are the backbone of work management. Master them and you can
+      slice work any way leadership asks.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>📍 Area Paths = "Who / What"</h3>
+          <p>A tree that represents <strong>components or teams</strong>. Each team subscribes to
+          one or more area paths, which decides what shows on their board.</p>
+          <pre><code>ContosoShop
+├─ Web
+│  ├─ Catalog
+│  └─ Checkout
+├─ Mobile
+└─ Payments
+   ├─ Billing
+   └─ Fraud</code></pre>
+        </div>
+        <div class="card">
+          <h3>📅 Iteration Paths = "When"</h3>
+          <p>A tree that represents <strong>time</strong> — releases and sprints with start/end
+          dates. Assigning a work item to an iteration schedules it.</p>
+          <pre><code>ContosoShop
+└─ 2026
+   ├─ Release 1
+   │  ├─ Sprint 1  (Jan 5–16)
+   │  ├─ Sprint 2  (Jan 19–30)
+   │  └─ Sprint 3  (Feb 2–13)
+   └─ Release 2
+      └─ Sprint 4 …</code></pre>
+        </div>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 The link between them</div>
+        <p>A work item's <strong>Area Path</strong> puts it on a team's board; its
+        <strong>Iteration Path</strong> puts it in a sprint. Configure both under
+        <em>Project settings → Project configuration</em>, then map them to each team under
+        <em>Team settings → Iterations and area paths</em>.</p>
+      </div>
+
+      <!-- ============ BACKLOGS ============ -->
+      <h2>Backlogs</h2>
+      <p>A <strong>backlog</strong> is a prioritized, ordered list of work. Azure Boards gives
+      you three backlog levels you can navigate:</p>
+      <ul>
+        <li><strong>Epics backlog</strong> — the strategic view.</li>
+        <li><strong>Features backlog</strong> — the roadmap view.</li>
+        <li><strong>Backlog items (Stories/PBIs)</strong> — the delivery view the team grooms and pulls from.</li>
+      </ul>
+      <p>Key backlog activities: <strong>ordering</strong> (drag to prioritize — this sets the
+      stack rank), <strong>estimating</strong> (add Story Points), <strong>mapping</strong>
+      (parent stories to features), and <strong>planning</strong> (drag items into sprints via
+      the planning pane).</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    PB["📚 Product Backlog<br/>(all stories, ranked)"]
+    G["🧹 Backlog Refinement<br/>estimate · split · clarify"]
+    SP["🏃 Sprint Planning<br/>pull top items into sprint"]
+    SB["📋 Sprint Backlog<br/>stories + tasks"]
+    PB --> G --> SP --> SB
+        </div>
+        <div class="cap">Figure 2.2 — Flow of work from the product backlog into a sprint.</div>
+      </div>
+
+      <!-- ============ SPRINTS ============ -->
+      <h2>Sprints, Capacity &amp; Scrum Ceremonies</h2>
+      <p>A <strong>sprint</strong> (iteration) is a fixed time-box (usually 2 weeks) in which the
+      team delivers a slice of value. The <strong>Sprints</strong> hub gives you three tools:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tab</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Taskboard</strong></td><td>A card wall of the sprint's stories &amp; tasks moving To&nbsp;Do → In&nbsp;Progress → Done. Used in the daily stand-up.</td></tr>
+            <tr><td><strong>Backlog</strong></td><td>The list of committed stories for this sprint.</td></tr>
+            <tr><td><strong>Capacity</strong></td><td>Set each member's hours/day &amp; days off. Azure computes over-allocation so you don't over-commit.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Capacity planning in practice</div>
+        <p>Enter each person's capacity (e.g. 6 productive hrs/day) and their activity (Dev, QA,
+        Design). As you add task hours, the sprint's capacity bars fill; red means over-committed.
+        This turns "gut feel" planning into data.</p>
+      </div>
+
+      <p>The sprint tooling supports the Scrum ceremonies:</p>
+      <ul>
+        <li><strong>Sprint Planning</strong> — pull items from the backlog, break into tasks, set capacity.</li>
+        <li><strong>Daily Stand-up</strong> — walk the taskboard, update states, flag blockers.</li>
+        <li><strong>Sprint Review</strong> — demo <em>Done</em> items to stakeholders.</li>
+        <li><strong>Retrospective</strong> — use the <em>Retrospectives</em> Marketplace extension to capture what to improve.</li>
+      </ul>
+
+      <!-- ============ BOARDS (KANBAN) ============ -->
+      <h2>Kanban Boards</h2>
+      <p>The <strong>Board</strong> is a visual, drag-and-drop representation of your backlog as
+      columns. Where the Taskboard is per-sprint, the Kanban board is a continuous flow view of a
+      backlog level.</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    NEW["New<br/>———<br/>▫ Story A<br/>▫ Story B"]
+    ACT["Active (WIP≤3)<br/>———<br/>▫ Story C<br/>▫ Story D"]
+    RES["Resolved<br/>———<br/>▫ Story E"]
+    CLO["Closed<br/>———<br/>▫ Story F"]
+    NEW --> ACT --> RES --> CLO
+        </div>
+        <div class="cap">Figure 2.3 — A Kanban board. Cards move left→right; WIP limits cap how much is in progress.</div>
+      </div>
+
+      <p>Powerful board features to know:</p>
+      <ul>
+        <li><strong>Columns &amp; swimlanes</strong> — customize columns (e.g. add "Code Review"); add swimlanes for "Expedite" or "Blocked".</li>
+        <li><strong>WIP limits</strong> — cap items per column to expose bottlenecks (core Kanban idea).</li>
+        <li><strong>Definition of Done per column</strong> — checklist a card must satisfy before advancing.</li>
+        <li><strong>Card customization</strong> — show fields, add tags, set colors by type/priority.</li>
+        <li><strong>Split columns</strong> — "Doing / Done" sub-columns to signal hand-offs.</li>
+        <li><strong>Styling &amp; rules</strong> — e.g. turn a card red if it's a high-priority bug.</li>
+      </ul>
+
+      <!-- ============ QUERIES ============ -->
+      <h2>Queries &amp; WIQL</h2>
+      <p>A <strong>query</strong> finds work items matching criteria. Queries power dashboards,
+      reports and bulk edits. There are two builder types plus a raw query language.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Query type</th><th>Use when</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Flat list</strong></td><td>A simple filtered list (e.g. "all active bugs assigned to me").</td></tr>
+            <tr><td><strong>Work items and direct links</strong></td><td>Show items with their linked items (e.g. stories + their tasks).</td></tr>
+            <tr><td><strong>Tree of work items</strong></td><td>Show the parent/child hierarchy (Epic → Feature → Story).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>WIQL — the Work Item Query Language</h3>
+      <p>Under the hood, queries are <strong>WIQL</strong> (SQL-like). You can run WIQL via the
+      REST API or CLI for automation and reporting:</p>
+      <div class="code-head"><span>WIQL — active bugs in the current sprint</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code>SELECT [System.Id], [System.Title], [System.AssignedTo], [System.State]
+FROM   WorkItems
+WHERE  [System.TeamProject] = 'ContosoShop'
+  AND  [System.WorkItemType] = 'Bug'
+  AND  [System.State] &lt;&gt; 'Closed'
+  AND  [System.IterationPath] = @CurrentIteration
+ORDER BY [Microsoft.VSTS.Common.Priority] ASC</code></pre>
+
+      <div class="code-head"><span>Run a saved query with the CLI</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code># Create a work item, then list items via WIQL
+az boards work-item create --title "Add coupon code field" --type "User Story" --assigned-to me
+az boards query --wiql "SELECT [System.Id],[System.Title] FROM WorkItems WHERE [System.State]='Active'" --output table</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Handy query macros</div>
+        <p><code>@Me</code> (current user), <code>@CurrentIteration</code> (this sprint),
+        <code>@Today</code> and <code>@Today-7</code> (relative dates), <code>@Project</code>.
+        These make queries reusable across people and sprints.</p>
+      </div>
+
+      <!-- ============ DASHBOARDS & REPORTS ============ -->
+      <h2>Dashboards, Charts &amp; Analytics</h2>
+      <p>Dashboards are configurable widget grids that surface real-time project health to the
+      whole team and stakeholders. The most important analytics for work management:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Chart / widget</th><th>Answers the question</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Sprint Burndown</strong></td><td>Are we on track to finish the sprint's work by the end date?</td></tr>
+            <tr><td><strong>Velocity</strong></td><td>How much (story points) does the team reliably deliver per sprint? (Used for forecasting.)</td></tr>
+            <tr><td><strong>Cumulative Flow Diagram (CFD)</strong></td><td>Where is work piling up? Widening bands reveal bottlenecks &amp; growing WIP.</td></tr>
+            <tr><td><strong>Cycle Time &amp; Lead Time</strong></td><td>How long from "start" to "done" (cycle) and "created" to "done" (lead)?</td></tr>
+            <tr><td><strong>Query Tile / Chart</strong></td><td>Live counts (e.g. "open bugs") straight from a saved query.</td></tr>
+            <tr><td><strong>Delivery Plans</strong></td><td>A calendar/Gantt-style cross-team roadmap of features across sprints.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+xychart-beta
+    title "Sprint Burndown (ideal vs actual)"
+    x-axis "Day" [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    y-axis "Remaining hrs" 0 --> 80
+    line [80, 72, 64, 56, 48, 40, 32, 24, 16, 0]
+    line [80, 78, 74, 60, 58, 45, 40, 22, 10, 2]
+        </div>
+        <div class="cap">Figure 2.4 — A burndown: the straight line is the ideal trend; the jagged line is actual remaining work.</div>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📊 Analytics vs the old "reporting"</div>
+        <p>Modern charts are powered by the <strong>Analytics service</strong> (OData). For
+        advanced BI, connect <strong>Power BI</strong> to the Analytics OData feed to build
+        custom cross-project dashboards that go far beyond the built-in widgets.</p>
+      </div>
+
+      <!-- ============ FULL WORKFLOW DIAGRAM ============ -->
+      <h2>End-to-End Work Management Flow</h2>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    IDEA["💡 Business idea"] --> EPIC["Create Epic"]
+    EPIC --> FEAT["Break into Features"]
+    FEAT --> STORY["Write User Stories<br/>+ acceptance criteria"]
+    STORY --> EST["Refine & estimate<br/>(Story Points)"]
+    EST --> PLAN["Sprint Planning<br/>pull into sprint + tasks"]
+    PLAN --> DEV["Develop<br/>link commits/PRs to stories"]
+    DEV --> BOARD["Move cards on board<br/>daily stand-up"]
+    BOARD --> DONE["Meet Definition of Done"]
+    DONE --> REVIEW["Sprint Review + Retro"]
+    REVIEW --> REPORT["Burndown · Velocity · CFD"]
+    REPORT -.forecast next sprint.-> PLAN
+        </div>
+        <div class="cap">Figure 2.5 — The complete work-management loop, from idea to insight.</div>
+      </div>
+
+      <!-- ============ SCENARIOS ============ -->
+      <h2>Scenarios</h2>
+
+      <div class="scenario">
+        <div class="head"><b>Scenario 2.1 — From idea to sprint</b><span>Applying the whole flow</span></div>
+        <div class="body">
+          <p><strong>Situation:</strong> The Product Owner says "Customers should be able to
+          pay with a saved card." Model this in Azure Boards.</p>
+          <ol>
+            <li>Create an <strong>Epic</strong>: "Frictionless checkout".</li>
+            <li>Add a <strong>Feature</strong>: "Saved payment methods".</li>
+            <li>Write <strong>User Stories</strong>: "As a customer I can save a card", "…select a saved card at checkout", "…delete a saved card". Add acceptance criteria to each.</li>
+            <li>Refine &amp; estimate in Story Points; set Area Path <code>Payments\Billing</code>.</li>
+            <li>In Sprint Planning, drag the top story into <strong>Sprint 3</strong>; break it into Tasks (API, UI, tests) with Remaining Work hours; check capacity.</li>
+            <li>During the sprint, developers link commits/PRs to the story; cards move across the board.</li>
+            <li>At sprint end, review burndown &amp; velocity to forecast the next sprint.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="scenario">
+        <div class="head"><b>Scenario 2.2 — Bug triage at scale</b><span>Queries + dashboards</span></div>
+        <div class="body">
+          <p><strong>Situation:</strong> 200 open bugs; leadership wants a weekly triage.</p>
+          <ul>
+            <li>Build a <strong>Tree query</strong>: bugs where <code>State &lt;&gt; Closed</code>, grouped by <code>Priority</code> and <code>Area Path</code>.</li>
+            <li>Add <strong>@Today-30</strong> to flag stale bugs untouched for a month.</li>
+            <li>Pin a <strong>Query Tile</strong> ("P1 open bugs") and a <strong>Chart</strong> (bugs by area) to the team dashboard.</li>
+            <li>Use <strong>bulk edit</strong> from the query results to re-assign area paths or set iteration in one action.</li>
+          </ul>
+          <p><strong>Outcome:</strong> Triage becomes a 15-minute, data-driven ritual instead of a spreadsheet nightmare.</p>
+        </div>
+      </div>
+
+      <!-- ============ Q&A ============ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What is the difference between an Area Path and an Iteration Path? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><strong>Area Path</strong> answers "who/what owns this" — a component/team hierarchy
+          that decides which board a work item appears on. <strong>Iteration Path</strong>
+          answers "when" — the sprint/release timeline that schedules the item. One item has
+          exactly one of each.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Difference between a Kanban board and the Sprint Taskboard? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>The <strong>Kanban board</strong> shows a <em>backlog level</em> (e.g. Stories) as a
+          continuous flow across customizable columns with WIP limits — it spans sprints.
+          The <strong>Taskboard</strong> is scoped to a <em>single sprint</em> and shows that
+          sprint's stories broken into Tasks moving To Do → In Progress → Done. You groom on the
+          Kanban board; you execute the sprint on the Taskboard.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you measure and forecast team throughput? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Use the <strong>Velocity</strong> chart — average story points completed per sprint.
+          Take the rolling average (say, last 3–5 sprints) to forecast how many points the team
+          can commit to next. Pair it with the <strong>burndown</strong> for in-sprint tracking
+          and the <strong>CFD</strong> to spot WIP bottlenecks that hurt throughput.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What is WIQL and why would you use it directly? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><strong>WIQL</strong> (Work Item Query Language) is the SQL-like language behind
+          every query. You use it directly through the <strong>REST API</strong> or
+          <strong>az boards</strong> CLI to automate reporting, feed external dashboards, or
+          bulk-manage work items in scripts — for example a nightly job that flags stories with
+          no acceptance criteria, or that emails owners of stale bugs using
+          <code>@Today-30</code>.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> A team is always over-committing in sprints. How does Azure Boards help? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Two tools: (1) <strong>Capacity planning</strong> — enter each member's hours/day,
+          days off and activity; as tasks are added the capacity bars turn red on over-allocation,
+          giving an objective stop signal. (2) <strong>Velocity</strong> — commit to a story-point
+          total in line with the historical average rather than optimism. Combining a capacity
+          check (hours) with a velocity check (points) prevents chronic over-commitment.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How does work in Boards connect to code and builds? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Through <strong>links</strong>. You link a work item to a <em>branch</em>,
+          <em>commit</em>, <em>pull request</em> and <em>build/release</em>. Including
+          <code>#123</code> (or <code>AB#123</code> from GitHub) in a commit or PR auto-links it.
+          This gives full <strong>traceability</strong>: from a delivered feature you can trace
+          back to the exact commits, PRs and builds that shipped it — essential for audits and
+          debugging.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="01-fundamentals.html"><small>← Previous</small><b>01 · Fundamentals</b></a>
+        <a class="next" href="03-repos.html"><small>Next →</small><b>03 · Repos &amp; Branching</b></a>
+      </div>
+      <p class="foot">Module 02 of 07 · Azure DevOps Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

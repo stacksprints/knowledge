@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 · Repos &amp; Branching — Azure DevOps Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">AZ</div>
+      <div><b>Azure DevOps</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Modules</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Setup</a>
+      <a href="02-boards-work-management.html"><span class="num">02</span>Boards &amp; Work Management</a>
+      <a href="03-repos.html"><span class="num">03</span>Repos &amp; Branching</a>
+      <a href="04-classic-pipelines.html"><span class="num">04</span>Classic Pipelines</a>
+      <a href="05-yaml-pipelines.html"><span class="num">05</span>YAML / Scripted Pipelines</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="06-scenarios.html"><span class="num">06</span>Use Cases &amp; Scenarios</a>
+      <a href="07-interview-qa.html"><span class="num">07</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>03 · Repos &amp; Branching</b>
+    </div>
+
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 03 · Repos &amp; Branching</div>
+      <h1>03 · Repos &amp; Branching</h1>
+      <p class="lead">Source control is where pipelines get their input. This module covers Azure
+      Repos (Git), the branching strategies real teams use, pull requests, and the branch
+      policies that keep <code>main</code> healthy.</p>
+
+      <!-- ============ REPOS BASICS ============ -->
+      <h2>Azure Repos: Git vs TFVC</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Git (recommended)</th><th>TFVC (legacy)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Model</strong></td><td>Distributed — every clone is a full copy</td><td>Centralized — one server copy</td></tr>
+            <tr><td><strong>Branching</strong></td><td>Cheap, local, fast</td><td>Heavier, server-side</td></tr>
+            <tr><td><strong>Offline work</strong></td><td>Full history offline</td><td>Limited</td></tr>
+            <tr><td><strong>Use when</strong></td><td>Almost always — the modern default</td><td>Only for legacy migrations</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><div class="h">💡 Rule of thumb</div><p>Choose <strong>Git</strong> for every new project. Only touch TFVC if you inherit it.</p></div>
+
+      <h3>Clone &amp; the everyday Git loop</h3>
+      <div class="code-head"><span>Bash / PowerShell</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code># Clone (HTTPS uses a PAT as the password; SSH uses your key)
+git clone https://dev.azure.com/contoso/ContosoShop/_git/ContosoShop
+cd ContosoShop
+
+# Create a feature branch, work, and push
+git checkout -b feature/saved-cards
+git add .
+git commit -m "Add saved-cards API  #123"   # #123 links to work item 123
+git push -u origin feature/saved-cards
+# → then open a Pull Request in the portal</code></pre>
+
+      <div class="callout note"><div class="h">🔗 Auto-link commits to work items</div>
+      <p>Put <code>#123</code> in a commit message (or the PR) and Azure links that commit to
+      work item 123 automatically — this is how Boards ↔ Repos traceability is built.</p></div>
+
+      <!-- ============ BRANCHING STRATEGIES ============ -->
+      <h2>Branching Strategies</h2>
+      <p>A branching strategy is a team agreement on how branches are created and merged. The
+      three you must know:</p>
+
+      <h3>1. Trunk-Based Development <span class="pill g">most CI/CD-friendly</span></h3>
+      <p>Everyone commits to short-lived branches off <code>main</code> and merges back within a
+      day or two, behind feature flags. Favoured for continuous delivery.</p>
+      <div class="diagram">
+        <div class="mermaid">
+gitGraph
+   commit id: "init"
+   branch feature-a
+   commit id: "a1"
+   checkout main
+   merge feature-a
+   branch feature-b
+   commit id: "b1"
+   checkout main
+   merge feature-b
+   commit id: "release"
+        </div>
+        <div class="cap">Figure 3.1 — Trunk-based: tiny, short-lived branches merged fast into main.</div>
+      </div>
+
+      <h3>2. GitHub Flow <span class="pill">simple</span></h3>
+      <p>One long-lived <code>main</code> (always deployable) + feature branches → PR → merge →
+      deploy. Great for web apps that deploy continuously.</p>
+
+      <h3>3. GitFlow <span class="pill w">heavier / release-based</span></h3>
+      <p>Long-lived <code>main</code> and <code>develop</code>, plus <code>feature/*</code>,
+      <code>release/*</code> and <code>hotfix/*</code> branches. Suited to scheduled releases and
+      products that support multiple versions.</p>
+      <div class="diagram">
+        <div class="mermaid">
+gitGraph
+   commit
+   branch develop
+   commit
+   branch feature/x
+   commit
+   checkout develop
+   merge feature/x
+   branch release/1.0
+   commit id: "rc"
+   checkout main
+   merge release/1.0 tag: "v1.0"
+   checkout develop
+   merge release/1.0
+        </div>
+        <div class="cap">Figure 3.2 — GitFlow: structured branches for release-driven products.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Strategy</th><th>Branch lifetime</th><th>Best for</th><th>CI/CD fit</th></tr></thead>
+          <tbody>
+            <tr><td>Trunk-based</td><td>Hours–days</td><td>High-velocity teams, feature flags</td><td><span class="pill g">Excellent</span></td></tr>
+            <tr><td>GitHub Flow</td><td>Days</td><td>Web apps, continuous deploy</td><td><span class="pill g">Great</span></td></tr>
+            <tr><td>GitFlow</td><td>Weeks</td><td>Versioned/packaged products</td><td><span class="pill w">Moderate</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip"><div class="h">💡 Interview-ready take</div><p>Modern teams trend toward <strong>trunk-based</strong> or <strong>GitHub Flow</strong> because long-lived branches (GitFlow) cause painful merges and delay integration — the opposite of "continuous". Pick GitFlow only when you genuinely maintain multiple released versions.</p></div>
+
+      <!-- ============ PULL REQUESTS ============ -->
+      <h2>Pull Requests (PRs)</h2>
+      <p>A <strong>pull request</strong> proposes merging one branch into another and is the gate
+      for code review. The PR lifecycle:</p>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    B["Push feature branch"] --> PR["Open PR → target: main"]
+    PR --> POL["Policies run:<br/>build · reviewers · linked work item"]
+    POL --> REV["Reviewers comment & vote"]
+    REV -->|approved & green| MERGE["Complete PR<br/>(squash / merge / rebase)"]
+    REV -->|changes requested| B
+    MERGE --> DEL["Auto-delete source branch"]
+        </div>
+        <div class="cap">Figure 3.3 — Pull-request flow, gated by branch policies.</div>
+      </div>
+
+      <p>Merge strategies when completing a PR:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Strategy</th><th>Result</th><th>Use when</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Merge (no fast-forward)</strong></td><td>Keeps all commits + a merge commit</td><td>You want full branch history</td></tr>
+            <tr><td><strong>Squash</strong></td><td>Combines all commits into one on target</td><td>You want a clean, linear main history</td></tr>
+            <tr><td><strong>Rebase</strong></td><td>Replays commits linearly, no merge commit</td><td>Linear history, keep individual commits</td></tr>
+            <tr><td><strong>Semi-linear</strong></td><td>Rebase then merge commit</td><td>Linear-ish history with a merge marker</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ BRANCH POLICIES ============ -->
+      <h2>Branch Policies — Protecting <code>main</code></h2>
+      <p>Branch policies are rules enforced <em>before</em> a PR can complete. They are the single
+      most important quality gate in Azure Repos. Configure them under
+      <em>Repos → Branches → (…) → Branch policies</em>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Policy</th><th>What it enforces</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Require a minimum number of reviewers</strong></td><td>e.g. 2 approvals; optionally reset votes on new pushes; block self-approval.</td></tr>
+            <tr><td><strong>Check for linked work items</strong></td><td>Every PR must reference a work item — enforces traceability.</td></tr>
+            <tr><td><strong>Check for comment resolution</strong></td><td>All review comments must be resolved before merge.</td></tr>
+            <tr><td><strong>Build validation</strong></td><td>A CI pipeline must pass on the merged result before completion.</td></tr>
+            <tr><td><strong>Status checks</strong></td><td>External services (e.g. SonarQube quality gate) must report success.</td></tr>
+            <tr><td><strong>Automatically included reviewers</strong></td><td>Auto-add owners (e.g. security team for changes to <code>/auth</code>).</td></tr>
+            <tr><td><strong>Limit merge types</strong></td><td>Force squash-only, for a clean linear history.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🔒 The golden rule</div>
+        <p>Nobody pushes directly to <code>main</code>. All changes go through a PR that must pass
+        <strong>build validation + reviewers + linked work item</strong>. This one practice
+        prevents most production incidents traced to "someone pushed straight to main".</p>
+      </div>
+
+      <!-- ============ SCENARIO ============ -->
+      <div class="scenario">
+        <div class="head"><b>Scenario 3.1 — A hotfix under pressure</b><span>GitFlow hotfix + policy</span></div>
+        <div class="body">
+          <p><strong>Situation:</strong> Production has a critical bug; <code>develop</code> has
+          half-finished features you can't ship.</p>
+          <ol>
+            <li>Branch <code>hotfix/checkout-500</code> off <code>main</code> (not develop).</li>
+            <li>Fix, commit with <code>#987</code> to link the bug, push.</li>
+            <li>Open a PR into <code>main</code>. Build validation runs; one reviewer approves (you set an "expedite" policy allowing 1 reviewer for hotfix branches).</li>
+            <li>Complete → CD pipeline auto-deploys the tagged <code>v1.0.1</code> to production.</li>
+            <li>Merge <code>main</code> back into <code>develop</code> so the fix isn't lost.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- ============ Q&A ============ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why prefer Git over TFVC? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Git is distributed (full history in every clone), branching is cheap and fast, it
+          works offline, and it's the industry standard with the best tooling and pipeline
+          integration. TFVC is a centralized legacy model kept only for existing projects.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> When would you choose GitFlow over trunk-based development? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Choose <strong>GitFlow</strong> when you maintain multiple released versions or ship
+          on a fixed schedule and need dedicated <code>release/*</code> and <code>hotfix/*</code>
+          branches. Choose <strong>trunk-based</strong> for high-velocity continuous delivery
+          where long-lived branches would cause merge pain and delay integration. Most SaaS teams
+          pick trunk-based or GitHub Flow.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What's the difference between squash and merge commits? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><strong>Squash</strong> flattens all of a PR's commits into a single commit on the
+          target branch — clean, linear history but you lose the individual commits.
+          <strong>Merge (no-FF)</strong> preserves every commit plus adds a merge commit —
+          full history but noisier. Teams wanting a tidy <code>main</code> often enforce
+          squash-only via a merge-type policy.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you stop broken code reaching main? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Protect <code>main</code> with <strong>branch policies</strong>: require a
+          <strong>build validation</strong> pipeline to pass on the merge result, require N
+          <strong>reviewers</strong>, require a <strong>linked work item</strong> and
+          <strong>comment resolution</strong>, and optionally a <strong>status check</strong>
+          from a code-quality tool. Direct pushes to <code>main</code> are blocked, so every
+          change is verified before it lands.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What are "automatically included reviewers" good for? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Path-based ownership. You can require that any PR touching, say,
+          <code>/src/auth/**</code> automatically adds the security team as required reviewers.
+          This enforces domain review without relying on developers to remember — critical for
+          sensitive areas like authentication, payments or infrastructure code.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="02-boards-work-management.html"><small>← Previous</small><b>02 · Boards</b></a>
+        <a class="next" href="04-classic-pipelines.html"><small>Next →</small><b>04 · Classic Pipelines</b></a>
+      </div>
+      <p class="foot">Module 03 of 07 · Azure DevOps Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

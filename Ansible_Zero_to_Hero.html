@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ansible: Zero to Hero — Complete Visual Guide</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: {
+    primaryColor: '#eef2ff', primaryTextColor: '#1e293b', primaryBorderColor: '#6366f1',
+    lineColor: '#8b5cf6', fontSize: '15px'
+  }});
+</script>
+<style>
+  :root{
+    --bg:#0f172a; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
+    --brand:#6366f1; --brand2:#8b5cf6; --accent:#ec4899; --green:#10b981;
+    --amber:#f59e0b; --red:#ef4444; --cyan:#06b6d4; --code:#0b1021;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink); background:linear-gradient(135deg,#eef2ff 0%,#faf5ff 40%,#fdf2f8 100%);
+    line-height:1.65;
+  }
+  header.hero{
+    background:linear-gradient(120deg,#4338ca 0%,#6d28d9 45%,#db2777 100%);
+    color:#fff; padding:60px 24px 70px; text-align:center; position:relative; overflow:hidden;
+  }
+  header.hero h1{font-size:3rem; margin:0 0 10px; letter-spacing:-1px; text-shadow:0 3px 14px rgba(0,0,0,.3)}
+  header.hero p{font-size:1.25rem; opacity:.95; margin:0}
+  .badge-row{margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .badge{background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
+    padding:6px 14px; border-radius:999px; font-size:.85rem; backdrop-filter:blur(4px)}
+  .wave{position:absolute; bottom:-1px; left:0; width:100%; line-height:0}
+
+  .layout{max-width:1180px; margin:0 auto; padding:0 20px; display:grid;
+    grid-template-columns:250px 1fr; gap:28px}
+  nav.toc{position:sticky; top:16px; align-self:start; background:var(--card);
+    border-radius:16px; padding:18px; box-shadow:0 10px 30px rgba(79,70,229,.12);
+    max-height:calc(100vh - 32px); overflow:auto; margin-top:-40px; z-index:5}
+  nav.toc h3{margin:4px 0 12px; font-size:.8rem; text-transform:uppercase; letter-spacing:1.5px; color:var(--brand)}
+  nav.toc a{display:block; padding:7px 10px; border-radius:8px; color:var(--ink);
+    text-decoration:none; font-size:.9rem; transition:.15s}
+  nav.toc a:hover{background:#eef2ff; color:var(--brand); transform:translateX(3px)}
+  nav.toc .lvl{color:var(--muted); font-size:.78rem; margin:12px 0 2px; font-weight:700}
+
+  main{padding-top:26px; padding-bottom:60px}
+  section{background:var(--card); border-radius:18px; padding:30px 32px; margin-bottom:26px;
+    box-shadow:0 8px 26px rgba(30,41,59,.08); border:1px solid #eef; scroll-margin-top:16px}
+  section h2{margin-top:0; font-size:1.7rem; display:flex; align-items:center; gap:12px;
+    color:#3730a3; border-bottom:3px solid #eef2ff; padding-bottom:12px}
+  section h2 .ic{width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
+    color:#fff; font-size:1.2rem; background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  h3{color:#6d28d9; margin-top:26px}
+  h4{color:var(--accent); margin-bottom:6px}
+
+  pre{background:var(--code); color:#e2e8f0; padding:18px 20px; border-radius:12px;
+    overflow:auto; font-size:.88rem; border-left:4px solid var(--brand2);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+  code{font-family:"Cascadia Code","Fira Code",Consolas,monospace}
+  p code,li code,td code{background:#eef2ff; color:#4338ca; padding:2px 7px; border-radius:6px; font-size:.86em}
+  .tok-key{color:#c792ea} .tok-str{color:#c3e88d} .tok-cm{color:#546e7a; font-style:italic}
+  .tok-num{color:#f78c6c} .tok-fn{color:#82aaff}
+
+  table{width:100%; border-collapse:collapse; margin:16px 0; font-size:.9rem}
+  th{background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; padding:11px 14px; text-align:left}
+  td{padding:10px 14px; border-bottom:1px solid #eef}
+  tr:nth-child(even){background:#faf9ff}
+  tr:hover{background:#f1eaff}
+
+  .callout{border-radius:12px; padding:16px 18px; margin:18px 0; border-left:5px solid; font-size:.94rem}
+  .tip{background:#ecfdf5; border-color:var(--green)}
+  .warn{background:#fffbeb; border-color:var(--amber)}
+  .danger{background:#fef2f2; border-color:var(--red)}
+  .info{background:#ecfeff; border-color:var(--cyan)}
+  .callout b{display:block; margin-bottom:4px}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; margin:18px 0}
+  .card{border-radius:14px; padding:18px; color:#fff; box-shadow:0 6px 18px rgba(0,0,0,.12)}
+  .c1{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+  .c2{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+  .c3{background:linear-gradient(135deg,#10b981,#06b6d4)}
+  .c4{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+  .card h4{color:#fff; margin:0 0 8px; font-size:1.05rem}
+  .card p{margin:0; font-size:.86rem; opacity:.95}
+
+  .mermaid{background:#f8fafc; border-radius:14px; padding:20px; margin:18px 0; text-align:center;
+    border:1px dashed #c7d2fe}
+  .pill{display:inline-block; background:#eef2ff; color:#4338ca; padding:3px 10px;
+    border-radius:999px; font-size:.75rem; font-weight:700; margin:2px}
+  .step{display:flex; gap:14px; margin:14px 0; align-items:flex-start}
+  .step .n{flex:none; width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,var(--brand),var(--accent));
+    color:#fff; display:grid; place-items:center; font-weight:700}
+  footer{text-align:center; color:var(--muted); padding:30px; font-size:.85rem}
+  .kbd{background:#1e293b; color:#fff; padding:2px 8px; border-radius:6px; font-size:.8rem}
+  @media(max-width:900px){ .layout{grid-template-columns:1fr} nav.toc{position:static; max-height:none; margin-top:0} header.hero h1{font-size:2.1rem} }
+
+  /* Print / PDF export */
+  @media print{
+    body{background:#fff; color:#000}
+    header.hero{background:#4338ca !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; padding:24px}
+    header.hero h1{font-size:1.8rem} .wave{display:none}
+    nav.toc{display:none}
+    .layout{grid-template-columns:1fr; max-width:100%; padding:0}
+    section{box-shadow:none; border:1px solid #ccc; break-inside:avoid; page-break-inside:avoid; margin-bottom:14px}
+    section h2{break-after:avoid} h3{break-after:avoid}
+    pre{white-space:pre-wrap; word-wrap:break-word; border:1px solid #333; background:#f4f4f4 !important; color:#111 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+    pre [class^="tok-"]{color:#111 !important}
+    .card,.badge,th{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+    .mermaid{break-inside:avoid; page-break-inside:avoid}
+    a{color:#000; text-decoration:none}
+    footer{page-break-before:avoid}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>🚀 Ansible: Zero to Hero</h1>
+  <p>The complete visual guide — from your first playbook to advanced automation</p>
+  <div class="badge-row">
+    <span class="badge">🔧 Agentless</span>
+    <span class="badge">📜 YAML</span>
+    <span class="badge">🧩 Idempotent</span>
+    <span class="badge">🔐 Vault</span>
+    <span class="badge">☁️ Multi-cloud</span>
+  </div>
+  <div class="wave">
+    <svg viewBox="0 0 1440 80" preserveAspectRatio="none" style="width:100%;height:60px">
+      <path fill="#eef2ff" d="M0,40 C360,90 1080,-10 1440,40 L1440,80 L0,80 Z"/>
+    </svg>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <h3>📚 Contents</h3>
+    <div class="lvl">BASICS</div>
+    <a href="#intro">1. What is Ansible?</a>
+    <a href="#arch">2. Architecture</a>
+    <a href="#install">3. Installation</a>
+    <a href="#inventory">4. Inventory</a>
+    <a href="#adhoc">5. Ad-Hoc Commands</a>
+    <div class="lvl">CORE</div>
+    <a href="#playbooks">6. Playbooks</a>
+    <a href="#variables">7. Variables</a>
+    <a href="#facts">8. Facts</a>
+    <a href="#conditions">9. Conditionals & Loops</a>
+    <a href="#handlers">10. Handlers</a>
+    <a href="#templates">11. Templates (Jinja2)</a>
+    <div class="lvl">ADVANCED</div>
+    <a href="#roles">12. Roles</a>
+    <a href="#galaxy">13. Ansible Galaxy</a>
+    <a href="#vault">14. Ansible Vault</a>
+    <a href="#tags">15. Tags & Blocks</a>
+    <a href="#errors">16. Error Handling</a>
+    <a href="#tower">17. AWX / Tower</a>
+    <a href="#best">18. Best Practices</a>
+    <div class="lvl">PRACTICE</div>
+    <a href="#project">19. Real-World Project</a>
+    <a href="#usecases">20. Use-Case Library</a>
+    <a href="#qa">21. Interview Q&amp;A</a>
+    <a href="#molecule">22. Molecule Testing</a>
+    <a href="#cicd">23. CI/CD Integration</a>
+    <a href="#cheat">24. Cheat Sheet</a>
+  </nav>
+
+  <main>
+
+  <section id="intro">
+    <h2><span class="ic">💡</span> 1. What is Ansible?</h2>
+    <p><b>Ansible</b> is an open-source <b>IT automation</b> engine that automates configuration management, application deployment, orchestration, and provisioning. Created by Michael DeHaan (2012), now maintained by Red Hat.</p>
+    <div class="grid">
+      <div class="card c1"><h4>🔌 Agentless</h4><p>No software to install on managed nodes. Uses SSH (Linux) or WinRM (Windows).</p></div>
+      <div class="card c2"><h4>📖 Declarative</h4><p>You describe the <i>desired state</i> in YAML; Ansible makes it happen.</p></div>
+      <div class="card c3"><h4>♻️ Idempotent</h4><p>Run it 100 times — the result is the same. No unintended changes.</p></div>
+      <div class="card c4"><h4>🧱 Modular</h4><p>3000+ built-in modules for cloud, network, containers, and more.</p></div>
+    </div>
+    <div class="callout info"><b>🎯 Why Ansible over others?</b>
+      Unlike Puppet/Chef (agent-based, pull model), Ansible is <b>push-based</b> and agentless — nothing runs on your servers until you push. Simpler to start, easy to read.</div>
+
+    <h3>What can you automate? (Real use cases)</h3>
+    <table>
+      <tr><th>Domain</th><th>Real-world example</th></tr>
+      <tr><td><b>Configuration Mgmt</b></td><td>Enforce the same <code>nginx.conf</code>, users, and firewall rules across 500 servers.</td></tr>
+      <tr><td><b>App Deployment</b></td><td>Pull code from Git, install dependencies, restart services — zero-downtime rolling deploys.</td></tr>
+      <tr><td><b>Provisioning</b></td><td>Spin up AWS EC2 / Azure VMs and configure them in one playbook.</td></tr>
+      <tr><td><b>Orchestration</b></td><td>Coordinate multi-tier release: DB migrate → app deploy → load-balancer re-enable.</td></tr>
+      <tr><td><b>Security &amp; Compliance</b></td><td>Apply CIS hardening, patch CVEs, rotate credentials fleet-wide.</td></tr>
+      <tr><td><b>Continuous Delivery</b></td><td>Called from Azure DevOps / Jenkins to push builds to every environment.</td></tr>
+    </table>
+    <div class="callout tip"><b>🧠 The mental model</b>
+      Think of Ansible as "<b>infrastructure as code</b>": your servers' entire state lives in readable YAML in Git. Lose a server? Re-run the playbook and it's back — identical.</div>
+  </section>
+
+  <section id="arch">
+    <h2><span class="ic">🏗️</span> 2. Architecture</h2>
+    <p>Ansible has a <b>Control Node</b> (where Ansible is installed) that pushes configuration to <b>Managed Nodes</b> over SSH.</p>
+    <div class="mermaid">
+flowchart LR
+    A[👤 User] --> CN
+    subgraph CN[🖥️ Control Node]
+      P[📜 Playbooks]
+      I[📋 Inventory]
+      M[🧩 Modules]
+      CFG[⚙️ ansible.cfg]
+    end
+    CN -- SSH / WinRM --> N1[🗄️ Web Server]
+    CN -- SSH / WinRM --> N2[🗄️ DB Server]
+    CN -- SSH / WinRM --> N3[☁️ Cloud VM]
+    </div>
+    <table>
+      <tr><th>Component</th><th>Role</th></tr>
+      <tr><td><b>Control Node</b></td><td>Machine where Ansible runs. Linux/macOS/WSL (not native Windows).</td></tr>
+      <tr><td><b>Managed Node</b></td><td>Target servers being configured. Need only SSH + Python.</td></tr>
+      <tr><td><b>Inventory</b></td><td>List of managed nodes, grouped logically.</td></tr>
+      <tr><td><b>Modules</b></td><td>Units of work (e.g., <code>apt</code>, <code>copy</code>, <code>service</code>).</td></tr>
+      <tr><td><b>Playbook</b></td><td>YAML file describing automation steps (plays &amp; tasks).</td></tr>
+      <tr><td><b>Plugins</b></td><td>Extend core: connection, callback, lookup, filter.</td></tr>
+    </table>
+  </section>
+
+  <section id="install">
+    <h2><span class="ic">⚙️</span> 3. Installation</h2>
+    <h3>On the control node</h3>
+<pre><span class="tok-cm"># Ubuntu / Debian</span>
+sudo apt update &amp;&amp; sudo apt install -y ansible
+
+<span class="tok-cm"># RHEL / CentOS / Fedora</span>
+sudo dnf install -y ansible
+
+<span class="tok-cm"># via pip (any OS with Python)</span>
+python3 -m pip install --user ansible
+
+<span class="tok-cm"># Verify</span>
+ansible --version</pre>
+    <div class="callout tip"><b>✅ Set up passwordless SSH</b>
+      Generate a key and copy it to targets so Ansible can connect without prompts:
+<pre>ssh-keygen -t ed25519
+ssh-copy-id user@managed-node</pre></div>
+  </section>
+
+  <section id="inventory">
+    <h2><span class="ic">📋</span> 4. Inventory</h2>
+    <p>The inventory defines <b>which hosts</b> Ansible manages and how to group them. Default location: <code>/etc/ansible/hosts</code>.</p>
+    <h3>INI format</h3>
+<pre><span class="tok-cm"># inventory.ini</span>
+[webservers]
+web1.example.com
+web2.example.com ansible_host=192.168.1.20
+
+[dbservers]
+db1.example.com
+
+[production:children]
+webservers
+dbservers
+
+[webservers:vars]
+ansible_user=deploy
+ansible_port=22</pre>
+    <h3>YAML format</h3>
+<pre><span class="tok-key">all:</span>
+  <span class="tok-key">children:</span>
+    <span class="tok-key">webservers:</span>
+      <span class="tok-key">hosts:</span>
+        <span class="tok-key">web1.example.com:</span>
+        <span class="tok-key">web2.example.com:</span>
+          <span class="tok-key">ansible_host:</span> <span class="tok-num">192.168.1.20</span></pre>
+    <div class="callout tip"><b>🧪 Test connectivity</b>
+<pre>ansible all -i inventory.ini -m ping</pre></div>
+
+    <h3>🎯 Use case: multi-environment inventory</h3>
+    <p>Real teams keep <b>separate inventories per environment</b> so a staging run can never touch production:</p>
+<pre>inventory/
+├── production/
+│   ├── hosts.ini
+│   └── group_vars/
+│       └── webservers.yml   <span class="tok-cm"># prod-specific values</span>
+└── staging/
+    ├── hosts.ini
+    └── group_vars/
+        └── webservers.yml   <span class="tok-cm"># staging-specific values</span></pre>
+<pre><span class="tok-cm"># Deploy to staging vs production by swapping -i</span>
+ansible-playbook -i inventory/staging site.yml
+ansible-playbook -i inventory/production site.yml</pre>
+    <h3>Dynamic inventory (cloud)</h3>
+    <p>For cloud, hosts change constantly — a <b>dynamic inventory plugin</b> queries the provider live instead of a static file.</p>
+<pre><span class="tok-cm"># aws_ec2.yml — dynamic inventory for AWS</span>
+<span class="tok-key">plugin:</span> amazon.aws.aws_ec2
+<span class="tok-key">regions:</span>
+  - us-east-1
+<span class="tok-key">keyed_groups:</span>
+  - key: tags.Role      <span class="tok-cm"># group hosts by their EC2 "Role" tag</span>
+    prefix: role</pre>
+<pre>ansible-inventory -i aws_ec2.yml --graph</pre>
+    <div class="callout info"><b>💡 Host patterns</b> Target subsets flexibly: <code>web*</code> (wildcard), <code>webservers:&amp;production</code> (intersection), <code>webservers:!web1</code> (exclude), <code>web1:web2</code> (union).</div>
+  </section>
+
+  <section id="adhoc">
+    <h2><span class="ic">⚡</span> 5. Ad-Hoc Commands</h2>
+    <p>One-off commands for quick tasks — no playbook needed. Syntax: <code>ansible &lt;pattern&gt; -m &lt;module&gt; -a "&lt;args&gt;"</code></p>
+    <table>
+      <tr><th>Task</th><th>Command</th></tr>
+      <tr><td>Ping all hosts</td><td><code>ansible all -m ping</code></td></tr>
+      <tr><td>Run a shell command</td><td><code>ansible web -m shell -a "uptime"</code></td></tr>
+      <tr><td>Install a package</td><td><code>ansible web -m apt -a "name=nginx state=present" --become</code></td></tr>
+      <tr><td>Copy a file</td><td><code>ansible web -m copy -a "src=a.conf dest=/etc/a.conf"</code></td></tr>
+      <tr><td>Restart a service</td><td><code>ansible web -m service -a "name=nginx state=restarted" --become</code></td></tr>
+      <tr><td>Gather facts</td><td><code>ansible web -m setup</code></td></tr>
+    </table>
+    <div class="callout warn"><b>⚠️ <code>--become</code></b> escalates privileges (like <code>sudo</code>). Needed for system-level changes.</div>
+
+    <h3>🎯 When to use ad-hoc vs playbooks</h3>
+    <div class="grid">
+      <div class="card c3"><h4>✅ Ad-hoc is great for</h4><p>Quick checks, one-time fixes, emergency ops — "restart nginx on all web nodes NOW", "who's logged in?", "free disk space?".</p></div>
+      <div class="card c4"><h4>📜 Use playbooks for</h4><p>Anything repeatable, reviewable, or version-controlled. If you'll run it twice, write a playbook.</p></div>
+    </div>
+    <h4>More real ad-hoc examples</h4>
+<pre><span class="tok-cm"># Check disk usage across the fleet</span>
+ansible all -m shell -a "df -h /"
+
+<span class="tok-cm"># Reboot only the DB servers, one at a time</span>
+ansible dbservers -m reboot --become --forks 1
+
+<span class="tok-cm"># Create a user everywhere</span>
+ansible all -m user -a "name=deploy shell=/bin/bash" --become
+
+<span class="tok-cm"># Sync system time</span>
+ansible all -m shell -a "timedatectl set-ntp true" --become
+
+<span class="tok-cm"># Limit to one host + verbose output for debugging</span>
+ansible web1 -m ping -vvv</pre>
+  </section>
+
+  <section id="playbooks">
+    <h2><span class="ic">📜</span> 6. Playbooks</h2>
+    <p>Playbooks are <b>YAML</b> files that describe automation. Structure: <b>Playbook → Plays → Tasks → Modules</b>.</p>
+    <div class="mermaid">
+flowchart TD
+    PB[📘 Playbook] --> PL1[▶️ Play 1: webservers]
+    PB --> PL2[▶️ Play 2: dbservers]
+    PL1 --> T1[✅ Task: install nginx]
+    PL1 --> T2[✅ Task: start service]
+    T1 --> MOD1[🧩 apt module]
+    T2 --> MOD2[🧩 service module]
+    </div>
+    <h3>Your first playbook</h3>
+<pre><span class="tok-cm"># site.yml</span>
+<span class="tok-key">- name:</span> Configure web servers
+  <span class="tok-key">hosts:</span> webservers
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">tasks:</span>
+    <span class="tok-key">- name:</span> Install nginx
+      <span class="tok-fn">apt:</span>
+        <span class="tok-key">name:</span> nginx
+        <span class="tok-key">state:</span> present
+        <span class="tok-key">update_cache:</span> <span class="tok-key">true</span>
+
+    <span class="tok-key">- name:</span> Start and enable nginx
+      <span class="tok-fn">service:</span>
+        <span class="tok-key">name:</span> nginx
+        <span class="tok-key">state:</span> started
+        <span class="tok-key">enabled:</span> <span class="tok-key">true</span></pre>
+    <h3>Run it</h3>
+<pre>ansible-playbook -i inventory.ini site.yml
+
+<span class="tok-cm"># Dry run (check mode) — see what WOULD change</span>
+ansible-playbook site.yml --check
+
+<span class="tok-cm"># Syntax check</span>
+ansible-playbook site.yml --syntax-check</pre>
+    <div class="callout danger"><b>🚨 YAML indentation matters!</b> Always use <b>spaces</b> (never tabs). 2 spaces per level is the convention.</div>
+
+    <h3>🎯 Use case: multi-play deployment</h3>
+    <p>A single playbook can target <b>different host groups in sequence</b> — configure the DB first, then the app, then re-enable the load balancer:</p>
+<pre><span class="tok-key">- name:</span> 1) Prepare database
+  <span class="tok-key">hosts:</span> dbservers
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">tasks:</span>
+    <span class="tok-key">- name:</span> Run DB migrations
+      <span class="tok-fn">command:</span> /opt/app/migrate.sh
+
+<span class="tok-key">- name:</span> 2) Deploy application
+  <span class="tok-key">hosts:</span> webservers
+  <span class="tok-key">serial:</span> <span class="tok-num">2</span>            <span class="tok-cm"># rolling: 2 hosts at a time (zero downtime)</span>
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">tasks:</span>
+    <span class="tok-key">- name:</span> Pull latest code
+      <span class="tok-fn">git:</span>
+        <span class="tok-key">repo:</span> https://github.com/acme/app.git
+        <span class="tok-key">dest:</span> /var/www/app
+        <span class="tok-key">version:</span> <span class="tok-str">"{{ release }}"</span></pre>
+    <div class="callout info"><b>🔁 <code>serial</code> = rolling updates.</b> Instead of hitting all servers at once (and taking the whole site down), <code>serial: 2</code> updates in small batches so the app stays available.</div>
+
+    <h3>Anatomy of a play (key directives)</h3>
+    <table>
+      <tr><th>Directive</th><th>Purpose</th></tr>
+      <tr><td><code>hosts</code></td><td>Which inventory group/pattern to target</td></tr>
+      <tr><td><code>become</code></td><td>Privilege escalation (sudo)</td></tr>
+      <tr><td><code>vars</code> / <code>vars_files</code></td><td>Variables for the play</td></tr>
+      <tr><td><code>serial</code></td><td>Batch size for rolling updates</td></tr>
+      <tr><td><code>gather_facts</code></td><td>Auto-collect system facts (true/false)</td></tr>
+      <tr><td><code>tasks</code> / <code>roles</code> / <code>handlers</code></td><td>The actual work</td></tr>
+      <tr><td><code>pre_tasks</code> / <code>post_tasks</code></td><td>Run before/after roles</td></tr>
+    </table>
+  </section>
+
+  <section id="variables">
+    <h2><span class="ic">🔤</span> 7. Variables</h2>
+    <p>Variables make playbooks reusable. They can be defined in many places with a <b>precedence order</b>.</p>
+<pre><span class="tok-key">- hosts:</span> web
+  <span class="tok-key">vars:</span>
+    <span class="tok-key">http_port:</span> <span class="tok-num">8080</span>
+    <span class="tok-key">app_name:</span> <span class="tok-str">myapp</span>
+  <span class="tok-key">tasks:</span>
+    <span class="tok-key">- name:</span> Print variable
+      <span class="tok-fn">debug:</span>
+        <span class="tok-key">msg:</span> <span class="tok-str">"App {{ app_name }} runs on port {{ http_port }}"</span></pre>
+    <h3>Where variables live</h3>
+    <table>
+      <tr><th>Location</th><th>Scope</th></tr>
+      <tr><td><code>group_vars/&lt;group&gt;.yml</code></td><td>All hosts in a group</td></tr>
+      <tr><td><code>host_vars/&lt;host&gt;.yml</code></td><td>A specific host</td></tr>
+      <tr><td><code>vars:</code> in play</td><td>That play only</td></tr>
+      <tr><td><code>--extra-vars "k=v"</code></td><td>Command line (highest priority)</td></tr>
+    </table>
+    <div class="callout info"><b>📊 Precedence (low → high):</b> role defaults → inventory vars → group_vars → host_vars → play vars → <code>-e</code> extra-vars. <b>Extra-vars always win.</b></div>
+
+    <h3>🎯 Use case: one playbook, many environments</h3>
+    <p>Keep the playbook identical and change behavior purely through variables:</p>
+<pre><span class="tok-cm"># group_vars/production.yml</span>
+<span class="tok-key">app_replicas:</span> <span class="tok-num">6</span>
+<span class="tok-key">domain:</span> <span class="tok-str">app.acme.com</span>
+<span class="tok-key">debug_mode:</span> <span class="tok-key">false</span>
+
+<span class="tok-cm"># group_vars/staging.yml</span>
+<span class="tok-key">app_replicas:</span> <span class="tok-num">2</span>
+<span class="tok-key">domain:</span> <span class="tok-str">staging.acme.com</span>
+<span class="tok-key">debug_mode:</span> <span class="tok-key">true</span></pre>
+    <h3>Registering output into variables</h3>
+<pre><span class="tok-key">- name:</span> Get kernel version
+  <span class="tok-fn">command:</span> uname -r
+  <span class="tok-key">register:</span> kernel
+
+<span class="tok-key">- name:</span> Show it
+  <span class="tok-fn">debug:</span>
+    <span class="tok-key">msg:</span> <span class="tok-str">"Kernel is {{ kernel.stdout }}"</span></pre>
+    <h3>Useful Jinja2 filters for variables</h3>
+    <table>
+      <tr><th>Filter</th><th>Result</th></tr>
+      <tr><td><code>{{ x | default(5) }}</code></td><td>Fallback if <code>x</code> undefined</td></tr>
+      <tr><td><code>{{ list | length }}</code></td><td>Count items</td></tr>
+      <tr><td><code>{{ name | lower }}</code></td><td>Lowercase</td></tr>
+      <tr><td><code>{{ path | basename }}</code></td><td>File name from path</td></tr>
+      <tr><td><code>{{ data | to_json }}</code></td><td>Serialize to JSON</td></tr>
+      <tr><td><code>{{ pwd | password_hash('sha512') }}</code></td><td>Hash a password</td></tr>
+    </table>
+  </section>
+
+  <section id="facts">
+    <h2><span class="ic">🔍</span> 8. Facts</h2>
+    <p><b>Facts</b> are system information Ansible auto-discovers about each host (OS, IP, memory, CPU...).</p>
+<pre><span class="tok-cm"># See all facts for a host</span>
+ansible web1 -m setup
+
+<span class="tok-cm"># Use facts in a playbook</span>
+<span class="tok-key">- name:</span> Show OS family
+  <span class="tok-fn">debug:</span>
+    <span class="tok-key">msg:</span> <span class="tok-str">"{{ ansible_facts['os_family'] }} on {{ ansible_facts['hostname'] }}"</span></pre>
+    <table>
+      <tr><th>Fact</th><th>Example value</th></tr>
+      <tr><td><code>ansible_facts['distribution']</code></td><td>Ubuntu</td></tr>
+      <tr><td><code>ansible_facts['os_family']</code></td><td>Debian / RedHat</td></tr>
+      <tr><td><code>ansible_facts['default_ipv4']['address']</code></td><td>192.168.1.20</td></tr>
+      <tr><td><code>ansible_facts['memtotal_mb']</code></td><td>8192</td></tr>
+    </table>
+    <div class="callout tip"><b>⚡ Speed tip:</b> Disable fact gathering with <code>gather_facts: false</code> when you don't need it — playbooks run faster.</div>
+
+    <h3>🎯 Use case: OS-aware tasks with facts</h3>
+    <p>Facts let one playbook adapt to different distros automatically:</p>
+<pre><span class="tok-key">- name:</span> Install web server (correct pkg + mgr per OS)
+  <span class="tok-fn">package:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"{{ 'httpd' if ansible_facts['os_family'] == 'RedHat' else 'apache2' }}"</span>
+    <span class="tok-key">state:</span> present</pre>
+    <h3>Custom facts</h3>
+    <p>Drop a script/INI in <code>/etc/ansible/facts.d/</code> on a host and it becomes a fact under <code>ansible_local</code>:</p>
+<pre><span class="tok-cm"># /etc/ansible/facts.d/app.fact</span>
+[metadata]
+app_version=2.4.1
+tier=frontend</pre>
+<pre><span class="tok-key">- debug:</span>
+    <span class="tok-key">msg:</span> <span class="tok-str">"{{ ansible_local.app.metadata.app_version }}"</span></pre>
+    <div class="callout info"><b>💡 <code>set_fact</code></b> creates variables on the fly during a run — useful to compute a value once and reuse it: <code>set_fact: build_tag="{{ app_name }}-{{ ansible_date_time.date }}"</code>.</div>
+  </section>
+
+  <section id="conditions">
+    <h2><span class="ic">🔀</span> 9. Conditionals &amp; Loops</h2>
+    <h3>Conditionals — <code>when</code></h3>
+<pre><span class="tok-key">- name:</span> Install Apache on RedHat only
+  <span class="tok-fn">yum:</span>
+    <span class="tok-key">name:</span> httpd
+    <span class="tok-key">state:</span> present
+  <span class="tok-key">when:</span> ansible_facts['os_family'] == <span class="tok-str">"RedHat"</span></pre>
+    <h3>Loops — <code>loop</code></h3>
+<pre><span class="tok-key">- name:</span> Install multiple packages
+  <span class="tok-fn">apt:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"{{ item }}"</span>
+    <span class="tok-key">state:</span> present
+  <span class="tok-key">loop:</span>
+    - git
+    - curl
+    - vim</pre>
+    <h3>Loop with dictionaries</h3>
+<pre><span class="tok-key">- name:</span> Create users
+  <span class="tok-fn">user:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"{{ item.name }}"</span>
+    <span class="tok-key">groups:</span> <span class="tok-str">"{{ item.group }}"</span>
+  <span class="tok-key">loop:</span>
+    - { name: <span class="tok-str">'alice'</span>, group: <span class="tok-str">'admin'</span> }
+    - { name: <span class="tok-str">'bob'</span>, group: <span class="tok-str">'dev'</span> }</pre>
+
+    <h3>🎯 Use case: combine loop + condition + register</h3>
+<pre><span class="tok-key">- name:</span> Check services and restart only the stopped ones
+  <span class="tok-fn">service:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"{{ item }}"</span>
+    <span class="tok-key">state:</span> started
+  <span class="tok-key">loop:</span> [nginx, redis, postgresql]
+  <span class="tok-key">when:</span> ansible_facts['os_family'] == <span class="tok-str">"Debian"</span></pre>
+    <h3>Multiple conditions</h3>
+<pre><span class="tok-key">when:</span>
+  - ansible_facts['distribution'] == <span class="tok-str">"Ubuntu"</span>
+  - ansible_facts['distribution_major_version'] | int &gt;= <span class="tok-num">20</span>   <span class="tok-cm"># list = AND</span></pre>
+    <h3>Other loop styles</h3>
+    <table>
+      <tr><th>Directive</th><th>Use for</th></tr>
+      <tr><td><code>with_items</code></td><td>Legacy loop (still common in older code)</td></tr>
+      <tr><td><code>loop: "{{ range(1,5) | list }}"</code></td><td>Numeric range</td></tr>
+      <tr><td><code>with_fileglob</code></td><td>Loop over files matching a pattern</td></tr>
+      <tr><td><code>with_nested</code></td><td>Cartesian product of two lists</td></tr>
+      <tr><td><code>loop_control: { label: "{{ item.name }}" }</code></td><td>Cleaner loop output</td></tr>
+    </table>
+  </section>
+
+  <section id="handlers">
+    <h2><span class="ic">🔔</span> 10. Handlers</h2>
+    <p>Handlers run <b>only when notified</b> by a task that made a change — perfect for restarting services after config changes.</p>
+    <div class="mermaid">
+flowchart LR
+    T[📝 Task: update config] -- changed? --> N{notify}
+    N -- yes --> H[🔔 Handler: restart nginx]
+    N -- no change --> S[⏭️ Skip handler]
+    </div>
+<pre><span class="tok-key">tasks:</span>
+  <span class="tok-key">- name:</span> Deploy nginx config
+    <span class="tok-fn">template:</span>
+      <span class="tok-key">src:</span> nginx.conf.j2
+      <span class="tok-key">dest:</span> /etc/nginx/nginx.conf
+    <span class="tok-key">notify:</span> Restart nginx
+
+<span class="tok-key">handlers:</span>
+  <span class="tok-key">- name:</span> Restart nginx
+    <span class="tok-fn">service:</span>
+      <span class="tok-key">name:</span> nginx
+      <span class="tok-key">state:</span> restarted</pre>
+    <div class="callout info"><b>💡 Key behavior:</b> Handlers run <b>once</b> at the <b>end</b> of the play, even if notified multiple times.</div>
+
+    <h3>🎯 Use case: config change → validate → reload</h3>
+    <p>Real handlers often <b>chain</b>: validate the config before reloading so a bad file never takes the service down.</p>
+<pre><span class="tok-key">handlers:</span>
+  <span class="tok-key">- name:</span> Validate nginx
+    <span class="tok-fn">command:</span> nginx -t
+    <span class="tok-key">notify:</span> Reload nginx        <span class="tok-cm"># handlers can notify other handlers</span>
+
+  <span class="tok-key">- name:</span> Reload nginx
+    <span class="tok-fn">service:</span>
+      <span class="tok-key">name:</span> nginx
+      <span class="tok-key">state:</span> reloaded</pre>
+    <div class="callout warn"><b>⚠️ Handlers don't run if the play fails first.</b> Force them with <code>--force-handlers</code>, or run a handler immediately with the <code>meta: flush_handlers</code> task.</div>
+  </section>
+
+  <section id="templates">
+    <h2><span class="ic">🎨</span> 11. Templates (Jinja2)</h2>
+    <p>Templates generate config files dynamically using the <b>Jinja2</b> engine. Files end in <code>.j2</code>.</p>
+    <h4>templates/nginx.conf.j2</h4>
+<pre>server {
+    listen {{ http_port }};
+    server_name {{ ansible_facts['hostname'] }};
+    root /var/www/{{ app_name }};
+
+    {% if enable_ssl %}
+    ssl_certificate /etc/ssl/{{ app_name }}.crt;
+    {% endif %}
+
+    {% for backend in backends %}
+    upstream {{ backend.name }} { server {{ backend.ip }}; }
+    {% endfor %}
+}</pre>
+    <h4>Using it</h4>
+<pre><span class="tok-key">- name:</span> Generate nginx config
+  <span class="tok-fn">template:</span>
+    <span class="tok-key">src:</span> nginx.conf.j2
+    <span class="tok-key">dest:</span> /etc/nginx/sites-available/default</pre>
+    <table>
+      <tr><th>Jinja2 syntax</th><th>Purpose</th></tr>
+      <tr><td><code>{{ var }}</code></td><td>Output a variable</td></tr>
+      <tr><td><code>{% if %}...{% endif %}</code></td><td>Conditional</td></tr>
+      <tr><td><code>{% for x in list %}</code></td><td>Loop</td></tr>
+      <tr><td><code>{{ var | default('x') }}</code></td><td>Filter with default</td></tr>
+      <tr><td><code>{{ name | upper }}</code></td><td>Transform (uppercase)</td></tr>
+    </table>
+
+    <h3>🎯 Use case: generate an app config from inventory data</h3>
+    <p>Templates shine when the same file must differ per host — e.g., a HAProxy backend list built from the <code>webservers</code> group:</p>
+<pre><span class="tok-cm"># templates/haproxy.cfg.j2</span>
+backend web_backend
+    balance roundrobin
+{% for host in groups['webservers'] %}
+    server {{ host }} {{ hostvars[host]['ansible_host'] }}:80 check
+{% endfor %}</pre>
+    <div class="callout info"><b>🔑 <code>hostvars</code> + <code>groups</code></b> let one host "see" facts/vars of <b>all</b> hosts — the key to building cluster configs, load-balancer pools, and <code>/etc/hosts</code> files automatically.</div>
+    <div class="callout tip"><b>✅ Validate rendered output</b> with the <code>validate</code> param so a broken template can't break the service:
+<pre><span class="tok-fn">template:</span>
+  <span class="tok-key">src:</span> sshd_config.j2
+  <span class="tok-key">dest:</span> /etc/ssh/sshd_config
+  <span class="tok-key">validate:</span> <span class="tok-str">'sshd -t -f %s'</span></pre></div>
+  </section>
+
+  <section id="roles">
+    <h2><span class="ic">🧩</span> 12. Roles</h2>
+    <p>Roles bring <b>structure and reusability</b> — they package tasks, variables, templates, and handlers into a standard folder layout.</p>
+    <div class="mermaid">
+flowchart TD
+    R[📦 roles/webserver/] --> T[tasks/main.yml]
+    R --> H[handlers/main.yml]
+    R --> TP[templates/]
+    R --> F[files/]
+    R --> V[vars/main.yml]
+    R --> D[defaults/main.yml]
+    R --> M[meta/main.yml]
+    </div>
+    <h3>Create a role</h3>
+<pre>ansible-galaxy init webserver</pre>
+    <h3>Use roles in a playbook</h3>
+<pre><span class="tok-key">- hosts:</span> webservers
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">roles:</span>
+    - common
+    - webserver
+    - { role: app, app_version: <span class="tok-str">"2.1"</span> }</pre>
+    <table>
+      <tr><th>Folder</th><th>Contains</th></tr>
+      <tr><td><code>tasks/</code></td><td>Main list of tasks (entry point)</td></tr>
+      <tr><td><code>handlers/</code></td><td>Handlers</td></tr>
+      <tr><td><code>templates/</code></td><td>Jinja2 templates</td></tr>
+      <tr><td><code>files/</code></td><td>Static files to copy</td></tr>
+      <tr><td><code>defaults/</code></td><td>Default variables (lowest precedence)</td></tr>
+      <tr><td><code>vars/</code></td><td>Role variables (higher precedence)</td></tr>
+      <tr><td><code>meta/</code></td><td>Role dependencies &amp; metadata</td></tr>
+    </table>
+
+    <h3>🎯 Use case: a reusable "webserver" role</h3>
+    <p>Instead of copy-pasting nginx tasks into every project, package them once and reuse everywhere.</p>
+<pre><span class="tok-cm"># roles/webserver/tasks/main.yml</span>
+<span class="tok-key">- name:</span> Install nginx
+  <span class="tok-fn">apt:</span> { name: nginx, state: present }
+
+<span class="tok-key">- name:</span> Deploy site config
+  <span class="tok-fn">template:</span>
+    <span class="tok-key">src:</span> site.conf.j2
+    <span class="tok-key">dest:</span> /etc/nginx/sites-available/{{ site_name }}
+  <span class="tok-key">notify:</span> Reload nginx</pre>
+<pre><span class="tok-cm"># roles/webserver/defaults/main.yml — safe overridable defaults</span>
+<span class="tok-key">site_name:</span> <span class="tok-str">default</span>
+<span class="tok-key">http_port:</span> <span class="tok-num">80</span></pre>
+    <h3>Role dependencies</h3>
+<pre><span class="tok-cm"># roles/webserver/meta/main.yml — auto-run 'common' first</span>
+<span class="tok-key">dependencies:</span>
+  - role: common
+  - role: firewall
+    vars: { open_ports: [80, 443] }</pre>
+    <div class="callout tip"><b>🧱 Include vs import</b> Use <code>import_role</code>/<code>import_tasks</code> for <b>static</b> (parsed at start) and <code>include_role</code>/<code>include_tasks</code> for <b>dynamic</b> (decided at runtime, works with loops/conditionals).</div>
+  </section>
+
+  <section id="galaxy">
+    <h2><span class="ic">🌌</span> 13. Ansible Galaxy</h2>
+    <p><b>Galaxy</b> is the public hub for sharing roles and collections — like npm/PyPI for Ansible.</p>
+<pre><span class="tok-cm"># Install a role from Galaxy</span>
+ansible-galaxy role install geerlingguy.nginx
+
+<span class="tok-cm"># Install a collection</span>
+ansible-galaxy collection install community.docker
+
+<span class="tok-cm"># From a requirements file</span>
+ansible-galaxy install -r requirements.yml</pre>
+    <h4>requirements.yml</h4>
+<pre><span class="tok-key">roles:</span>
+  - name: geerlingguy.nginx
+    version: <span class="tok-str">"3.1.4"</span>
+<span class="tok-key">collections:</span>
+  - name: community.docker</pre>
+  </section>
+
+  <section id="vault">
+    <h2><span class="ic">🔐</span> 14. Ansible Vault</h2>
+    <p><b>Vault</b> encrypts sensitive data (passwords, keys, tokens) so secrets stay safe in Git.</p>
+<pre><span class="tok-cm"># Create an encrypted file</span>
+ansible-vault create secrets.yml
+
+<span class="tok-cm"># Edit / view / encrypt / decrypt</span>
+ansible-vault edit secrets.yml
+ansible-vault view secrets.yml
+ansible-vault encrypt vars.yml
+ansible-vault decrypt vars.yml
+
+<span class="tok-cm"># Rekey (change password)</span>
+ansible-vault rekey secrets.yml
+
+<span class="tok-cm"># Run a playbook that uses vault</span>
+ansible-playbook site.yml --ask-vault-pass
+ansible-playbook site.yml --vault-password-file ~/.vault_pass</pre>
+    <div class="callout danger"><b>🔒 Never commit plaintext secrets!</b> Always encrypt with Vault before pushing to version control. Store the vault password outside the repo.</div>
+
+    <h3>🎯 Use case: encrypt a single value inline</h3>
+    <p>You don't have to encrypt a whole file — encrypt just one string and paste it into a normal (readable) vars file:</p>
+<pre>ansible-vault encrypt_string 'S3cr3tP@ss' --name 'db_password'</pre>
+<pre><span class="tok-cm"># vars.yml — rest of the file stays readable</span>
+<span class="tok-key">db_user:</span> appuser
+<span class="tok-key">db_password:</span> !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          6162636465666768...</pre>
+    <h3>🎯 Use case: automation-friendly password file</h3>
+    <p>For CI/CD, avoid interactive prompts by pointing at a password file (kept off-repo, injected as a secret):</p>
+<pre><span class="tok-cm"># ansible.cfg</span>
+[defaults]
+vault_password_file = ~/.vault_pass
+
+<span class="tok-cm"># Now playbooks decrypt automatically</span>
+ansible-playbook site.yml</pre>
+    <div class="callout info"><b>🆔 Multiple vault IDs</b> Different secrets, different passwords: <code>--vault-id dev@prompt --vault-id prod@~/.prod_pass</code>.</div>
+  </section>
+
+  <section id="tags">
+    <h2><span class="ic">🏷️</span> 15. Tags &amp; Blocks</h2>
+    <h3>Tags — run parts of a playbook selectively</h3>
+<pre><span class="tok-key">tasks:</span>
+  <span class="tok-key">- name:</span> Install packages
+    <span class="tok-fn">apt:</span> { name: nginx, state: present }
+    <span class="tok-key">tags:</span> [install]
+
+  <span class="tok-key">- name:</span> Deploy config
+    <span class="tok-fn">template:</span> { src: n.j2, dest: /etc/n.conf }
+    <span class="tok-key">tags:</span> [config]</pre>
+<pre><span class="tok-cm"># Run only tagged tasks</span>
+ansible-playbook site.yml --tags config
+<span class="tok-cm"># Skip tasks</span>
+ansible-playbook site.yml --skip-tags install</pre>
+    <h3>Blocks — group tasks + error handling</h3>
+<pre><span class="tok-key">- block:</span>
+    <span class="tok-key">- name:</span> Attempt risky task
+      <span class="tok-fn">command:</span> /opt/deploy.sh
+  <span class="tok-key">rescue:</span>
+    <span class="tok-key">- name:</span> Runs if block fails
+      <span class="tok-fn">debug:</span> { msg: <span class="tok-str">"Deploy failed, rolling back"</span> }
+  <span class="tok-key">always:</span>
+    <span class="tok-key">- name:</span> Always runs
+      <span class="tok-fn">debug:</span> { msg: <span class="tok-str">"Cleanup"</span> }</pre>
+  </section>
+
+  <section id="errors">
+    <h2><span class="ic">🛡️</span> 16. Error Handling</h2>
+    <table>
+      <tr><th>Directive</th><th>Effect</th></tr>
+      <tr><td><code>ignore_errors: true</code></td><td>Continue even if the task fails</td></tr>
+      <tr><td><code>failed_when: &lt;cond&gt;</code></td><td>Define custom failure condition</td></tr>
+      <tr><td><code>changed_when: false</code></td><td>Task never reports "changed"</td></tr>
+      <tr><td><code>register: result</code></td><td>Save task output to a variable</td></tr>
+      <tr><td><code>retries / until / delay</code></td><td>Retry until a condition is met</td></tr>
+    </table>
+<pre><span class="tok-key">- name:</span> Wait for service to be up
+  <span class="tok-fn">uri:</span>
+    <span class="tok-key">url:</span> http://localhost:8080/health
+  <span class="tok-key">register:</span> result
+  <span class="tok-key">retries:</span> <span class="tok-num">5</span>
+  <span class="tok-key">delay:</span> <span class="tok-num">10</span>
+  <span class="tok-key">until:</span> result.status == <span class="tok-num">200</span></pre>
+  </section>
+
+  <section id="tower">
+    <h2><span class="ic">🗼</span> 17. AWX / Ansible Tower (AAP)</h2>
+    <p><b>AWX</b> (open source) / <b>Ansible Automation Platform</b> (enterprise) add a web UI, RBAC, scheduling, and REST API on top of Ansible.</p>
+    <div class="grid">
+      <div class="card c1"><h4>🖥️ Web UI</h4><p>Run and monitor jobs visually — no CLI needed.</p></div>
+      <div class="card c2"><h4>👥 RBAC</h4><p>Role-based access control for teams.</p></div>
+      <div class="card c3"><h4>⏰ Scheduling</h4><p>Cron-like scheduled job runs.</p></div>
+      <div class="card c4"><h4>🔌 REST API</h4><p>Trigger automation from CI/CD &amp; other tools.</p></div>
+    </div>
+    <div class="callout info"><b>🧭 When to adopt:</b> Use plain Ansible CLI for small teams. Move to AWX/AAP when you need audit logs, self-service, secrets integration, and centralized control.</div>
+  </section>
+
+  <section id="best">
+    <h2><span class="ic">⭐</span> 18. Best Practices</h2>
+    <div class="step"><div class="n">1</div><div><b>Use roles</b> for anything reused. Keep playbooks thin.</div></div>
+    <div class="step"><div class="n">2</div><div><b>Keep it idempotent</b> — prefer modules over <code>shell</code>/<code>command</code>.</div></div>
+    <div class="step"><div class="n">3</div><div><b>Encrypt secrets</b> with Vault; never hardcode passwords.</div></div>
+    <div class="step"><div class="n">4</div><div><b>Version control everything</b> in Git with a clear directory layout.</div></div>
+    <div class="step"><div class="n">5</div><div><b>Name every task</b> — readable output and easier debugging.</div></div>
+    <div class="step"><div class="n">6</div><div><b>Test with</b> <code>--check</code> and <code>--diff</code> before applying to prod.</div></div>
+    <div class="step"><div class="n">7</div><div><b>Lint</b> with <code>ansible-lint</code> to catch bad patterns early.</div></div>
+    <div class="step"><div class="n">8</div><div><b>Use <code>group_vars</code>/<code>host_vars</code></b> instead of inline vars.</div></div>
+    <h3>Recommended project layout</h3>
+<pre>project/
+├── ansible.cfg
+├── inventory/
+│   ├── production
+│   └── staging
+├── group_vars/
+│   └── webservers.yml
+├── host_vars/
+│   └── web1.yml
+├── roles/
+│   ├── common/
+│   └── webserver/
+├── site.yml
+└── requirements.yml</pre>
+  </section>
+
+  <section id="project">
+    <h2><span class="ic">🏭</span> 19. Real-World Project: Deploy a LAMP Stack</h2>
+    <p>Let's tie everything together into a production-style project that provisions a <b>Linux + Apache + MySQL + PHP</b> app across web and DB tiers using roles, variables, templates, handlers, and vault.</p>
+    <div class="mermaid">
+flowchart LR
+    C[🖥️ Control Node] --> W1[🌐 web1: Apache+PHP]
+    C --> W2[🌐 web2: Apache+PHP]
+    C --> DB[(🗄️ db1: MySQL)]
+    W1 --> DB
+    W2 --> DB
+    LB[⚖️ Load Balancer] --> W1
+    LB --> W2
+    </div>
+    <h3>Project layout</h3>
+<pre>lamp/
+├── ansible.cfg
+├── inventory/production/hosts.ini
+├── group_vars/
+│   ├── all.yml
+│   └── webservers.yml
+├── secrets.yml            <span class="tok-cm"># vault-encrypted DB creds</span>
+├── roles/
+│   ├── common/
+│   ├── apache/
+│   ├── php/
+│   └── mysql/
+└── site.yml</pre>
+    <h3>1) Inventory</h3>
+<pre><span class="tok-cm"># inventory/production/hosts.ini</span>
+[webservers]
+web1 ansible_host=10.0.1.11
+web2 ansible_host=10.0.1.12
+
+[dbservers]
+db1 ansible_host=10.0.1.21
+
+[lamp:children]
+webservers
+dbservers</pre>
+    <h3>2) Variables + secrets</h3>
+<pre><span class="tok-cm"># group_vars/all.yml</span>
+<span class="tok-key">app_name:</span> <span class="tok-str">acmeapp</span>
+<span class="tok-key">php_version:</span> <span class="tok-str">"8.2"</span>
+<span class="tok-key">db_name:</span> <span class="tok-str">acme_db</span>
+<span class="tok-key">db_user:</span> <span class="tok-str">acme_user</span>
+<span class="tok-cm"># db_password comes from vault-encrypted secrets.yml</span></pre>
+    <h3>3) The master playbook</h3>
+<pre><span class="tok-cm"># site.yml</span>
+<span class="tok-key">- name:</span> Base hardening on all hosts
+  <span class="tok-key">hosts:</span> lamp
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">roles:</span> [common]
+
+<span class="tok-key">- name:</span> Database tier
+  <span class="tok-key">hosts:</span> dbservers
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">vars_files:</span> [secrets.yml]
+  <span class="tok-key">roles:</span> [mysql]
+
+<span class="tok-key">- name:</span> Web tier (rolling)
+  <span class="tok-key">hosts:</span> webservers
+  <span class="tok-key">become:</span> <span class="tok-key">true</span>
+  <span class="tok-key">serial:</span> <span class="tok-num">1</span>
+  <span class="tok-key">vars_files:</span> [secrets.yml]
+  <span class="tok-key">roles:</span> [apache, php]</pre>
+    <h3>4) The mysql role (core task)</h3>
+<pre><span class="tok-cm"># roles/mysql/tasks/main.yml</span>
+<span class="tok-key">- name:</span> Install MySQL server
+  <span class="tok-fn">apt:</span> { name: mysql-server, state: present, update_cache: true }
+
+<span class="tok-key">- name:</span> Create application database
+  <span class="tok-fn">community.mysql.mysql_db:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"{{ db_name }}"</span>
+    <span class="tok-key">state:</span> present
+
+<span class="tok-key">- name:</span> Create application user
+  <span class="tok-fn">community.mysql.mysql_user:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"{{ db_user }}"</span>
+    <span class="tok-key">password:</span> <span class="tok-str">"{{ db_password }}"</span>   <span class="tok-cm"># decrypted from vault</span>
+    <span class="tok-key">priv:</span> <span class="tok-str">"{{ db_name }}.*:ALL"</span>
+    <span class="tok-key">host:</span> <span class="tok-str">"10.0.1.%"</span>            <span class="tok-cm"># allow the web subnet</span>
+    <span class="tok-key">state:</span> present</pre>
+    <h3>5) Run it</h3>
+<pre><span class="tok-cm"># dry run first, then apply</span>
+ansible-playbook -i inventory/production site.yml --check --diff --ask-vault-pass
+ansible-playbook -i inventory/production site.yml --ask-vault-pass</pre>
+    <div class="callout tip"><b>🎓 What this demonstrates:</b> multi-tier orchestration, rolling web deploys (<code>serial: 1</code>), secret management (Vault), reusable roles, cross-host data, and safe <code>--check --diff</code> validation — the exact pattern used in real production automation.</div>
+  </section>
+
+  <section id="usecases">
+    <h2><span class="ic">🧰</span> 20. Use-Case Library (copy-paste recipes)</h2>
+    <p>Ready-made task snippets for the most common real-world jobs.</p>
+
+    <h3>🔧 Manage a service &amp; its config</h3>
+<pre><span class="tok-key">- name:</span> Ensure firewalld running &amp; enabled
+  <span class="tok-fn">service:</span> { name: firewalld, state: started, enabled: true }</pre>
+
+    <h3>📦 Deploy an app from Git with rollback</h3>
+<pre><span class="tok-key">- block:</span>
+    <span class="tok-key">- name:</span> Checkout release
+      <span class="tok-fn">git:</span> { repo: "{{ repo }}", dest: /srv/app, version: "{{ tag }}" }
+      <span class="tok-key">notify:</span> Restart app
+  <span class="tok-key">rescue:</span>
+    <span class="tok-key">- name:</span> Roll back to previous tag
+      <span class="tok-fn">git:</span> { repo: "{{ repo }}", dest: /srv/app, version: "{{ previous_tag }}" }</pre>
+
+    <h3>🔐 Harden SSH</h3>
+<pre><span class="tok-key">- name:</span> Disable root SSH login
+  <span class="tok-fn">lineinfile:</span>
+    <span class="tok-key">path:</span> /etc/ssh/sshd_config
+    <span class="tok-key">regexp:</span> <span class="tok-str">'^#?PermitRootLogin'</span>
+    <span class="tok-key">line:</span> <span class="tok-str">'PermitRootLogin no'</span>
+    <span class="tok-key">validate:</span> <span class="tok-str">'sshd -t -f %s'</span>
+  <span class="tok-key">notify:</span> Restart sshd</pre>
+
+    <h3>☁️ Provision an AWS EC2 instance</h3>
+<pre><span class="tok-key">- name:</span> Launch EC2
+  <span class="tok-fn">amazon.aws.ec2_instance:</span>
+    <span class="tok-key">name:</span> <span class="tok-str">"web-{{ item }}"</span>
+    <span class="tok-key">instance_type:</span> t3.micro
+    <span class="tok-key">image_id:</span> ami-0abcdef1234567890
+    <span class="tok-key">region:</span> us-east-1
+    <span class="tok-key">tags:</span> { Role: web }
+  <span class="tok-key">loop:</span> [1, 2, 3]</pre>
+
+    <h3>🐳 Run a Docker container</h3>
+<pre><span class="tok-key">- name:</span> Start redis container
+  <span class="tok-fn">community.docker.docker_container:</span>
+    <span class="tok-key">name:</span> redis
+    <span class="tok-key">image:</span> redis:7
+    <span class="tok-key">state:</span> started
+    <span class="tok-key">restart_policy:</span> unless-stopped
+    <span class="tok-key">ports:</span> [<span class="tok-str">"6379:6379"</span>]</pre>
+
+    <h3>🩹 Patch &amp; reboot if needed</h3>
+<pre><span class="tok-key">- name:</span> Update all packages
+  <span class="tok-fn">apt:</span> { upgrade: dist, update_cache: true }
+  <span class="tok-key">register:</span> apt_out
+
+<span class="tok-key">- name:</span> Reboot only if a kernel update landed
+  <span class="tok-fn">reboot:</span>
+  <span class="tok-key">when:</span> apt_out.changed and 'linux-image' in apt_out.stdout | default('')</pre>
+
+    <h3>📁 Manage files, directories &amp; permissions</h3>
+<pre><span class="tok-key">- name:</span> Ensure log dir exists with correct owner
+  <span class="tok-fn">file:</span>
+    <span class="tok-key">path:</span> /var/log/{{ app_name }}
+    <span class="tok-key">state:</span> directory
+    <span class="tok-key">owner:</span> www-data
+    <span class="tok-key">mode:</span> <span class="tok-str">'0750'</span></pre>
+  </section>
+
+  <section id="qa">
+    <h2><span class="ic">❓</span> 21. Technical Interview Q&amp;A</h2>
+    <p>Common Ansible interview questions with concise, correct answers — grouped by level.</p>
+
+    <h3>🟢 Fundamentals</h3>
+    <p><b>Q1. What is Ansible and why is it "agentless"?</b><br>
+    Ansible is an open-source automation tool for configuration management, deployment, and orchestration. It's <b>agentless</b> because it connects over standard <b>SSH</b> (or WinRM for Windows) and needs only Python on targets — no daemon/agent to install or maintain.</p>
+
+    <p><b>Q2. What does "idempotent" mean in Ansible?</b><br>
+    Running the same playbook multiple times produces the <b>same end state</b> without making changes if the system is already in the desired state. Modules check current state and only act when needed — so re-running is safe.</p>
+
+    <p><b>Q3. Difference between a playbook, a play, and a task?</b><br>
+    A <b>playbook</b> is a YAML file containing one or more <b>plays</b>; a play maps a group of hosts to a list of <b>tasks</b>; each task calls a single <b>module</b> to do one unit of work.</p>
+
+    <p><b>Q4. What is an inventory? Static vs dynamic?</b><br>
+    The inventory lists managed hosts and groups. <b>Static</b> = an INI/YAML file you maintain. <b>Dynamic</b> = a plugin/script that queries a source (AWS, Azure, VMware) at runtime so the host list is always current.</p>
+
+    <p><b>Q5. <code>ansible</code> vs <code>ansible-playbook</code>?</b><br>
+    <code>ansible</code> runs a single <b>ad-hoc</b> module against hosts (quick one-offs). <code>ansible-playbook</code> executes a full <b>playbook</b> of orchestrated tasks (repeatable automation).</p>
+
+    <h3>🟡 Intermediate</h3>
+    <p><b>Q6. Explain variable precedence.</b><br>
+    Lowest → highest: role <code>defaults</code> → inventory group_vars → inventory host_vars → play vars → <code>set_fact</code>/registered → block/task vars → <b>extra-vars (<code>-e</code>)</b>, which always win.</p>
+
+    <p><b>Q7. What are handlers and when do they run?</b><br>
+    Handlers are tasks triggered by <code>notify</code> — they run <b>only if the notifying task reported a change</b>, and execute <b>once</b> at the <b>end</b> of the play. Typical use: restart a service after its config changed.</p>
+
+    <p><b>Q8. What are facts? How do you disable them?</b><br>
+    Facts are system data (OS, IP, memory) auto-gathered by the <code>setup</code> module at play start. Disable with <code>gather_facts: false</code> to speed up runs when not needed.</p>
+
+    <p><b>Q9. What is a role and why use it?</b><br>
+    A role is a standardized directory structure (tasks, handlers, templates, vars, defaults, meta) that packages automation for <b>reuse and sharing</b>. It keeps playbooks small and promotes DRY.</p>
+
+    <p><b>Q10. How do <code>command</code> and <code>shell</code> differ?</b><br>
+    <code>command</code> runs a binary directly (no shell) — safer, but no pipes/redirects/env expansion. <code>shell</code> runs through <code>/bin/sh</code>, so <code>|</code>, <code>&gt;</code>, <code>$VAR</code> work. Prefer purpose-built modules over both for idempotency.</p>
+
+    <p><b>Q11. How does Ansible Vault work?</b><br>
+    Vault encrypts sensitive files/strings with AES256 behind a password, so secrets can live safely in Git. At runtime you supply the password via <code>--ask-vault-pass</code> or <code>--vault-password-file</code> to decrypt in memory.</p>
+
+    <p><b>Q12. What are tags used for?</b><br>
+    Tags label tasks/roles so you can run or skip subsets: <code>--tags deploy</code> or <code>--skip-tags install</code> — great for large playbooks where you want just one phase.</p>
+
+    <h3>🔴 Advanced</h3>
+    <p><b>Q13. How do you achieve zero-downtime rolling deployments?</b><br>
+    Use <code>serial</code> to update hosts in small batches, combine with <code>max_fail_percentage</code> to abort on too many failures, and pair with load-balancer drain/enable tasks (or <code>pre_tasks</code>/<code>post_tasks</code>) so traffic never hits a mid-update node.</p>
+
+    <p><b>Q14. <code>import_*</code> vs <code>include_*</code>?</b><br>
+    <code>import_*</code> is <b>static</b> — parsed once at playbook load; tags/handlers apply predictably but it can't be used in a loop with runtime data. <code>include_*</code> is <b>dynamic</b> — evaluated at runtime, so it works with loops and conditionals but is resolved lazily.</p>
+
+    <p><b>Q15. How do you handle errors and retries?</b><br>
+    Use <code>ignore_errors</code>, custom <code>failed_when</code>/<code>changed_when</code>, <code>block/rescue/always</code> for try-catch-finally semantics, and <code>retries</code>+<code>until</code>+<code>delay</code> to poll until a condition is met.</p>
+
+    <p><b>Q16. What is <code>delegate_to</code> and <code>run_once</code>?</b><br>
+    <code>delegate_to</code> runs a task on a <b>different host</b> than the current loop host (e.g., add a node to a load balancer from the control node). <code>run_once: true</code> executes a task a <b>single time</b> for the whole batch, not per host.</p>
+
+    <p><b>Q17. How can one host use another host's variables?</b><br>
+    Via <code>hostvars['other_host']['fact_or_var']</code> and the <code>groups</code> dictionary — the basis for building cluster configs, load-balancer pools, and <code>/etc/hosts</code> templates.</p>
+
+    <p><b>Q18. Strategies: linear vs free?</b><br>
+    Default <b>linear</b> runs each task across all hosts before moving on (hosts stay in lockstep). <b>free</b> lets each host race ahead through tasks independently — faster when hosts don't need to sync.</p>
+
+    <p><b>Q19. How do you test Ansible code?</b><br>
+    <code>--syntax-check</code> for YAML, <code>ansible-lint</code> for best practices, <code>--check --diff</code> for dry runs, and <b>Molecule</b> (with Docker) for full role integration testing in CI.</p>
+
+    <p><b>Q20. How do you speed up Ansible at scale?</b><br>
+    Increase <code>forks</code>, enable <b>SSH pipelining</b> and <b>ControlPersist</b>, disable unneeded fact gathering (or cache facts), use <code>async</code>/<code>poll</code> for long tasks, and target with <code>--limit</code> to avoid touching every host.</p>
+
+    <div class="callout tip"><b>🧠 Rapid-fire recall:</b> agentless (SSH) • idempotent • YAML • push model • playbook→play→task→module • roles for reuse • Vault for secrets • handlers on change • extra-vars win • <code>serial</code> for rolling deploys.</div>
+  </section>
+
+  <section id="molecule">
+    <h2><span class="ic">🧪</span> 22. Testing Roles with Molecule</h2>
+    <p><b>Molecule</b> is the standard framework for testing Ansible roles. It spins up a throwaway environment (usually a Docker container), applies your role, and verifies the result — so you catch bugs before they hit real servers.</p>
+    <div class="mermaid">
+flowchart LR
+    A[🧪 molecule test] --> B[🐳 create container]
+    B --> C[▶️ converge: run role]
+    C --> D[♻️ idempotence check]
+    D --> E[✅ verify assertions]
+    E --> F[🗑️ destroy container]
+    </div>
+    <h3>Install</h3>
+<pre>python3 -m pip install molecule molecule-plugins[docker] ansible-lint</pre>
+    <h3>Scaffold a testable role</h3>
+<pre>molecule init role my_role --driver-name docker
+<span class="tok-cm"># or add a scenario to an existing role</span>
+cd roles/webserver
+molecule init scenario default --driver-name docker</pre>
+    <h3>Generated layout</h3>
+<pre>roles/webserver/
+└── molecule/
+    └── default/
+        ├── molecule.yml     <span class="tok-cm"># platforms, driver, provisioner</span>
+        ├── converge.yml      <span class="tok-cm"># playbook that applies the role</span>
+        └── verify.yml        <span class="tok-cm"># assertions after converge</span></pre>
+    <h4>molecule/default/molecule.yml</h4>
+<pre><span class="tok-key">driver:</span>
+  <span class="tok-key">name:</span> docker
+<span class="tok-key">platforms:</span>
+  <span class="tok-key">- name:</span> ubuntu-instance
+    <span class="tok-key">image:</span> ubuntu:22.04
+    <span class="tok-key">pre_build_image:</span> <span class="tok-key">true</span>
+<span class="tok-key">provisioner:</span>
+  <span class="tok-key">name:</span> ansible
+<span class="tok-key">verifier:</span>
+  <span class="tok-key">name:</span> ansible</pre>
+    <h4>molecule/default/verify.yml</h4>
+<pre><span class="tok-key">- name:</span> Verify
+  <span class="tok-key">hosts:</span> all
+  <span class="tok-key">tasks:</span>
+    <span class="tok-key">- name:</span> Check nginx is installed
+      <span class="tok-fn">command:</span> nginx -v
+      <span class="tok-key">changed_when:</span> <span class="tok-key">false</span>
+
+    <span class="tok-key">- name:</span> Ensure nginx is listening on 80
+      <span class="tok-fn">wait_for:</span>
+        <span class="tok-key">port:</span> <span class="tok-num">80</span>
+        <span class="tok-key">timeout:</span> <span class="tok-num">10</span></pre>
+    <h3>The test workflow</h3>
+    <table>
+      <tr><th>Command</th><th>What it does</th></tr>
+      <tr><td><code>molecule create</code></td><td>Start the test container</td></tr>
+      <tr><td><code>molecule converge</code></td><td>Apply the role</td></tr>
+      <tr><td><code>molecule idempotence</code></td><td>Re-run &amp; assert <b>no changes</b> (idempotency!)</td></tr>
+      <tr><td><code>molecule verify</code></td><td>Run assertions</td></tr>
+      <tr><td><code>molecule test</code></td><td><b>Full cycle</b>: create→converge→idempotence→verify→destroy</td></tr>
+      <tr><td><code>molecule login</code></td><td>Shell into the container to debug</td></tr>
+    </table>
+    <div class="callout tip"><b>✅ The idempotence gate</b> is Molecule's superpower: it fails your build if a second run reports <i>any</i> change — forcing your role to be truly idempotent.</div>
+  </section>
+
+  <section id="cicd">
+    <h2><span class="ic">🔄</span> 23. CI/CD Integration</h2>
+    <p>Run Ansible automatically from your pipeline: <b>lint → syntax-check → Molecule test</b> on every commit, then <b>deploy</b> on merge. Here are ready-to-use configs for the major platforms.</p>
+
+    <h3>🔷 Azure DevOps Pipeline</h3>
+<pre><span class="tok-cm"># azure-pipelines.yml</span>
+<span class="tok-key">trigger:</span> [main]
+<span class="tok-key">pool:</span>
+  <span class="tok-key">vmImage:</span> ubuntu-latest
+<span class="tok-key">stages:</span>
+  <span class="tok-key">- stage:</span> Validate
+    <span class="tok-key">jobs:</span>
+      <span class="tok-key">- job:</span> Lint_and_Test
+        <span class="tok-key">steps:</span>
+          <span class="tok-key">- script:</span> python3 -m pip install ansible ansible-lint molecule molecule-plugins[docker]
+            <span class="tok-key">displayName:</span> Install tools
+          <span class="tok-key">- script:</span> ansible-lint
+            <span class="tok-key">displayName:</span> Lint
+          <span class="tok-key">- script:</span> ansible-playbook site.yml --syntax-check
+            <span class="tok-key">displayName:</span> Syntax check
+          <span class="tok-key">- script:</span> molecule test
+            <span class="tok-key">displayName:</span> Molecule test
+
+  <span class="tok-key">- stage:</span> Deploy
+    <span class="tok-key">dependsOn:</span> Validate
+    <span class="tok-key">condition:</span> succeeded()
+    <span class="tok-key">jobs:</span>
+      <span class="tok-key">- job:</span> Deploy_Prod
+        <span class="tok-key">steps:</span>
+          <span class="tok-key">- script:</span> ansible-playbook -i inventory/production site.yml
+            <span class="tok-key">env:</span>
+              <span class="tok-key">ANSIBLE_VAULT_PASSWORD_FILE:</span> $(vaultPassFile)</pre>
+
+    <h3>🐙 GitHub Actions</h3>
+<pre><span class="tok-cm"># .github/workflows/ansible.yml</span>
+<span class="tok-key">name:</span> Ansible CI
+<span class="tok-key">on:</span> [push, pull_request]
+<span class="tok-key">jobs:</span>
+  <span class="tok-key">test:</span>
+    <span class="tok-key">runs-on:</span> ubuntu-latest
+    <span class="tok-key">steps:</span>
+      <span class="tok-key">- uses:</span> actions/checkout@v4
+      <span class="tok-key">- uses:</span> actions/setup-python@v5
+        <span class="tok-key">with:</span> { python-version: <span class="tok-str">'3.12'</span> }
+      <span class="tok-key">- run:</span> pip install ansible ansible-lint molecule molecule-plugins[docker]
+      <span class="tok-key">- run:</span> ansible-lint
+      <span class="tok-key">- run:</span> molecule test</pre>
+
+    <h3>🦊 GitLab CI</h3>
+<pre><span class="tok-cm"># .gitlab-ci.yml</span>
+<span class="tok-key">stages:</span> [validate, deploy]
+<span class="tok-key">lint:</span>
+  <span class="tok-key">stage:</span> validate
+  <span class="tok-key">image:</span> python:3.12
+  <span class="tok-key">script:</span>
+    - pip install ansible ansible-lint
+    - ansible-lint
+    - ansible-playbook site.yml --syntax-check
+<span class="tok-key">deploy:</span>
+  <span class="tok-key">stage:</span> deploy
+  <span class="tok-key">only:</span> [main]
+  <span class="tok-key">script:</span>
+    - ansible-playbook -i inventory/production site.yml</pre>
+
+    <h3>🔧 Jenkins (declarative)</h3>
+<pre><span class="tok-cm">// Jenkinsfile</span>
+pipeline {
+  agent any
+  stages {
+    stage('Lint')   { steps { sh 'ansible-lint' } }
+    stage('Test')   { steps { sh 'molecule test' } }
+    stage('Deploy') {
+      when { branch 'main' }
+      steps {
+        withCredentials([file(credentialsId: 'vault-pass', variable: 'VP')]) {
+          sh 'ansible-playbook -i inventory/production site.yml --vault-password-file $VP'
+        }
+      }
+    }
+  }
+}</pre>
+    <div class="callout danger"><b>🔒 Secrets in CI:</b> Never hardcode the vault password. Inject it as a <b>pipeline secret / credential</b> (Azure secret variable, GitHub secret, GitLab masked variable, Jenkins credential) and pass it via <code>--vault-password-file</code>.</div>
+    <div class="callout info"><b>🧭 Recommended gate order:</b> <code>ansible-lint</code> → <code>--syntax-check</code> → <code>molecule test</code> → <code>--check --diff</code> against staging → deploy to prod on merge to <code>main</code>.</div>
+  </section>
+
+  <section id="cheat">
+    <h2><span class="ic">📝</span> 24. Command Cheat Sheet</h2>
+    <table>
+      <tr><th>Command</th><th>Description</th></tr>
+      <tr><td><code>ansible all -m ping</code></td><td>Test connectivity</td></tr>
+      <tr><td><code>ansible-playbook site.yml</code></td><td>Run a playbook</td></tr>
+      <tr><td><code>ansible-playbook site.yml --check --diff</code></td><td>Dry run showing changes</td></tr>
+      <tr><td><code>ansible-playbook site.yml --tags x</code></td><td>Run only tag <code>x</code></td></tr>
+      <tr><td><code>ansible-playbook site.yml -e "var=val"</code></td><td>Pass extra variable</td></tr>
+      <tr><td><code>ansible-playbook site.yml --limit web1</code></td><td>Target one host</td></tr>
+      <tr><td><code>ansible-galaxy init role</code></td><td>Scaffold a role</td></tr>
+      <tr><td><code>ansible-vault encrypt file</code></td><td>Encrypt a file</td></tr>
+      <tr><td><code>ansible-inventory --list</code></td><td>Show inventory as JSON</td></tr>
+      <tr><td><code>ansible-doc apt</code></td><td>Module documentation</td></tr>
+      <tr><td><code>ansible-lint site.yml</code></td><td>Lint a playbook</td></tr>
+    </table>
+    <div class="callout tip"><b>🎓 You made it — Zero to Hero!</b>
+      Next steps: build a real role, encrypt secrets with Vault, and set up a CI pipeline that runs <code>ansible-lint</code> + <code>--check</code> on every commit.</div>
+  </section>
+
+  </main>
+</div>
+
+<footer>
+  📘 Ansible: Zero to Hero — Visual Guide &nbsp;•&nbsp; Built for learning &nbsp;•&nbsp; Diagrams by Mermaid.js
+</footer>
+
+</body>
+</html>

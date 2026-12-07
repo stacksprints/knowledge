@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RHCE EX374 — Complete Guide (Zero to Hero)</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true, theme: 'base',
+    themeVariables: {
+      primaryColor: '#fde8e8', primaryTextColor: '#7a0000', primaryBorderColor: '#ee0000',
+      lineColor: '#ee0000', secondaryColor: '#fff4ec', tertiaryColor: '#fff7f7', fontSize: '14px'
+    }
+  });
+</script>
+<style>
+  :root{
+    --brand:#ee0000; --brand2:#ff4136; --accent:#ff7a1a;
+    --green:#10b981; --amber:#f59e0b; --red:#ef4444; --cyan:#06b6d4; --purple:#8b5cf6;
+    --ink:#1e293b; --muted:#64748b; --bg:#fbf7f7; --card:#ffffff; --code:#1a0e0e; --border:#f2dcdc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+  header{position:relative;background:linear-gradient(120deg,#8a0000,#ee0000 50%,#ff7a1a);
+    color:#fff;padding:56px 40px 90px;overflow:hidden}
+  header h1{margin:0;font-size:2.5rem;font-weight:800;letter-spacing:-.5px}
+  header p{margin:12px 0 0;font-size:1.15rem;opacity:.95;max-width:860px}
+  header .tags{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  header .tags span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600}
+  header .wave{position:absolute;bottom:-1px;left:0;width:100%}
+  .layout{display:grid;grid-template-columns:290px 1fr;gap:0;max-width:1500px;margin:0 auto}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 18px;background:#fff;border-right:1px solid var(--border)}
+  nav.toc h3{margin:6px 8px 14px;font-size:.8rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  nav.toc .lvl{margin:16px 8px 6px;font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--brand)}
+  nav.toc a{display:block;padding:7px 10px;margin:2px 0;border-radius:8px;text-decoration:none;color:var(--ink);font-size:.9rem;transition:.15s}
+  nav.toc a:hover{background:#fde8e8;color:var(--brand);transform:translateX(3px)}
+  main{padding:40px 48px;min-width:0}
+  section{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:30px 34px;margin-bottom:30px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  h2{display:flex;align-items:center;gap:14px;margin:0 0 6px;font-size:1.65rem;font-weight:800}
+  h2 .ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;
+    background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;font-size:1.4rem;flex:none;box-shadow:0 4px 12px rgba(238,0,0,.35)}
+  h3{font-size:1.2rem;margin:26px 0 8px;color:#7a1e1e}
+  h4{margin:18px 0 6px;color:var(--brand);text-transform:uppercase;letter-spacing:.5px;font-size:.85rem;font-weight:700}
+  .divider{height:4px;border-radius:4px;margin:14px 0 20px;background:linear-gradient(90deg,var(--brand),var(--accent),transparent)}
+  p{margin:10px 0}
+  code{background:#fde8e8;color:#b30000;padding:2px 7px;border-radius:6px;font-size:.88em;font-family:'Cascadia Code','Consolas',monospace}
+  pre{background:var(--code);color:#e2e8f0;padding:18px 20px;border-radius:12px;overflow-x:auto;font-family:'Cascadia Code','Consolas',monospace;font-size:.86rem;line-height:1.6;margin:12px 0}
+  pre code{background:none;color:inherit;padding:0}
+  .tok-key{color:#c792ea}.tok-str{color:#c3e88d}.tok-cm{color:#8a7a7a;font-style:italic}.tok-num{color:#f78c6c}.tok-fn{color:#82aaff}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.92rem}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#fdeeee;font-weight:700;color:#7a1e1e}
+  tr:hover td{background:#fffafa}
+  .callout{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid;font-size:.94rem}
+  .callout.tip{background:#ecfdf5;border-color:var(--green)}
+  .callout.warn{background:#fffbeb;border-color:var(--amber)}
+  .callout.danger{background:#fef2f2;border-color:var(--red)}
+  .callout.info{background:#fde8e8;border-color:var(--brand)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+  .card{border-radius:14px;padding:16px 18px;color:#fff;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+  .card b{font-size:1rem;display:block;margin-bottom:4px}
+  .c1{background:linear-gradient(135deg,#ee0000,#ff4136)}
+  .c2{background:linear-gradient(135deg,#ff7a1a,#f97316)}
+  .c3{background:linear-gradient(135deg,#10b981,#059669)}
+  .c4{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+  .c5{background:linear-gradient(135deg,#06b6d4,#0891b2)}
+  .mermaid{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;margin:18px 0;text-align:center}
+  .step{display:flex;gap:14px;margin:12px 0;align-items:flex-start}
+  .step .n{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+  .pill{display:inline-block;background:#fde8e8;color:#b30000;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:600;margin:2px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:700;color:#fff}
+  .badge.b1{background:var(--green)}.badge.b2{background:var(--amber)}.badge.b3{background:var(--red)}
+  .lead{font-size:1.05rem;color:var(--muted)}
+  kbd{background:#1e293b;color:#fff;border-radius:5px;padding:2px 8px;font-size:.8rem;font-family:monospace}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}main{padding:24px}}
+  @media print{nav.toc{display:none}.layout{grid-template-columns:1fr}header{padding:30px}section{break-inside:avoid;box-shadow:none;border:1px solid #ccc}body{background:#fff}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎯 RHCE EX374 — Complete Guide</h1>
+  <p>Everything you need to pass <b>EX374 — Red Hat Certified Specialist in Developing Automation with Ansible Automation Platform</b>. Maps 1:1 to the official exam objectives: Git, playbooks, variables, Jinja2, filters, roles, collections, execution environments, automation content navigator, and the automation controller (projects, credentials, inventories, job templates, surveys, workflows &amp; RBAC).</p>
+  <div class="tags">
+    <span>📋 All Exam Objectives</span><span>🧭 ansible-navigator</span><span>🎛️ Automation Controller</span>
+    <span>📦 Collections &amp; EEs</span><span>📐 Diagrams</span><span>📝 Real YAML</span><span>🧪 Practice Tasks</span><span>📖 Cheat Sheet</span>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" height="80">
+    <path fill="#fbf7f7" d="M0,40 C360,90 1080,-10 1440,40 L1440,80 L0,80 Z"/>
+  </svg>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <h3>📚 Contents</h3>
+    <div class="lvl">FOUNDATIONS</div>
+    <a href="#exam">1. About EX374</a>
+    <a href="#aap">2. AAP Architecture</a>
+    <a href="#setup">3. Environment &amp; Tools</a>
+    <a href="#git">4. Git for Automation</a>
+    <div class="lvl">CORE DEVELOPMENT</div>
+    <a href="#playbooks">5. Playbooks &amp; YAML</a>
+    <a href="#vars">6. Variables &amp; Precedence</a>
+    <a href="#jinja">7. Jinja2 Templates</a>
+    <a href="#taskexec">8. Managing Task Execution</a>
+    <a href="#filters">9. Filters &amp; Plugins</a>
+    <a href="#delegate">10. Delegating Tasks</a>
+    <a href="#inventory">11. Advanced Inventories</a>
+    <a href="#invvars">12. Inventory Variables</a>
+    <div class="lvl">CONTENT &amp; ENVIRONMENTS</div>
+    <a href="#roles">13. Roles</a>
+    <a href="#collections">14. Content Collections</a>
+    <a href="#navigator">15. Content Navigator</a>
+    <a href="#ee">16. Execution Environments</a>
+    <div class="lvl">AUTOMATION CONTROLLER</div>
+    <a href="#controller">17. Controller Overview</a>
+    <a href="#projects">18. Projects &amp; Credentials</a>
+    <a href="#invsrc">19. Inventories &amp; Sources</a>
+    <a href="#jobtemplates">20. Job Templates</a>
+    <a href="#surveys">21. Surveys &amp; Workflows</a>
+    <a href="#rbac">22. RBAC &amp; Access</a>
+    <a href="#api">23. Controller API</a>
+    <div class="lvl">APPLIED</div>
+    <a href="#sysroles">24. RHEL System Roles</a>
+    <a href="#lab">25. Hands-On End-to-End Lab</a>
+    <a href="#examstrategy">26. Exam-Day Strategy</a>
+    <a href="#cheatsheet">27. Cheat Sheet</a>
+    <a href="#qa">28. Q&amp;A &amp; Glossary</a>
+  </nav>
+
+  <main>
+
+  <!-- 1 -->
+  <section id="exam">
+    <h2><span class="ic">🎯</span> 1. About the EX374 Exam</h2>
+    <div class="divider"></div>
+    <p class="lead"><b>EX374</b> earns you the <b>Red Hat Certified Specialist in Developing Automation with Ansible Automation Platform</b> credential, and counts toward the <b>RHCA</b> (Red Hat Certified Architect). It is <b>performance-based</b>: you solve real automation tasks on live systems — no multiple choice.</p>
+    <h3>Exam facts at a glance</h3>
+    <div class="grid">
+      <div class="card c1"><b>⏱️ Format</b>Hands-on, performance-based. ~3–4 hours.</div>
+      <div class="card c2"><b>🧰 Platform</b>Red Hat Ansible Automation Platform (AAP) 2.x + RHEL 9.</div>
+      <div class="card c3"><b>✅ Passing</b>Score of 210 / 300 (70%).</div>
+      <div class="card c4"><b>📜 Prereq</b>RHCE recommended (not required).</div>
+      <div class="card c5"><b>🖥️ Tools</b>ansible-navigator, automation controller UI/API, git.</div>
+      <div class="card c1"><b>🌐 Delivery</b>In-person or remote (Kiosk / individual exam).</div>
+    </div>
+    <h3>Official objective areas — mapped to this guide</h3>
+    <table>
+      <tr><th>Objective (Red Hat)</th><th>Guide section</th></tr>
+      <tr><td>Understand and use Git</td><td>§4</td></tr>
+      <tr><td>Manage inventory variables / advanced inventories</td><td>§11, §12</td></tr>
+      <tr><td>Create Ansible plays &amp; playbooks; use variables &amp; templates</td><td>§5, §6, §7</td></tr>
+      <tr><td>Manage task execution (loops, conditionals, blocks, errors)</td><td>§8</td></tr>
+      <tr><td>Transform data with filters and plugins</td><td>§9</td></tr>
+      <tr><td>Delegate tasks</td><td>§10</td></tr>
+      <tr><td>Work with roles and Ansible Content Collections</td><td>§13, §14</td></tr>
+      <tr><td>Work with automation content navigator</td><td>§15</td></tr>
+      <tr><td>Work with automation execution environments</td><td>§16</td></tr>
+      <tr><td>Run playbooks with automation controller</td><td>§17, §20</td></tr>
+      <tr><td>Manage inventories &amp; credentials in controller</td><td>§18, §19</td></tr>
+      <tr><td>Manage job / workflow templates in controller</td><td>§20, §21</td></tr>
+    </table>
+    <div class="callout tip"><b>🎓 Mindset:</b> EX374 is about <b>developing</b> automation for a team using AAP — not just writing a playbook. Expect to combine Git, reusable roles/collections, execution environments, and the controller into a working pipeline.</div>
+  </section>
+
+  <!-- 2 -->
+  <section id="aap">
+    <h2><span class="ic">🏛️</span> 2. Ansible Automation Platform Architecture</h2>
+    <div class="divider"></div>
+    <p class="lead">AAP is Red Hat's enterprise product built on top of the Ansible engine. It adds a web UI, RBAC, credentials vault, scheduling, logging, and containerized runtimes so teams can run automation at scale.</p>
+    <div class="mermaid">
+flowchart TB
+    subgraph Dev[👩‍💻 Developer Workstation]
+      NAV[ansible-navigator]
+      GIT[(Git repo)]
+    end
+    subgraph AAP[🎛️ Ansible Automation Platform]
+      CTRL[Automation Controller<br/>UI · API · RBAC · Scheduler]
+      HUB[Automation Hub<br/>Collections · EE images]
+      EE[Execution Environments<br/>container runtimes]
+    end
+    subgraph Managed[🖥️ Managed Nodes]
+      N1[RHEL host]
+      N2[Network device]
+      N3[Cloud API]
+    end
+    GIT -->|Project sync| CTRL
+    NAV -->|develop &amp; test| EE
+    HUB -->|collections| NAV
+    HUB -->|EE images| CTRL
+    CTRL -->|launch jobs in| EE
+    EE -->|SSH / API| Managed
+    </div>
+    <h3>The key components</h3>
+    <table>
+      <tr><th>Component</th><th>Role</th></tr>
+      <tr><td><b>Automation Controller</b></td><td>Formerly Tower. Central UI/API — runs jobs, stores credentials, RBAC, scheduling, workflows, surveys.</td></tr>
+      <tr><td><b>Automation Hub</b></td><td>Private registry for certified/validated <b>collections</b> and <b>execution environment</b> images.</td></tr>
+      <tr><td><b>Execution Environment (EE)</b></td><td>A container image bundling ansible-core, Python deps, and collections — the <i>runtime</i> for all jobs.</td></tr>
+      <tr><td><b>ansible-navigator</b></td><td>CLI/TUI to run &amp; inspect playbooks inside an EE — the developer's primary tool.</td></tr>
+      <tr><td><b>ansible-builder</b></td><td>Builds custom EE images from a definition file.</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ Big shift vs RHCE (EX294):</b> in AAP 2, playbooks run <b>inside container-based execution environments</b>, not directly on the control node. That is why <code>ansible-navigator</code> and EEs are heavily tested in EX374.</div>
+  </section>
+
+  <!-- 3 -->
+  <section id="setup">
+    <h2><span class="ic">🛠️</span> 3. Environment &amp; Tools Setup</h2>
+    <div class="divider"></div>
+    <p class="lead">Before automating, configure your developer environment: install navigator, point it at an execution environment, and create a project config file.</p>
+    <h3>Essential CLI tools</h3>
+    <pre><code><span class="tok-cm"># Install the developer toolchain (RHEL 9 with AAP repos)</span>
+sudo dnf install -y ansible-navigator ansible-core git-core
+
+<span class="tok-cm"># Verify versions</span>
+ansible-navigator --version
+ansible --version
+podman --version   <span class="tok-cm"># EEs run as containers via podman</span></code></pre>
+    <h3>ansible-navigator.yml — project config</h3>
+    <pre><code><span class="tok-cm">---</span>
+<span class="tok-key">ansible-navigator</span>:
+  <span class="tok-key">execution-environment</span>:
+    <span class="tok-key">image</span>: <span class="tok-str">registry.example.com/ee-supported-rhel9:latest</span>
+    <span class="tok-key">enabled</span>: <span class="tok-num">true</span>
+    <span class="tok-key">pull</span>:
+      <span class="tok-key">policy</span>: <span class="tok-str">missing</span>
+  <span class="tok-key">playbook-artifact</span>:
+    <span class="tok-key">enable</span>: <span class="tok-num">true</span>
+    <span class="tok-key">save-as</span>: <span class="tok-str">artifacts/{playbook_name}-{time_stamp}.json</span>
+  <span class="tok-key">mode</span>: <span class="tok-str">stdout</span>
+  <span class="tok-key">logging</span>:
+    <span class="tok-key">level</span>: <span class="tok-str">debug</span>
+    <span class="tok-key">file</span>: <span class="tok-str">./navigator.log</span></code></pre>
+    <h3>ansible.cfg — still relevant</h3>
+    <pre><code><span class="tok-key">[defaults]</span>
+inventory = ./inventory
+remote_user = devops
+host_key_checking = False
+collections_path = ./collections
+roles_path = ./roles
+
+<span class="tok-key">[privilege_escalation]</span>
+become = True
+become_method = sudo</code></pre>
+    <div class="callout tip"><b>💡 Exam tip:</b> Keep an <code>ansible-navigator.yml</code> in each project directory so every run uses the right EE automatically — no need to pass <code>--eei</code> each time.</div>
+  </section>
+
+  <!-- 4 -->
+  <section id="git">
+    <h2><span class="ic">🌿</span> 4. Understand &amp; Use Git</h2>
+    <div class="divider"></div>
+    <p class="lead">Git is a first-class exam objective. In AAP, <b>projects sync playbooks from a Git repository</b>, so you must comfortably clone, branch, commit, and push.</p>
+    <div class="mermaid">
+gitGraph
+    commit id: "init"
+    branch feature
+    checkout feature
+    commit id: "add role"
+    commit id: "fix var"
+    checkout main
+    merge feature id: "merge"
+    commit id: "release"
+    </div>
+    <h3>Core workflow commands</h3>
+    <pre><code><span class="tok-cm"># Clone the automation repo the controller will use</span>
+git clone https://git.example.com/automation/playbooks.git
+cd playbooks
+
+<span class="tok-cm"># Create a feature branch, work, stage, commit</span>
+git checkout -b feature/webserver
+git add site.yml roles/
+git commit -m <span class="tok-str">"Add webserver role"</span>
+
+<span class="tok-cm"># Push and open a merge request</span>
+git push -u origin feature/webserver
+
+<span class="tok-cm"># Keep up to date &amp; merge</span>
+git checkout main
+git pull
+git merge feature/webserver
+git push</code></pre>
+    <h3>Common tasks you may be asked</h3>
+    <table>
+      <tr><th>Task</th><th>Command</th></tr>
+      <tr><td>See history</td><td><code>git log --oneline --graph</code></td></tr>
+      <tr><td>Discard local changes</td><td><code>git checkout -- file.yml</code></td></tr>
+      <tr><td>Unstage a file</td><td><code>git restore --staged file.yml</code></td></tr>
+      <tr><td>Tag a release</td><td><code>git tag -a v1.0 -m "release"</code></td></tr>
+      <tr><td>Ignore files</td><td>add patterns to <code>.gitignore</code></td></tr>
+    </table>
+    <div class="callout warn"><b>⚠️ Watch out:</b> The controller syncs a specific <b>branch/tag/commit</b> configured in the Project. After you push, remember to <b>update the project revision</b> (or enable "Update on Launch") so the controller picks up your changes.</div>
+  </section>
+
+  <!-- 5 -->
+  <section id="playbooks">
+    <h2><span class="ic">📜</span> 5. Playbooks &amp; YAML Essentials</h2>
+    <div class="divider"></div>
+    <p class="lead">A playbook is an ordered list of <b>plays</b>; each play maps a group of hosts to a list of <b>tasks</b> that call <b>modules</b>.</p>
+    <h3>Anatomy of a play</h3>
+    <pre><code><span class="tok-cm">---</span>
+<span class="tok-cm">- name: Configure web servers</span>
+  <span class="tok-key">hosts</span>: webservers
+  <span class="tok-key">become</span>: <span class="tok-num">true</span>
+  <span class="tok-key">gather_facts</span>: <span class="tok-num">true</span>
+  <span class="tok-key">vars</span>:
+    <span class="tok-key">http_port</span>: <span class="tok-num">80</span>
+  <span class="tok-key">tasks</span>:
+    <span class="tok-cm">- name: Install httpd</span>
+      <span class="tok-key">ansible.builtin.dnf</span>:
+        <span class="tok-key">name</span>: httpd
+        <span class="tok-key">state</span>: present
+
+    <span class="tok-cm">- name: Deploy config</span>
+      <span class="tok-key">ansible.builtin.template</span>:
+        <span class="tok-key">src</span>: httpd.conf.j2
+        <span class="tok-key">dest</span>: /etc/httpd/conf/httpd.conf
+      <span class="tok-key">notify</span>: restart httpd
+
+    <span class="tok-cm">- name: Start &amp; enable service</span>
+      <span class="tok-key">ansible.builtin.service</span>:
+        <span class="tok-key">name</span>: httpd
+        <span class="tok-key">state</span>: started
+        <span class="tok-key">enabled</span>: <span class="tok-num">true</span>
+
+  <span class="tok-key">handlers</span>:
+    <span class="tok-cm">- name: restart httpd</span>
+      <span class="tok-key">ansible.builtin.service</span>:
+        <span class="tok-key">name</span>: httpd
+        <span class="tok-key">state</span>: restarted</code></pre>
+    <h3>Run it with navigator</h3>
+    <pre><code>ansible-navigator run site.yml -m stdout          <span class="tok-cm"># plain output</span>
+ansible-navigator run site.yml --syntax-check     <span class="tok-cm"># validate syntax</span>
+ansible-navigator run site.yml --check            <span class="tok-cm"># dry run</span>
+ansible-navigator run site.yml -e "http_port=8080" <span class="tok-cm"># extra vars</span></code></pre>
+    <div class="callout tip"><b>💡 FQCN always:</b> Use <b>Fully Qualified Collection Names</b> (<code>ansible.builtin.dnf</code>, not <code>dnf</code>). It is best practice in AAP 2 and avoids ambiguity when multiple collections are installed.</div>
+  </section>
+
+  <!-- 6 -->
+  <section id="vars">
+    <h2><span class="ic">🔤</span> 6. Variables &amp; Precedence</h2>
+    <div class="divider"></div>
+    <p class="lead">Variables let you write reusable automation. Knowing <b>where</b> to define them and <b>which wins</b> (precedence) is a guaranteed exam skill.</p>
+    <h3>Where variables can live</h3>
+    <div class="grid">
+      <div class="card c1"><b>Play vars</b>inline <code>vars:</code> / <code>vars_files:</code></div>
+      <div class="card c2"><b>host_vars/</b>per-host files</div>
+      <div class="card c3"><b>group_vars/</b>per-group files (incl. <code>all</code>)</div>
+      <div class="card c4"><b>Role defaults</b>lowest precedence, easy to override</div>
+      <div class="card c5"><b>Extra vars</b><code>-e</code> — highest precedence</div>
+    </div>
+    <h3>Precedence (low → high, simplified)</h3>
+    <pre><code>role defaults
+&rarr; inventory group_vars/all
+&rarr; inventory group_vars/&lt;group&gt;
+&rarr; inventory host_vars/&lt;host&gt;
+&rarr; play vars / vars_files
+&rarr; role vars (vars/main.yml)
+&rarr; block/task vars
+&rarr; set_fact / registered vars
+&rarr; extra vars (-e)   &larr; ALWAYS WINS</code></pre>
+    <h3>Registering &amp; using output</h3>
+    <pre><code>    <span class="tok-cm">- name: Check service</span>
+      <span class="tok-key">ansible.builtin.command</span>: systemctl is-active httpd
+      <span class="tok-key">register</span>: svc
+      <span class="tok-key">changed_when</span>: <span class="tok-num">false</span>
+      <span class="tok-key">failed_when</span>: <span class="tok-num">false</span>
+
+    <span class="tok-cm">- name: Report</span>
+      <span class="tok-key">ansible.builtin.debug</span>:
+        <span class="tok-key">msg</span>: <span class="tok-str">"Status is {{ svc.stdout }}"</span></code></pre>
+    <h3>Vault — encrypt secrets</h3>
+    <pre><code>ansible-vault create secrets.yml
+ansible-vault edit secrets.yml
+ansible-vault encrypt_string 'S3cret!' --name db_pass
+ansible-navigator run site.yml --playbook-artifact-enable false \
+  --vault-password-file .vault_pass</code></pre>
+    <div class="callout danger"><b>🚫 Never commit plaintext secrets.</b> Use <code>ansible-vault</code> locally, and <b>Vault credentials</b> in the controller so passwords are decrypted only at job run time.</div>
+  </section>
+
+  <!-- 7 -->
+  <section id="jinja">
+    <h2><span class="ic">🧩</span> 7. Jinja2 Templates</h2>
+    <div class="divider"></div>
+    <p class="lead">Jinja2 generates dynamic files and evaluates expressions. The <code>template</code> module renders <code>.j2</code> files with variables and facts.</p>
+    <h3>A template file — <code>httpd.conf.j2</code></h3>
+    <pre><code>Listen {{ http_port }}
+ServerName {{ ansible_facts['fqdn'] }}
+
+<span class="tok-cm"># {{ ansible_managed }}</span>
+{% for vhost in virtual_hosts %}
+&lt;VirtualHost *:{{ vhost.port }}&gt;
+    DocumentRoot {{ vhost.root }}
+    ServerName {{ vhost.name }}
+&lt;/VirtualHost&gt;
+{% endfor %}
+
+{% if enable_ssl | default(false) %}
+SSLEngine on
+{% endif %}</code></pre>
+    <h3>Control structures &amp; tests</h3>
+    <table>
+      <tr><th>Syntax</th><th>Purpose</th></tr>
+      <tr><td><code>{{ var }}</code></td><td>Print a value</td></tr>
+      <tr><td><code>{% for x in list %}...{% endfor %}</code></td><td>Loop</td></tr>
+      <tr><td><code>{% if cond %}...{% endif %}</code></td><td>Conditional</td></tr>
+      <tr><td><code>{{ var | default('n/a') }}</code></td><td>Filter with fallback</td></tr>
+      <tr><td><code>{% set n = 5 %}</code></td><td>Local variable</td></tr>
+      <tr><td><code>{{- ... -}}</code></td><td>Whitespace trimming</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Always add <code>{{ ansible_managed }}</code></b> as a comment in generated files so admins know the file is controlled by Ansible and edits will be overwritten.</div>
+  </section>
+
+  <!-- 8 -->
+  <section id="taskexec">
+    <h2><span class="ic">🔀</span> 8. Managing Task Execution</h2>
+    <div class="divider"></div>
+    <p class="lead">Control <b>how</b> and <b>when</b> tasks run: loops, conditionals, blocks, error handling, tags, and run strategies.</p>
+    <h3>Loops</h3>
+    <pre><code>    <span class="tok-cm">- name: Install packages</span>
+      <span class="tok-key">ansible.builtin.dnf</span>:
+        <span class="tok-key">name</span>: <span class="tok-str">"{{ item }}"</span>
+        <span class="tok-key">state</span>: present
+      <span class="tok-key">loop</span>:
+        - httpd
+        - php
+        - mariadb-server
+
+    <span class="tok-cm">- name: Create users with loop over dicts</span>
+      <span class="tok-key">ansible.builtin.user</span>:
+        <span class="tok-key">name</span>: <span class="tok-str">"{{ item.name }}"</span>
+        <span class="tok-key">groups</span>: <span class="tok-str">"{{ item.group }}"</span>
+      <span class="tok-key">loop</span>: <span class="tok-str">"{{ users }}"</span>
+      <span class="tok-key">loop_control</span>:
+        <span class="tok-key">label</span>: <span class="tok-str">"{{ item.name }}"</span></code></pre>
+    <h3>Conditionals</h3>
+    <pre><code>    <span class="tok-cm">- name: Only on RHEL 9</span>
+      <span class="tok-key">ansible.builtin.dnf</span>:
+        <span class="tok-key">name</span>: cockpit
+        <span class="tok-key">state</span>: present
+      <span class="tok-key">when</span>:
+        - ansible_facts['distribution'] == <span class="tok-str">"RedHat"</span>
+        - ansible_facts['distribution_major_version'] == <span class="tok-str">"9"</span></code></pre>
+    <h3>Blocks — group + handle errors</h3>
+    <pre><code>    <span class="tok-cm">- name: Safe deploy</span>
+      <span class="tok-key">block</span>:
+        <span class="tok-cm">- name: Deploy app</span>
+          <span class="tok-key">ansible.builtin.command</span>: /opt/deploy.sh
+      <span class="tok-key">rescue</span>:
+        <span class="tok-cm">- name: Roll back</span>
+          <span class="tok-key">ansible.builtin.command</span>: /opt/rollback.sh
+      <span class="tok-key">always</span>:
+        <span class="tok-cm">- name: Notify</span>
+          <span class="tok-key">ansible.builtin.debug</span>:
+            <span class="tok-key">msg</span>: <span class="tok-str">"Deploy attempt finished"</span></code></pre>
+    <h3>Error control &amp; tags</h3>
+    <table>
+      <tr><th>Directive</th><th>Effect</th></tr>
+      <tr><td><code>ignore_errors: true</code></td><td>Continue even if the task fails</td></tr>
+      <tr><td><code>failed_when: cond</code></td><td>Define custom failure condition</td></tr>
+      <tr><td><code>changed_when: false</code></td><td>Never report changed (idempotency)</td></tr>
+      <tr><td><code>retries / until / delay</code></td><td>Retry until a condition is met</td></tr>
+      <tr><td><code>tags: [web]</code></td><td>Run subsets with <code>--tags web</code></td></tr>
+      <tr><td><code>strategy: free</code></td><td>Hosts run independently, not in lockstep</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Idempotency:</b> playbooks should be safe to run repeatedly. Use <code>state:</code>, <code>creates:</code>, and <code>changed_when</code> so re-runs report no false changes.</div>
+  </section>
+
+  <!-- 9 -->
+  <section id="filters">
+    <h2><span class="ic">🔧</span> 9. Transform Data with Filters &amp; Plugins</h2>
+    <div class="divider"></div>
+    <p class="lead">Filters manipulate data inline in Jinja2 (<code>{{ value | filter }}</code>). Lookups and plugins pull data from external sources. This objective is heavily tested.</p>
+    <h3>Common filters</h3>
+    <table>
+      <tr><th>Filter</th><th>Example → Result</th></tr>
+      <tr><td><code>default</code></td><td><code>{{ x | default('none') }}</code></td></tr>
+      <tr><td><code>upper / lower</code></td><td><code>{{ 'web' | upper }}</code> → WEB</td></tr>
+      <tr><td><code>length</code></td><td><code>{{ mylist | length }}</code></td></tr>
+      <tr><td><code>join</code></td><td><code>{{ list | join(',') }}</code></td></tr>
+      <tr><td><code>map / select / reject</code></td><td><code>{{ users | map(attribute='name') | list }}</code></td></tr>
+      <tr><td><code>selectattr</code></td><td><code>{{ hosts | selectattr('active') | list }}</code></td></tr>
+      <tr><td><code>to_json / to_yaml</code></td><td>serialize a structure</td></tr>
+      <tr><td><code>from_json / from_yaml</code></td><td>parse a string</td></tr>
+      <tr><td><code>regex_replace</code></td><td><code>{{ s | regex_replace('a','b') }}</code></td></tr>
+      <tr><td><code>ipaddr</code></td><td><code>{{ '10.0.0.1/24' | ansible.utils.ipaddr('network') }}</code></td></tr>
+      <tr><td><code>combine</code></td><td>merge two dicts</td></tr>
+      <tr><td><code>dict2items / items2dict</code></td><td>convert between dict &amp; list</td></tr>
+    </table>
+    <h3>Practical transformation</h3>
+    <pre><code>    <span class="tok-cm">- name: Build a comma list of active users</span>
+      <span class="tok-key">ansible.builtin.set_fact</span>:
+        <span class="tok-key">active_names</span>: <span class="tok-str">"{{ users | selectattr('active') | map(attribute='name') | join(', ') }}"</span>
+
+    <span class="tok-cm">- name: Merge base &amp; override config</span>
+      <span class="tok-key">ansible.builtin.set_fact</span>:
+        <span class="tok-key">final_cfg</span>: <span class="tok-str">"{{ base_cfg | combine(override_cfg, recursive=True) }}"</span></code></pre>
+    <h3>Lookup plugins</h3>
+    <pre><code>password: <span class="tok-str">"{{ lookup('ansible.builtin.password', '/tmp/pw length=16') }}"</span>
+content: <span class="tok-str">"{{ lookup('ansible.builtin.file', 'motd.txt') }}"</span>
+env_val: <span class="tok-str">"{{ lookup('ansible.builtin.env', 'HOME') }}"</span>
+items:   <span class="tok-str">"{{ query('ansible.builtin.fileglob', '/etc/*.conf') }}"</span></code></pre>
+    <div class="callout warn"><b>⚠️ <code>lookup</code> vs <code>query</code>:</b> <code>lookup</code> returns a comma-joined string by default; <code>query()</code> (or <code>lookup(..., wantlist=True)</code>) returns a real list — use it when looping.</div>
+  </section>
+
+  <!-- 10 -->
+  <section id="delegate">
+    <h2><span class="ic">📡</span> 10. Delegating Tasks</h2>
+    <div class="divider"></div>
+    <p class="lead">Sometimes a task must run on a <b>different host</b> than the play targets — e.g., add a node to a load balancer, or update DNS from one control point.</p>
+    <h3>delegate_to</h3>
+    <pre><code>    <span class="tok-cm">- name: Remove host from LB before update</span>
+      <span class="tok-key">community.general.haproxy</span>:
+        <span class="tok-key">state</span>: disabled
+        <span class="tok-key">host</span>: <span class="tok-str">"{{ inventory_hostname }}"</span>
+      <span class="tok-key">delegate_to</span>: loadbalancer.example.com
+
+    <span class="tok-cm">- name: Update DNS once, from control node</span>
+      <span class="tok-key">ansible.builtin.command</span>: /usr/local/bin/update-dns.sh
+      <span class="tok-key">delegate_to</span>: localhost
+      <span class="tok-key">run_once</span>: <span class="tok-num">true</span></code></pre>
+    <h3>Key delegation directives</h3>
+    <table>
+      <tr><th>Directive</th><th>Meaning</th></tr>
+      <tr><td><code>delegate_to: host</code></td><td>Run this task on the named host instead</td></tr>
+      <tr><td><code>delegate_facts: true</code></td><td>Assign gathered facts to the delegated host</td></tr>
+      <tr><td><code>run_once: true</code></td><td>Execute a single time for the whole batch</td></tr>
+      <tr><td><code>local_action:</code></td><td>Shorthand for <code>delegate_to: localhost</code></td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ Facts &amp; delegation:</b> by default facts gathered during a delegated task belong to the <i>original</i> host. Add <code>delegate_facts: true</code> to store them against the delegated target instead.</div>
+  </section>
+
+  <!-- 11 -->
+  <section id="inventory">
+    <h2><span class="ic">📇</span> 11. Advanced Inventories</h2>
+    <div class="divider"></div>
+    <p class="lead">Inventories define <b>what</b> you manage. EX374 goes beyond static files into <b>dynamic inventory plugins</b> and structured YAML inventories.</p>
+    <h3>Static INI vs YAML</h3>
+    <pre><code><span class="tok-cm"># inventory (INI)</span>
+[webservers]
+web[1:3].example.com
+
+[dbservers]
+db1.example.com
+
+[production:children]
+webservers
+dbservers</code></pre>
+    <pre><code><span class="tok-cm"># inventory.yml (YAML)</span>
+<span class="tok-key">all</span>:
+  <span class="tok-key">children</span>:
+    <span class="tok-key">webservers</span>:
+      <span class="tok-key">hosts</span>:
+        <span class="tok-key">web1.example.com</span>:
+        <span class="tok-key">web2.example.com</span>:
+    <span class="tok-key">dbservers</span>:
+      <span class="tok-key">hosts</span>:
+        <span class="tok-key">db1.example.com</span>:</code></pre>
+    <h3>Dynamic inventory plugin</h3>
+    <pre><code><span class="tok-cm"># inventory_aws_ec2.yml</span>
+<span class="tok-key">plugin</span>: amazon.aws.aws_ec2
+<span class="tok-key">regions</span>:
+  - us-east-1
+<span class="tok-key">keyed_groups</span>:
+  - key: tags.Role
+    prefix: role
+<span class="tok-key">filters</span>:
+  instance-state-name: running</code></pre>
+    <pre><code><span class="tok-cm"># Verify plugin-based inventory</span>
+ansible-navigator inventory -i inventory_aws_ec2.yml --list -m stdout
+ansible-navigator inventory -i inventory_aws_ec2.yml --graph -m stdout</code></pre>
+    <div class="callout tip"><b>💡 Constructed inventory:</b> use the <code>ansible.builtin.constructed</code> plugin to build new groups from existing host vars/facts — great for tagging hosts by attribute without editing sources.</div>
+  </section>
+
+  <!-- 12 -->
+  <section id="invvars">
+    <h2><span class="ic">🗂️</span> 12. Managing Inventory Variables</h2>
+    <div class="divider"></div>
+    <p class="lead">Attach variables to hosts and groups through the standard directory layout so playbooks stay clean and reusable.</p>
+    <div class="mermaid">
+flowchart TB
+    P[project/] --> INV[inventory]
+    P --> GV[group_vars/]
+    P --> HV[host_vars/]
+    GV --> GA[all.yml]
+    GV --> GW[webservers.yml]
+    HV --> H1[web1.example.com.yml]
+    </div>
+    <h3>Example layout</h3>
+    <pre><code>project/
+├── inventory
+├── group_vars/
+│   ├── all.yml            <span class="tok-cm"># applies to every host</span>
+│   └── webservers.yml     <span class="tok-cm"># applies to the webservers group</span>
+└── host_vars/
+    └── web1.example.com.yml <span class="tok-cm"># applies to one host</span></code></pre>
+    <pre><code><span class="tok-cm"># group_vars/webservers.yml</span>
+<span class="tok-key">http_port</span>: <span class="tok-num">80</span>
+<span class="tok-key">max_clients</span>: <span class="tok-num">200</span>
+<span class="tok-key">virtual_hosts</span>:
+  - <span class="tok-key">name</span>: shop.example.com
+    <span class="tok-key">port</span>: <span class="tok-num">80</span>
+    <span class="tok-key">root</span>: /var/www/shop</code></pre>
+    <div class="callout warn"><b>⚠️ Precedence reminder:</b> <code>host_vars</code> override <code>group_vars</code>; a child group overrides its parent; and <code>group_vars/all</code> is the broadest/lowest. Extra vars (<code>-e</code>) still beat everything.</div>
+  </section>
+
+  <!-- 13 -->
+  <section id="roles">
+    <h2><span class="ic">🎭</span> 13. Roles</h2>
+    <div class="divider"></div>
+    <p class="lead">Roles package tasks, handlers, templates, files, and defaults into a reusable, shareable unit — the backbone of maintainable automation.</p>
+    <h3>Standard role structure</h3>
+    <pre><code>roles/webserver/
+├── defaults/main.yml   <span class="tok-cm"># default vars (lowest precedence)</span>
+├── vars/main.yml       <span class="tok-cm"># role vars (high precedence)</span>
+├── tasks/main.yml      <span class="tok-cm"># entry point</span>
+├── handlers/main.yml   <span class="tok-cm"># handlers</span>
+├── templates/          <span class="tok-cm"># .j2 files</span>
+├── files/              <span class="tok-cm"># static files</span>
+├── meta/main.yml       <span class="tok-cm"># metadata &amp; dependencies</span>
+└── README.md</code></pre>
+    <h3>Create &amp; use a role</h3>
+    <pre><code>ansible-galaxy role init roles/webserver</code></pre>
+    <pre><code><span class="tok-cm">- name: Apply roles</span>
+  <span class="tok-key">hosts</span>: webservers
+  <span class="tok-key">roles</span>:
+    - role: webserver
+      <span class="tok-key">vars</span>:
+        http_port: <span class="tok-num">8080</span>
+
+  <span class="tok-cm"># Or dynamically with include_role / import_role</span>
+  <span class="tok-key">tasks</span>:
+    <span class="tok-cm">- name: Include role conditionally</span>
+      <span class="tok-key">ansible.builtin.include_role</span>:
+        <span class="tok-key">name</span>: webserver
+      <span class="tok-key">when</span>: deploy_web | default(false)</code></pre>
+    <h3>Install roles from Galaxy / a requirements file</h3>
+    <pre><code><span class="tok-cm"># roles/requirements.yml</span>
+<span class="tok-cm">---</span>
+- <span class="tok-key">src</span>: geerlingguy.nginx
+  <span class="tok-key">version</span>: <span class="tok-str">"3.1.4"</span>
+- <span class="tok-key">src</span>: https://git.example.com/roles/db.git
+  <span class="tok-key">scm</span>: git
+  <span class="tok-key">name</span>: db</code></pre>
+    <pre><code>ansible-galaxy role install -r roles/requirements.yml -p roles/</code></pre>
+    <table>
+      <tr><th>import_role</th><th>include_role</th></tr>
+      <tr><td>Static — parsed at parse time</td><td>Dynamic — parsed at run time</td></tr>
+      <tr><td>Tags apply to all tasks</td><td>Can be looped &amp; conditional</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Reuse rule:</b> put overridable settings in <code>defaults/main.yml</code>, internal constants in <code>vars/main.yml</code>. This keeps roles flexible for consumers.</div>
+  </section>
+
+  <!-- 14 -->
+  <section id="collections">
+    <h2><span class="ic">📦</span> 14. Ansible Content Collections</h2>
+    <div class="divider"></div>
+    <p class="lead">Collections are the modern packaging format bundling <b>modules, roles, plugins, and playbooks</b> under a namespace (e.g., <code>ansible.posix</code>, <code>community.general</code>, <code>redhat.rhel_system_roles</code>).</p>
+    <h3>Install from a requirements file</h3>
+    <pre><code><span class="tok-cm"># collections/requirements.yml</span>
+<span class="tok-cm">---</span>
+<span class="tok-key">collections</span>:
+  - <span class="tok-key">name</span>: ansible.posix
+    <span class="tok-key">version</span>: <span class="tok-str">">=1.5.0"</span>
+  - <span class="tok-key">name</span>: community.general
+  - <span class="tok-key">name</span>: redhat.rhel_system_roles</code></pre>
+    <pre><code>ansible-galaxy collection install -r collections/requirements.yml -p collections/
+ansible-galaxy collection list                      <span class="tok-cm"># what's installed</span></code></pre>
+    <h3>Configure a private Automation Hub source</h3>
+    <pre><code><span class="tok-cm"># ansible.cfg</span>
+<span class="tok-key">[galaxy]</span>
+server_list = automation_hub, galaxy
+
+<span class="tok-key">[galaxy_server.automation_hub]</span>
+url = https://hub.example.com/api/galaxy/content/published/
+token = &lt;your-token&gt;
+
+<span class="tok-key">[galaxy_server.galaxy]</span>
+url = https://galaxy.ansible.com/</code></pre>
+    <h3>Use a collection module (FQCN)</h3>
+    <pre><code>    <span class="tok-cm">- name: Manage SELinux boolean</span>
+      <span class="tok-key">ansible.posix.seboolean</span>:
+        <span class="tok-key">name</span>: httpd_can_network_connect
+        <span class="tok-key">state</span>: <span class="tok-num">true</span>
+        <span class="tok-key">persistent</span>: <span class="tok-num">true</span></code></pre>
+    <div class="callout info"><b>ℹ️ RHEL System Roles:</b> the <code>redhat.rhel_system_roles</code> collection ships supported roles (timesync, selinux, firewall, storage, network…) — expect to configure hosts with them rather than writing raw tasks.</div>
+  </section>
+
+  <!-- 15 -->
+  <section id="navigator">
+    <h2><span class="ic">🧭</span> 15. Automation Content Navigator</h2>
+    <div class="divider"></div>
+    <p class="lead"><code>ansible-navigator</code> is the developer's command center — it runs, inspects, and debugs automation <b>inside an execution environment</b>, replacing the old <code>ansible-playbook</code> workflow.</p>
+    <h3>Everyday subcommands</h3>
+    <table>
+      <tr><th>Command</th><th>Purpose</th></tr>
+      <tr><td><code>ansible-navigator run play.yml</code></td><td>Run a playbook in the EE</td></tr>
+      <tr><td><code>ansible-navigator run play.yml -m stdout</code></td><td>Plain terminal output (no TUI)</td></tr>
+      <tr><td><code>ansible-navigator collections</code></td><td>Browse collections in the EE</td></tr>
+      <tr><td><code>ansible-navigator doc dnf</code></td><td>Show module docs</td></tr>
+      <tr><td><code>ansible-navigator images</code></td><td>List available EE images</td></tr>
+      <tr><td><code>ansible-navigator inventory -i inv --list</code></td><td>Inspect inventory</td></tr>
+      <tr><td><code>ansible-navigator config</code></td><td>Show effective Ansible config</td></tr>
+      <tr><td><code>ansible-navigator replay artifact.json</code></td><td>Replay a saved run</td></tr>
+    </table>
+    <h3>Interactive (TUI) navigation keys</h3>
+    <pre><code>:0  <span class="tok-cm"># drill into a play</span>
+:1  <span class="tok-cm"># drill into a task</span>
+:d  <span class="tok-cm"># show details</span>
+:back / Esc  <span class="tok-cm"># go up a level</span>
+:q  <span class="tok-cm"># quit</span></code></pre>
+    <div class="callout tip"><b>💡 On the exam:</b> use <code>-m stdout</code> for scripted runs and clean output, and the interactive mode to <b>debug</b> failed tasks by drilling into results without re-running.</div>
+  </section>
+
+  <!-- 16 -->
+  <section id="ee">
+    <h2><span class="ic">🐳</span> 16. Automation Execution Environments</h2>
+    <div class="divider"></div>
+    <p class="lead">An Execution Environment (EE) is a <b>container image</b> containing ansible-core, Python dependencies, and the collections your automation needs. It guarantees runs are consistent everywhere — laptop, CI, or controller.</p>
+    <h3>Build a custom EE with ansible-builder</h3>
+    <pre><code><span class="tok-cm"># execution-environment.yml</span>
+<span class="tok-key">version</span>: <span class="tok-num">3</span>
+<span class="tok-key">images</span>:
+  <span class="tok-key">base_image</span>:
+    <span class="tok-key">name</span>: registry.redhat.io/ansible-automation-platform-24/ee-minimal-rhel9:latest
+<span class="tok-key">dependencies</span>:
+  <span class="tok-key">galaxy</span>: requirements.yml      <span class="tok-cm"># collections</span>
+  <span class="tok-key">python</span>: requirements.txt       <span class="tok-cm"># pip packages</span>
+  <span class="tok-key">system</span>: bindep.txt             <span class="tok-cm"># RPM/system packages</span>
+<span class="tok-key">additional_build_steps</span>:
+  <span class="tok-key">append_final</span>:
+    - RUN echo 'Custom EE built for EX374'</code></pre>
+    <pre><code><span class="tok-cm"># Build &amp; inspect the image</span>
+ansible-builder build -t my-ee:1.0 -f execution-environment.yml
+podman images | grep my-ee
+ansible-navigator run play.yml --eei localhost/my-ee:1.0 -m stdout</code></pre>
+    <div class="mermaid">
+flowchart LR
+    DEF[execution-environment.yml] --> BUILD[ansible-builder]
+    REQG[requirements.yml] --> BUILD
+    REQP[requirements.txt] --> BUILD
+    BUILD --> IMG[(EE image)]
+    IMG --> NAV[ansible-navigator]
+    IMG --> HUB[Automation Hub]
+    HUB --> CTRL[Automation Controller]
+    </div>
+    <div class="callout warn"><b>⚠️ Push before use in controller:</b> after building, push the image to a registry / Automation Hub (<code>podman push</code>) and register it in the controller as an <b>Execution Environment</b> before job templates can select it.</div>
+  </section>
+
+  <!-- 17 -->
+  <section id="controller">
+    <h2><span class="ic">🎛️</span> 17. Automation Controller — Overview</h2>
+    <div class="divider"></div>
+    <p class="lead">The controller is the web UI/API that runs automation for a team. Jobs are launched from <b>job templates</b> that tie together a project, inventory, credential, and execution environment.</p>
+    <div class="mermaid">
+flowchart LR
+    ORG[Organization] --> PRJ[Project<br/>git repo]
+    ORG --> INV[Inventory]
+    ORG --> CRED[Credential]
+    ORG --> EE[Execution Env]
+    PRJ --> JT[Job Template]
+    INV --> JT
+    CRED --> JT
+    EE --> JT
+    JT --> JOB[▶️ Job run]
+    JT --> WF[Workflow]
+    </div>
+    <h3>Core building blocks</h3>
+    <table>
+      <tr><th>Object</th><th>What it is</th></tr>
+      <tr><td><b>Organization</b></td><td>Top-level tenant grouping users, teams &amp; resources</td></tr>
+      <tr><td><b>Project</b></td><td>A source of playbooks — usually a Git repo</td></tr>
+      <tr><td><b>Inventory</b></td><td>Hosts/groups to run against (static or sourced)</td></tr>
+      <tr><td><b>Credential</b></td><td>Encrypted secrets: machine, vault, cloud, source-control</td></tr>
+      <tr><td><b>Job Template</b></td><td>Reusable definition that launches a playbook run</td></tr>
+      <tr><td><b>Workflow Template</b></td><td>Graph of jobs with success/failure branching</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ Everything is API-backed:</b> anything you do in the UI can be scripted through the REST API or the <code>awx.awx</code> / <code>ansible.controller</code> collection — useful for <b>configuration-as-code</b> tasks on the exam.</div>
+  </section>
+
+  <!-- 18 -->
+  <section id="projects">
+    <h2><span class="ic">🔐</span> 18. Projects &amp; Credentials</h2>
+    <div class="divider"></div>
+    <p class="lead">A <b>Project</b> syncs playbooks from Git; <b>Credentials</b> securely store the secrets jobs need to reach hosts and repos.</p>
+    <h3>Create a Git-backed project (UI steps)</h3>
+    <div class="step"><span class="n">1</span><div><b>Resources → Projects → Add.</b> Name it, pick the Organization.</div></div>
+    <div class="step"><span class="n">2</span><div>Source Control Type = <b>Git</b>; set the repo URL and branch/tag/commit.</div></div>
+    <div class="step"><span class="n">3</span><div>Attach a <b>Source Control Credential</b> if the repo is private.</div></div>
+    <div class="step"><span class="n">4</span><div>Enable <b>Update Revision on Launch</b> so jobs always use the latest push.</div></div>
+    <div class="step"><span class="n">5</span><div>Save → the project <b>syncs</b>; a green dot means playbooks are available.</div></div>
+    <h3>Credential types you must know</h3>
+    <table>
+      <tr><th>Type</th><th>Used for</th></tr>
+      <tr><td><b>Machine</b></td><td>SSH user/key/password + privilege escalation to managed nodes</td></tr>
+      <tr><td><b>Source Control</b></td><td>Access to private Git repos (project sync)</td></tr>
+      <tr><td><b>Vault</b></td><td>Decrypt <code>ansible-vault</code> content at run time</td></tr>
+      <tr><td><b>Cloud (AWS/Azure/GCP)</b></td><td>Dynamic inventory &amp; cloud modules</td></tr>
+      <tr><td><b>Container Registry</b></td><td>Pull EE images from a private registry</td></tr>
+    </table>
+    <div class="callout danger"><b>🚫 Secrets are write-only:</b> once saved, credential secrets can be replaced but not read back in the UI. Store the source values safely (e.g., in Vault) outside the controller.</div>
+  </section>
+
+  <!-- 19 -->
+  <section id="invsrc">
+    <h2><span class="ic">📥</span> 19. Inventories &amp; Sources in Controller</h2>
+    <div class="divider"></div>
+    <p class="lead">Controller inventories can be typed by hand or <b>sourced</b> dynamically from Git, a cloud provider, or a plugin file in your project.</p>
+    <h3>Add a sourced inventory (from project)</h3>
+    <div class="step"><span class="n">1</span><div><b>Resources → Inventories → Add → Inventory.</b> Name + Organization.</div></div>
+    <div class="step"><span class="n">2</span><div>Open the inventory → <b>Sources → Add.</b></div></div>
+    <div class="step"><span class="n">3</span><div>Source = <b>Sourced from a Project</b>; choose the project and the inventory file (e.g., <code>inventory_aws_ec2.yml</code>).</div></div>
+    <div class="step"><span class="n">4</span><div>Attach a cloud credential if the plugin needs one; enable <b>Update on Launch</b>.</div></div>
+    <div class="step"><span class="n">5</span><div>Click <b>Sync</b> → hosts and groups populate automatically.</div></div>
+    <h3>Smart inventories</h3>
+    <p>Create a <b>Smart Inventory</b> using a host filter (e.g., <code>name__icontains=web</code>) to build dynamic host groups from existing inventory facts — handy when a task says "target all web hosts."</p>
+    <div class="callout tip"><b>💡 Constructed &amp; keyed groups:</b> the same inventory plugins you tested locally in §11 work here — commit the plugin YAML to the project, then source the inventory from it.</div>
+  </section>
+
+  <!-- 20 -->
+  <section id="jobtemplates">
+    <h2><span class="ic">▶️</span> 20. Job Templates — Running Playbooks</h2>
+    <div class="divider"></div>
+    <p class="lead">A <b>Job Template</b> binds a playbook + inventory + credential + EE into a launchable, repeatable job. This is how "run playbooks with automation controller" is graded.</p>
+    <h3>Create a job template</h3>
+    <div class="step"><span class="n">1</span><div><b>Resources → Templates → Add → Add job template.</b></div></div>
+    <div class="step"><span class="n">2</span><div>Set <b>Inventory</b>, <b>Project</b>, and <b>Playbook</b> (dropdown from synced repo).</div></div>
+    <div class="step"><span class="n">3</span><div>Choose the <b>Execution Environment</b> and attach <b>Credentials</b> (machine + vault).</div></div>
+    <div class="step"><span class="n">4</span><div>Optionally set <b>limit</b>, <b>tags/skip-tags</b>, <b>verbosity</b>, and <b>extra variables</b>.</div></div>
+    <div class="step"><span class="n">5</span><div>Enable <b>Prompt on launch</b> for fields testers should override (inventory, limit, vars).</div></div>
+    <div class="step"><span class="n">6</span><div>Save → <b>Launch</b> ▶️ → watch streaming output; check <b>Jobs</b> for history.</div></div>
+    <h3>Useful template options</h3>
+    <table>
+      <tr><th>Field</th><th>Effect</th></tr>
+      <tr><td><b>Limit</b></td><td>Restrict the run to a host/group (like <code>--limit</code>)</td></tr>
+      <tr><td><b>Job Tags / Skip Tags</b></td><td>Run subsets of tasks</td></tr>
+      <tr><td><b>Extra Variables</b></td><td>Pass <code>-e</code> vars; combine with a survey</td></tr>
+      <tr><td><b>Forks</b></td><td>Parallelism across hosts</td></tr>
+      <tr><td><b>Privilege Escalation</b></td><td>Enable become for the job</td></tr>
+      <tr><td><b>Schedules</b></td><td>Run automatically on a cron-like schedule</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Prompt on launch</b> makes one template reusable across environments — testers supply the inventory/limit/vars at launch time instead of duplicating templates.</div>
+  </section>
+
+  <!-- 21 -->
+  <section id="surveys">
+    <h2><span class="ic">🧬</span> 21. Surveys &amp; Workflow Templates</h2>
+    <div class="divider"></div>
+    <p class="lead">Surveys turn a job template into a guided form; workflows chain multiple jobs with conditional branching.</p>
+    <h3>Surveys — parameterize a job</h3>
+    <div class="step"><span class="n">1</span><div>Open a job template → <b>Survey</b> tab → toggle on → <b>Add</b> a question.</div></div>
+    <div class="step"><span class="n">2</span><div>Set the <b>variable name</b> (becomes an extra var), type (text, choice, integer, password), default, and required flag.</div></div>
+    <div class="step"><span class="n">3</span><div>The playbook reads it like any variable: <code>{{ target_package }}</code>.</div></div>
+    <h3>Workflows — chain jobs with logic</h3>
+    <div class="mermaid">
+flowchart LR
+    A[Build EE / Sync] -->|success| B[Provision infra]
+    B -->|success| C[Deploy app]
+    B -->|failure| R[Rollback]
+    C -->|always| N[Notify]
+    </div>
+    <div class="step"><span class="n">1</span><div><b>Templates → Add → Add workflow template.</b></div></div>
+    <div class="step"><span class="n">2</span><div>In the <b>Visualizer</b>, add nodes (job templates, project syncs, inventory syncs, approvals).</div></div>
+    <div class="step"><span class="n">3</span><div>Connect nodes with <b>On Success / On Failure / Always</b> edges.</div></div>
+    <div class="step"><span class="n">4</span><div>Add an <b>Approval node</b> to pause for a human gate, then <b>Save &amp; Launch</b>.</div></div>
+    <div class="callout info"><b>ℹ️ set_stats:</b> pass data between workflow jobs using the <code>ansible.builtin.set_stats</code> module — later nodes can read the exported artifacts.</div>
+  </section>
+
+  <!-- 22 -->
+  <section id="rbac">
+    <h2><span class="ic">🛡️</span> 22. RBAC &amp; Access in Controller</h2>
+    <div class="divider"></div>
+    <p class="lead">Role-Based Access Control governs who can view, edit, and launch resources. Expect tasks like "grant team X execute on template Y."</p>
+    <h3>The access model</h3>
+    <div class="mermaid">
+flowchart TB
+    ORG[Organization] --> TEAM[Teams]
+    TEAM --> USER[Users]
+    ORG --> RES[Resources<br/>projects · inventories · templates]
+    USER -. role .-> RES
+    TEAM -. role .-> RES
+    </div>
+    <h3>Common roles</h3>
+    <table>
+      <tr><th>Role</th><th>Grants</th></tr>
+      <tr><td><b>Admin</b></td><td>Full control of the resource/organization</td></tr>
+      <tr><td><b>Execute</b></td><td>Launch a job/workflow template</td></tr>
+      <tr><td><b>Use</b></td><td>Reference a resource (e.g., use a credential/inventory)</td></tr>
+      <tr><td><b>Read</b></td><td>View only</td></tr>
+      <tr><td><b>Update</b></td><td>Sync a project/inventory</td></tr>
+    </table>
+    <h3>Grant access (UI)</h3>
+    <div class="step"><span class="n">1</span><div>Open the resource → <b>Access</b> tab → <b>Add.</b></div></div>
+    <div class="step"><span class="n">2</span><div>Choose <b>Users</b> or <b>Teams</b> → select them.</div></div>
+    <div class="step"><span class="n">3</span><div>Assign the appropriate <b>role</b> (e.g., Execute on a job template) → Save.</div></div>
+    <div class="callout tip"><b>💡 Least privilege:</b> give teams <b>Execute</b> on templates and <b>Use</b> on credentials/inventories rather than Admin — that is the intended, exam-safe pattern.</div>
+  </section>
+
+  <!-- 23 -->
+  <section id="api">
+    <h2><span class="ic">🔌</span> 23. Controller REST API &amp; Automation</h2>
+    <div class="divider"></div>
+    <p class="lead">You can configure and launch the controller programmatically — useful for "configuration as code" and scripted launches.</p>
+    <h3>Launch a job via the API</h3>
+    <pre><code><span class="tok-cm"># Launch job template id 7 with extra vars</span>
+curl -sk -u admin:redhat \
+  -H <span class="tok-str">"Content-Type: application/json"</span> \
+  -d <span class="tok-str">'{"extra_vars": {"pkg": "httpd"}}'</span> \
+  https://controller.example.com/api/v2/job_templates/7/launch/</code></pre>
+    <h3>Manage the controller with a collection</h3>
+    <pre><code>    <span class="tok-cm">- name: Ensure a job template exists</span>
+      <span class="tok-key">ansible.controller.job_template</span>:
+        <span class="tok-key">name</span>: Deploy Web
+        <span class="tok-key">project</span>: Playbooks
+        <span class="tok-key">inventory</span>: Production
+        <span class="tok-key">playbook</span>: site.yml
+        <span class="tok-key">execution_environment</span>: my-ee
+        <span class="tok-key">credentials</span>:
+          - Machine Cred
+        <span class="tok-key">controller_host</span>: https://controller.example.com
+        <span class="tok-key">controller_username</span>: admin
+        <span class="tok-key">controller_password</span>: <span class="tok-str">"{{ ctrl_pass }}"</span>
+        <span class="tok-key">validate_certs</span>: <span class="tok-num">false</span></code></pre>
+    <table>
+      <tr><th>Collection module</th><th>Manages</th></tr>
+      <tr><td><code>ansible.controller.project</code></td><td>Projects</td></tr>
+      <tr><td><code>ansible.controller.inventory</code></td><td>Inventories</td></tr>
+      <tr><td><code>ansible.controller.credential</code></td><td>Credentials</td></tr>
+      <tr><td><code>ansible.controller.job_launch</code></td><td>Launch &amp; wait for jobs</td></tr>
+      <tr><td><code>ansible.controller.workflow_job_template</code></td><td>Workflows</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ <code>awx</code> CLI:</b> the <code>awx</code> command-line tool wraps the same API (<code>awx job_templates launch --monitor 7</code>) if you prefer scripting over curl.</div>
+  </section>
+
+  <!-- 24 -->
+  <section id="sysroles">
+    <h2><span class="ic">⚙️</span> 24. RHEL System Roles Deep-Dive</h2>
+    <div class="divider"></div>
+    <p class="lead">The <code>redhat.rhel_system_roles</code> collection ships Red Hat&ndash;supported roles that configure common RHEL subsystems consistently. On EX374 you often configure a host with a system role instead of writing raw tasks &mdash; faster and less error-prone.</p>
+    <h3>Install &amp; discover</h3>
+    <pre><code><span class="tok-cm"># From RPM (control node) or the collection</span>
+sudo dnf install -y rhel-system-roles
+ansible-galaxy collection install redhat.rhel_system_roles -p collections/
+
+<span class="tok-cm"># Docs &amp; examples ship on disk</span>
+ls /usr/share/ansible/roles/
+ls /usr/share/doc/rhel-system-roles/</code></pre>
+    <h3>Frequently tested roles</h3>
+    <table>
+      <tr><th>Role</th><th>Configures</th></tr>
+      <tr><td><code>redhat.rhel_system_roles.timesync</code></td><td>NTP/chrony time synchronization</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.selinux</code></td><td>SELinux mode, booleans, ports, fcontext</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.firewall</code></td><td>firewalld services, ports, zones</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.storage</code></td><td>Partitions, LVM, filesystems, mounts</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.network</code></td><td>NetworkManager connections &amp; interfaces</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.sshd</code></td><td>OpenSSH server hardening</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.postfix</code></td><td>Mail transport agent</td></tr>
+      <tr><td><code>redhat.rhel_system_roles.logging</code></td><td>rsyslog inputs/outputs</td></tr>
+    </table>
+    <h3>Example &mdash; timesync</h3>
+    <pre><code><span class="tok-cm">- name: Ensure time is synced</span>
+  <span class="tok-key">hosts</span>: all
+  <span class="tok-key">become</span>: <span class="tok-num">true</span>
+  <span class="tok-key">roles</span>:
+    - redhat.rhel_system_roles.timesync
+  <span class="tok-key">vars</span>:
+    <span class="tok-key">timesync_ntp_servers</span>:
+      - <span class="tok-key">hostname</span>: time.example.com
+        <span class="tok-key">iburst</span>: <span class="tok-num">true</span></code></pre>
+    <h3>Example &mdash; selinux</h3>
+    <pre><code>  <span class="tok-key">vars</span>:
+    <span class="tok-key">selinux_state</span>: enforcing
+    <span class="tok-key">selinux_booleans</span>:
+      - <span class="tok-key">name</span>: httpd_can_network_connect
+        <span class="tok-key">state</span>: <span class="tok-num">true</span>
+        <span class="tok-key">persistent</span>: <span class="tok-num">true</span>
+    <span class="tok-key">selinux_ports</span>:
+      - <span class="tok-key">ports</span>: <span class="tok-num">8080</span>
+        <span class="tok-key">proto</span>: tcp
+        <span class="tok-key">setype</span>: http_port_t
+        <span class="tok-key">state</span>: present</code></pre>
+    <h3>Example &mdash; firewall &amp; storage</h3>
+    <pre><code>  <span class="tok-key">vars</span>:
+    <span class="tok-key">firewall</span>:
+      - <span class="tok-key">service</span>: https
+        <span class="tok-key">state</span>: enabled
+        <span class="tok-key">permanent</span>: <span class="tok-num">true</span>
+    <span class="tok-key">storage_pools</span>:
+      - <span class="tok-key">name</span>: data
+        <span class="tok-key">disks</span>: [vdb]
+        <span class="tok-key">volumes</span>:
+          - <span class="tok-key">name</span>: app
+            <span class="tok-key">size</span>: 5g
+            <span class="tok-key">mount_point</span>: /srv/app
+            <span class="tok-key">fs_type</span>: xfs</code></pre>
+    <div class="callout tip"><b>💡 Find the variables fast:</b> every role's accepted variables and a working example live in <code>/usr/share/doc/rhel-system-roles/&lt;role&gt;/README.md</code>. Copy the example, edit the vars, run. No internet needed on the exam.</div>
+    <div class="callout warn"><b>⚠️ Namespace note:</b> RPM-installed roles are also exposed under the legacy <code>linux-system-roles.*</code> and <code>rhel-system-roles.*</code> paths, but prefer the FQCN <code>redhat.rhel_system_roles.&lt;role&gt;</code> for clarity.</div>
+  </section>
+
+  <!-- 25 -->
+  <section id="lab">
+    <h2><span class="ic">🧬</span> 25. Hands-On End-to-End Lab</h2>
+    <div class="divider"></div>
+    <p class="lead">This lab stitches every objective together into one pipeline: <b>Git &rarr; develop with navigator &rarr; build a custom EE &rarr; wire it into the controller &rarr; launch a job &rarr; chain a workflow &rarr; verify</b>. Do it end-to-end until it's muscle memory.</p>
+    <div class="mermaid">
+flowchart LR
+    A[1 Git repo] --> B[2 Role + playbook]
+    B --> C[3 Test with navigator]
+    C --> D[4 Build EE]
+    D --> E[5 Push to Hub]
+    E --> F[6 Controller project]
+    F --> G[7 Credential + inventory]
+    G --> H[8 Job template]
+    H --> I[9 Survey]
+    I --> J[10 Workflow]
+    J --> K[11 Verify + RBAC]
+    </div>
+    <h3>Step 1 &mdash; Initialize the project repo</h3>
+    <pre><code>mkdir ex374-lab &amp;&amp; cd ex374-lab
+git init &amp;&amp; git checkout -b main
+mkdir -p roles group_vars host_vars collections
+printf <span class="tok-str">'artifacts/\ncollections/\n*.log\n'</span> &gt; .gitignore</code></pre>
+    <h3>Step 2 &mdash; Create a role and playbook</h3>
+    <pre><code>ansible-galaxy role init roles/webapp</code></pre>
+    <pre><code><span class="tok-cm"># roles/webapp/tasks/main.yml</span>
+<span class="tok-cm">---</span>
+<span class="tok-cm">- name: Install httpd</span>
+  <span class="tok-key">ansible.builtin.dnf</span>:
+    <span class="tok-key">name</span>: httpd
+    <span class="tok-key">state</span>: present
+
+<span class="tok-cm">- name: Deploy index from template</span>
+  <span class="tok-key">ansible.builtin.template</span>:
+    <span class="tok-key">src</span>: index.html.j2
+    <span class="tok-key">dest</span>: /var/www/html/index.html
+  <span class="tok-key">notify</span>: restart httpd
+
+<span class="tok-cm">- name: Service up &amp; enabled</span>
+  <span class="tok-key">ansible.builtin.service</span>:
+    <span class="tok-key">name</span>: httpd
+    <span class="tok-key">state</span>: started
+    <span class="tok-key">enabled</span>: <span class="tok-num">true</span></code></pre>
+    <pre><code><span class="tok-cm"># site.yml</span>
+<span class="tok-cm">---</span>
+<span class="tok-cm">- name: Deploy web app</span>
+  <span class="tok-key">hosts</span>: webservers
+  <span class="tok-key">become</span>: <span class="tok-num">true</span>
+  <span class="tok-key">roles</span>:
+    - redhat.rhel_system_roles.firewall
+    - webapp
+  <span class="tok-key">vars</span>:
+    <span class="tok-key">firewall</span>:
+      - <span class="tok-key">service</span>: http
+        <span class="tok-key">state</span>: enabled
+        <span class="tok-key">permanent</span>: <span class="tok-num">true</span></code></pre>
+    <h3>Step 3 &mdash; Test locally with navigator</h3>
+    <pre><code>ansible-navigator run site.yml --syntax-check
+ansible-navigator run site.yml --check -m stdout
+ansible-navigator run site.yml -m stdout        <span class="tok-cm"># run for real, then re-run: must be idempotent</span></code></pre>
+    <h3>Step 4 &mdash; Build a custom Execution Environment</h3>
+    <pre><code><span class="tok-cm"># collections/requirements.yml</span>
+<span class="tok-key">collections</span>:
+  - name: ansible.posix
+  - name: redhat.rhel_system_roles</code></pre>
+    <pre><code>ansible-builder build -t ex374-ee:1.0 -f execution-environment.yml
+ansible-navigator run site.yml --eei localhost/ex374-ee:1.0 -m stdout</code></pre>
+    <h3>Step 5 &mdash; Commit &amp; push</h3>
+    <pre><code>git add . &amp;&amp; git commit -m <span class="tok-str">"webapp role + EE"</span>
+git remote add origin https://git.example.com/ex374/lab.git
+git push -u origin main
+podman push localhost/ex374-ee:1.0 hub.example.com/ex374-ee:1.0</code></pre>
+    <h3>Steps 6&ndash;8 &mdash; Wire it into the controller</h3>
+    <div class="step"><span class="n">6</span><div><b>Project</b> &rarr; Git URL of the lab repo, branch <code>main</code>, Update on Launch. Register <b>ex374-ee</b> as an Execution Environment.</div></div>
+    <div class="step"><span class="n">7</span><div><b>Credential</b> (Machine: SSH user + become) and an <b>Inventory</b> with a <code>webservers</code> group (static or sourced).</div></div>
+    <div class="step"><span class="n">8</span><div><b>Job Template</b>: project + <code>site.yml</code> + inventory + credential + <b>ex374-ee</b>. Launch &#9654; and watch output.</div></div>
+    <h3>Steps 9&ndash;11 &mdash; Survey, workflow, verify</h3>
+    <div class="step"><span class="n">9</span><div>Add a <b>Survey</b> asking for <code>page_title</code>; use it in <code>index.html.j2</code> as <code>{{ page_title }}</code>.</div></div>
+    <div class="step"><span class="n">10</span><div>Build a <b>Workflow</b>: <i>Project Sync &rarr; (success) Deploy web app &rarr; (failure) Notify</i>.</div></div>
+    <div class="step"><span class="n">11</span><div><b>Verify</b>: <code>curl http://web1</code> returns your page; grant a team <b>Execute</b> on the template &amp; <b>Use</b> on the credential.</div></div>
+    <h3>✅ Success criteria checklist</h3>
+    <table>
+      <tr><th>Check</th><th>How to confirm</th></tr>
+      <tr><td>Playbook is idempotent</td><td>2nd navigator run reports <code>changed=0</code></td></tr>
+      <tr><td>EE contains the collections</td><td><code>ansible-navigator collections --eei ex374-ee:1.0</code></td></tr>
+      <tr><td>Controller sees the playbook</td><td>Playbook dropdown lists <code>site.yml</code> after sync</td></tr>
+      <tr><td>Job succeeds</td><td>Job status green; app reachable via curl</td></tr>
+      <tr><td>Survey works</td><td>Launch prompts for <code>page_title</code>; value appears on page</td></tr>
+      <tr><td>RBAC correct</td><td>Team user can launch but not edit the template</td></tr>
+    </table>
+    <div class="callout tip"><b>🏁 If you can do this lab from memory in under an hour</b>, you're ready for EX374. Every graded objective &mdash; Git, roles, collections, filters, navigator, EEs, and the controller &mdash; is exercised right here.</div>
+  </section>
+
+  <!-- 26 -->
+  <section id="examstrategy">
+    <h2><span class="ic">🧪</span> 26. Exam-Day Strategy &amp; Practice Tasks</h2>
+    <div class="divider"></div>
+    <p class="lead">A calm, systematic approach beats speed. Read every task fully, verify as you go, and prefer idempotent solutions.</p>
+    <h3>Golden rules</h3>
+    <div class="grid">
+      <div class="card c1"><b>✅ Verify constantly</b>Re-run playbooks; they must be idempotent (no changes on 2nd run).</div>
+      <div class="card c2"><b>🧭 Use built-in docs</b><code>ansible-navigator doc &lt;module&gt;</code> — no internet needed.</div>
+      <div class="card c3"><b>💾 Commit often</b>Push to Git so the controller syncs your latest work.</div>
+      <div class="card c4"><b>🔁 Reboot-safe</b>Ensure services are <code>enabled</code> and config survives reboot.</div>
+      <div class="card c5"><b>🎯 FQCN everywhere</b>Avoids module-not-found surprises inside EEs.</div>
+    </div>
+    <h3>Sample practice tasks (mirror the objectives)</h3>
+    <table>
+      <tr><th>#</th><th>Task</th><th>Skills</th></tr>
+      <tr><td>1</td><td>Clone the repo, create a branch, add a role, push, and sync the controller project.</td><td>§4, §13, §18</td></tr>
+      <tr><td>2</td><td>Write a playbook that installs and configures httpd from a Jinja2 template, idempotently.</td><td>§5, §7, §8</td></tr>
+      <tr><td>3</td><td>Build a comma-separated list of active users using <code>selectattr</code> + <code>map</code> + <code>join</code>.</td><td>§9</td></tr>
+      <tr><td>4</td><td>Delegate an LB update task to a single control host with <code>run_once</code>.</td><td>§10</td></tr>
+      <tr><td>5</td><td>Create a dynamic/constructed inventory and verify with navigator.</td><td>§11</td></tr>
+      <tr><td>6</td><td>Install collections from a requirements file into the project.</td><td>§14</td></tr>
+      <tr><td>7</td><td>Build a custom EE with ansible-builder and run a play against it.</td><td>§16</td></tr>
+      <tr><td>8</td><td>Create a project, credential, inventory, and job template; launch it.</td><td>§17–§20</td></tr>
+      <tr><td>9</td><td>Add a survey and build a 3-node workflow with failure branching.</td><td>§21</td></tr>
+      <tr><td>10</td><td>Grant a team Execute on a template and Use on a credential.</td><td>§22</td></tr>
+    </table>
+    <div class="callout warn"><b>⚠️ Time management:</b> if a task blocks you, note it and move on. Partial credit exists; a single stuck item should not cost you easy points elsewhere.</div>
+  </section>
+
+  <!-- 27 -->
+  <section id="cheatsheet">
+    <h2><span class="ic">📖</span> 27. Command Cheat Sheet</h2>
+    <div class="divider"></div>
+    <h4>ansible-navigator</h4>
+    <pre><code>ansible-navigator run site.yml -m stdout           <span class="tok-cm"># run, plain output</span>
+ansible-navigator run site.yml --check --diff       <span class="tok-cm"># dry run + diff</span>
+ansible-navigator run site.yml --syntax-check       <span class="tok-cm"># syntax only</span>
+ansible-navigator run site.yml -e @vars.yml         <span class="tok-cm"># load extra vars file</span>
+ansible-navigator run site.yml --tags web           <span class="tok-cm"># run tagged tasks</span>
+ansible-navigator run site.yml --limit web1         <span class="tok-cm"># single host</span>
+ansible-navigator run site.yml --vault-id @prompt   <span class="tok-cm"># prompt for vault pw</span>
+ansible-navigator doc ansible.builtin.dnf           <span class="tok-cm"># module docs</span>
+ansible-navigator collections                       <span class="tok-cm"># browse collections</span>
+ansible-navigator images                            <span class="tok-cm"># list EE images</span>
+ansible-navigator inventory -i inv --graph -m stdout</code></pre>
+    <h4>galaxy — roles &amp; collections</h4>
+    <pre><code>ansible-galaxy role init roles/myrole
+ansible-galaxy role install -r roles/requirements.yml -p roles/
+ansible-galaxy collection install -r collections/requirements.yml -p collections/
+ansible-galaxy collection list</code></pre>
+    <h4>vault</h4>
+    <pre><code>ansible-vault create secrets.yml
+ansible-vault edit secrets.yml
+ansible-vault encrypt_string 'pw' --name db_pass
+ansible-vault rekey secrets.yml</code></pre>
+    <h4>ansible-builder (EE)</h4>
+    <pre><code>ansible-builder build -t my-ee:1.0 -f execution-environment.yml
+ansible-builder create                              <span class="tok-cm"># generate context only</span>
+podman push my-ee:1.0 hub.example.com/my-ee:1.0</code></pre>
+    <h4>git</h4>
+    <pre><code>git clone URL &amp;&amp; cd repo
+git checkout -b feature
+git add . &amp;&amp; git commit -m "msg"
+git push -u origin feature
+git tag -a v1.0 -m "release" &amp;&amp; git push --tags</code></pre>
+    <h4>awx CLI (controller)</h4>
+    <pre><code>export CONTROLLER_HOST=https://controller.example.com
+export CONTROLLER_USERNAME=admin CONTROLLER_PASSWORD=redhat
+awx job_templates list
+awx job_templates launch --monitor "Deploy Web"
+awx projects update "Playbooks"</code></pre>
+    <div class="callout tip"><b>💡 Speed alias:</b> <code>alias an='ansible-navigator run -m stdout'</code> — then just <code>an site.yml</code> for fast iterations.</div>
+  </section>
+
+  <!-- 28 -->
+  <section id="qa">
+    <h2><span class="ic">🎤</span> 28. Q&amp;A &amp; Glossary</h2>
+    <div class="divider"></div>
+    <h3>Rapid-fire Q&amp;A</h3>
+    <p><b>Q: What replaced <code>ansible-playbook</code> in AAP 2?</b><br>A: <code>ansible-navigator run</code>, which executes playbooks inside an execution environment.</p>
+    <p><b>Q: Which variable source always wins?</b><br>A: Extra vars passed with <code>-e</code> (or a controller survey/extra variables).</p>
+    <p><b>Q: What is an execution environment?</b><br>A: A container image bundling ansible-core, Python deps, and collections — the standardized runtime for jobs.</p>
+    <p><b>Q: How do playbooks get into the controller?</b><br>A: Through a <b>Project</b> that syncs from a Git repository.</p>
+    <p><b>Q: Difference between <code>import_role</code> and <code>include_role</code>?</b><br>A: <code>import</code> is static (parse time); <code>include</code> is dynamic (run time) and can be looped/conditional.</p>
+    <p><b>Q: How do you run a task on a different host than the play targets?</b><br>A: <code>delegate_to:</code>, often combined with <code>run_once: true</code>.</p>
+    <p><b>Q: Which module returns a real list from a lookup for looping?</b><br>A: <code>query()</code> (or <code>lookup(..., wantlist=True)</code>).</p>
+    <p><b>Q: How do you convert one job template into a guided form?</b><br>A: Add a <b>Survey</b>; each answer becomes an extra variable.</p>
+    <p><b>Q: How do you build a custom EE?</b><br>A: Define <code>execution-environment.yml</code> and run <code>ansible-builder build</code>.</p>
+    <p><b>Q: What role lets a team launch but not edit a template?</b><br>A: The <b>Execute</b> role.</p>
+
+    <h3>Glossary</h3>
+    <table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><b>AAP</b></td><td>Ansible Automation Platform — Red Hat's enterprise automation product</td></tr>
+      <tr><td><b>Automation Controller</b></td><td>Web UI/API (formerly Tower) that runs and governs jobs</td></tr>
+      <tr><td><b>Automation Hub</b></td><td>Private registry for certified collections and EE images</td></tr>
+      <tr><td><b>EE</b></td><td>Execution Environment — container runtime for automation</td></tr>
+      <tr><td><b>ansible-navigator</b></td><td>CLI/TUI to run &amp; inspect automation in an EE</td></tr>
+      <tr><td><b>ansible-builder</b></td><td>Tool that builds custom EE images from a definition</td></tr>
+      <tr><td><b>Collection</b></td><td>Namespaced bundle of modules, roles, and plugins</td></tr>
+      <tr><td><b>FQCN</b></td><td>Fully Qualified Collection Name, e.g. <code>ansible.builtin.dnf</code></td></tr>
+      <tr><td><b>Role</b></td><td>Reusable unit of tasks, handlers, templates &amp; vars</td></tr>
+      <tr><td><b>Job Template</b></td><td>Controller object binding project + inventory + credential + EE</td></tr>
+      <tr><td><b>Workflow</b></td><td>Graph of jobs with success/failure/always branching</td></tr>
+      <tr><td><b>Survey</b></td><td>Form on a template whose answers become extra vars</td></tr>
+      <tr><td><b>RBAC</b></td><td>Role-Based Access Control (Admin/Execute/Use/Read/Update)</td></tr>
+      <tr><td><b>Vault</b></td><td>Encryption for secrets, at rest and at run time</td></tr>
+      <tr><td><b>Idempotency</b></td><td>Re-running produces no further changes once state matches</td></tr>
+    </table>
+    <div class="callout tip"><b>🏁 You're ready.</b> Practice each objective hands-on in a lab until it's muscle memory: Git → develop in navigator → build an EE → wire it into the controller → launch and verify. That end-to-end flow <i>is</i> EX374.</div>
+  </section>
+
+  </main>
+</div>
+</body>
+</html>

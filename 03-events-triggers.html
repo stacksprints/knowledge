@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 · Events &amp; Triggers — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>03 · Events &amp; Triggers</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 03 · Events &amp; Triggers</div>
+      <h1>03 · Events &amp; Triggers</h1>
+      <p class="lead">Every way a workflow can start — and how to filter precisely so it fires only when it should.</p>
+
+      <p>A workflow does nothing until an <b>event</b> triggers it. Events come from repository activity (a push, a pull request), from a schedule, from a manual button click, or from another workflow. The entire contract lives under one top-level key: <span class="objref">on</span>. Master it and you control exactly <i>when</i> your CI/CD runs — and, just as importantly, when it stays quiet.</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+  A[Repo activity] -->|push / PR| E((Event))
+  S[Cron schedule] --> E
+  M[Manual dispatch] --> E
+  W[Another workflow] --> E
+  E --> F{Filters<br/>branches · paths · types}
+  F -->|match| R[Workflow runs]
+  F -->|no match| X[Skipped]
+        </div>
+        <div class="cap">Figure 3.1 — Events flow through <code>on</code> filters before a run is created.</div>
+      </div>
+
+      <h2>1. The <code>on</code> key</h2>
+      <p>The <span class="objref">on</span> key accepts three shapes, from simplest to most expressive.</p>
+
+      <p><b>Single event (string)</b> — run on every occurrence of one event:</p>
+      <div class="code-head"><span>single.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on: push</code></pre>
+
+      <p><b>List of events (array)</b> — run on any of several events, no filtering:</p>
+      <div class="code-head"><span>array.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on: [push, pull_request, workflow_dispatch]</code></pre>
+
+      <p><b>Map with filters (recommended)</b> — each event becomes a key whose value holds filters like <code>branches</code>, <code>tags</code>, <code>paths</code>, or <code>types</code>:</p>
+      <div class="code-head"><span>map.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 Note</div>
+        <p>An event with no filters still needs a value in map form — leave it empty (<code>workflow_dispatch:</code>). Filters only exist in the map form; the string and array forms fire on every occurrence.</p>
+      </div>
+
+      <p>Triggers fall into four broad families. Knowing the family tells you where the payload comes from and which context you can rely on:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Family</th><th>Examples</th><th>Origin of the run</th></tr></thead>
+          <tbody>
+            <tr><td>Repository activity</td><td><span class="objref">push</span> <span class="objref">pull_request</span> <span class="objref">issues</span> <span class="objref">release</span></td><td>A GitHub webhook fired by a user or bot acting on the repo</td></tr>
+            <tr><td>Scheduled</td><td><span class="objref">schedule</span></td><td>GitHub's cron scheduler, from the default branch only</td></tr>
+            <tr><td>Manual / API</td><td><span class="objref">workflow_dispatch</span> <span class="objref">repository_dispatch</span></td><td>A person clicking <b>Run workflow</b>, or a REST/CLI/webhook call</td></tr>
+            <tr><td>Workflow-to-workflow</td><td><span class="objref">workflow_call</span> <span class="objref">workflow_run</span></td><td>Another workflow — as a callable subroutine or a downstream reaction</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ A GITHUB_TOKEN push does not re-trigger workflows</div>
+        <p>When a step pushes a commit, opens a PR, or creates a tag using the automatic <code>GITHUB_TOKEN</code>, that activity <b>will not start another <code>push</code>/<code>pull_request</code> run</b>. This is a deliberate loop-breaker so automation cannot recursively trigger itself. If you genuinely need the follow-on workflow to fire (e.g. a version-bump commit that must run CI), push with a <b>Personal Access Token</b> or a <b>GitHub App</b> installation token instead, or dispatch the next workflow explicitly with <code>repository_dispatch</code> / <code>workflow_dispatch</code>.</p>
+      </div>
+
+      <h2>2. Webhook events (the big ones)</h2>
+      <p>Most triggers are <b>webhook events</b> — GitHub fires them in response to repository activity. Below are the ones you will actually use, with typical purpose and notable activity types.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Typical use</th><th>Notable activity types / notes</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">push</span></td><td>Build/test on commits to branches or tags</td><td>No <code>types</code>; filter with branches/tags/paths</td></tr>
+            <tr><td><span class="objref">pull_request</span></td><td>Validate PRs from the <b>head</b> context</td><td><code>opened</code>, <code>synchronize</code>, <code>reopened</code>, <code>ready_for_review</code>, <code>closed</code>, <code>labeled</code></td></tr>
+            <tr><td><span class="objref">pull_request_target</span></td><td>PR automation needing secrets (labeling, comments)</td><td>Same types — but runs in <b>base</b> repo context ⚠️</td></tr>
+            <tr><td><span class="objref">workflow_dispatch</span></td><td>Manual runs with typed inputs</td><td>Adds a <b>Run workflow</b> button in the UI/API</td></tr>
+            <tr><td><span class="objref">schedule</span></td><td>Nightly builds, cleanups, reports</td><td>POSIX cron, UTC; default branch only</td></tr>
+            <tr><td><span class="objref">release</span></td><td>Publish artifacts on a GitHub Release</td><td><code>published</code>, <code>created</code>, <code>prereleased</code>, <code>released</code></td></tr>
+            <tr><td><span class="objref">issues</span></td><td>Issue triage automation</td><td><code>opened</code>, <code>edited</code>, <code>labeled</code>, <code>closed</code>, <code>assigned</code></td></tr>
+            <tr><td><span class="objref">issue_comment</span></td><td>ChatOps ("/deploy" comments)</td><td><code>created</code>, <code>edited</code>, <code>deleted</code>; fires on issue &amp; PR comments</td></tr>
+            <tr><td><span class="objref">workflow_call</span></td><td>Reusable workflow invoked by another</td><td>Defines <code>inputs</code>, <code>secrets</code>, <code>outputs</code> (see Module 08)</td></tr>
+            <tr><td><span class="objref">workflow_run</span></td><td>Chain a workflow after another finishes</td><td><code>requested</code>, <code>completed</code>, <code>in_progress</code></td></tr>
+            <tr><td><span class="objref">create</span></td><td>React to new branch/tag creation</td><td>No activity types</td></tr>
+            <tr><td><span class="objref">delete</span></td><td>Cleanup when a branch/tag is deleted</td><td>No activity types</td></tr>
+            <tr><td><span class="objref">deployment</span></td><td>Run on a created deployment</td><td>Paired with <code>deployment_status</code></td></tr>
+            <tr><td><span class="objref">registry_package</span></td><td>React to a published package</td><td><code>published</code>, <code>updated</code></td></tr>
+            <tr><td><span class="objref">discussion</span></td><td>Community/discussion automation</td><td><code>created</code>, <code>answered</code>, <code>labeled</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 pull_request activity types</div>
+        <p>If you omit <code>types</code>, <code>pull_request</code> defaults to <code>opened</code>, <code>synchronize</code>, and <code>reopened</code>. <code>synchronize</code> fires on every new push to the PR branch — that is what re-runs your CI as reviewers ask for changes. Add <code>ready_for_review</code> if you skip draft PRs.</p>
+      </div>
+
+      <p><b>More events worth knowing.</b> Beyond the headline triggers, GitHub exposes a webhook for almost every repository object. These come up in real automation:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Typical use</th><th>Notable activity types / notes</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">label</span></td><td>React when a label itself is managed</td><td><code>created</code>, <code>edited</code>, <code>deleted</code> — the label object, not a labeled issue</td></tr>
+            <tr><td><span class="objref">milestone</span></td><td>Release-planning automation</td><td><code>created</code>, <code>closed</code>, <code>opened</code>, <code>edited</code>, <code>deleted</code></td></tr>
+            <tr><td><span class="objref">deployment_status</span></td><td>React to a deployment's state change</td><td>Paired with <code>deployment</code>; carries <code>state</code> (success/failure/…)</td></tr>
+            <tr><td><span class="objref">pull_request_review</span></td><td>Gate on human review outcome</td><td><code>submitted</code>, <code>edited</code>, <code>dismissed</code></td></tr>
+            <tr><td><span class="objref">pull_request_review_comment</span></td><td>Automate on inline review comments</td><td><code>created</code>, <code>edited</code>, <code>deleted</code></td></tr>
+            <tr><td><span class="objref">fork</span></td><td>Track when the repo is forked</td><td>No activity types</td></tr>
+            <tr><td><span class="objref">watch</span></td><td>Fires when someone <b>stars</b> the repo</td><td>Only <code>started</code> (historical naming)</td></tr>
+            <tr><td><span class="objref">gollum</span></td><td>Wiki page created or updated</td><td>No activity types</td></tr>
+            <tr><td><span class="objref">page_build</span></td><td>React to a GitHub Pages build result</td><td>No activity types; check build <code>status</code></td></tr>
+            <tr><td><span class="objref">status</span></td><td>Commit status changed (external CI)</td><td>No activity types; legacy Status API</td></tr>
+            <tr><td><span class="objref">check_run</span> / <span class="objref">check_suite</span></td><td>Checks API automation</td><td><code>created</code>, <code>rerequested</code>, <code>completed</code></td></tr>
+            <tr><td><span class="objref">repository_dispatch</span></td><td>External systems trigger a run via API</td><td>Custom <code>event_type</code>; carries a <code>client_payload</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Each event delivers a different <code>github.event</code> payload. Reaching for the right field is half the battle — here are the ones you'll use most:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Handy payload fields</th><th>Reads as</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">push</span></td><td><code>github.event.ref</code>, <code>before</code>, <code>after</code>, <code>commits[]</code>, <code>head_commit.message</code></td><td>Which ref moved and the pushed commits</td></tr>
+            <tr><td><span class="objref">pull_request</span></td><td><code>github.event.number</code>, <code>pull_request.head.sha</code>, <code>.base.ref</code>, <code>.draft</code>, <code>.merged</code></td><td>PR number, head SHA, target branch, draft flag</td></tr>
+            <tr><td><span class="objref">issues</span></td><td><code>github.event.issue.number</code>, <code>.title</code>, <code>.labels[]</code>, <code>action</code></td><td>Issue identity and what changed</td></tr>
+            <tr><td><span class="objref">issue_comment</span></td><td><code>github.event.comment.body</code>, <code>issue.pull_request</code></td><td>Comment text; presence of <code>pull_request</code> means it's a PR</td></tr>
+            <tr><td><span class="objref">release</span></td><td><code>github.event.release.tag_name</code>, <code>.prerelease</code>, <code>.assets[]</code></td><td>Which release and its tag</td></tr>
+            <tr><td><span class="objref">workflow_run</span></td><td><code>github.event.workflow_run.conclusion</code>, <code>.head_branch</code>, <code>.head_sha</code></td><td>Upstream result and the commit it ran on</td></tr>
+            <tr><td><span class="objref">workflow_dispatch</span></td><td><code>github.event.inputs.*</code> (also <code>inputs.*</code>)</td><td>The form values the operator supplied</td></tr>
+            <tr><td><span class="objref">repository_dispatch</span></td><td><code>github.event.action</code>, <code>github.event.client_payload.*</code></td><td>Custom type and arbitrary JSON from the caller</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b><code>repository_dispatch</code></b> lets an <b>external system</b> — a chatbot, an on-prem Jenkins, another repo — start a workflow through a single authenticated API call, passing arbitrary JSON in <code>client_payload</code>:</p>
+      <div class="code-head"><span>external-trigger.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  repository_dispatch:
+    types: [deploy-request, run-e2e]   # match your custom event_type
+
+jobs:
+  handle:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "type=${{ github.event.action }}"
+          echo "service=${{ github.event.client_payload.service }}"
+          echo "env=${{ github.event.client_payload.environment }}"</code></pre>
+
+      <div class="code-head"><span>fire the dispatch (curl)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-bash">curl -X POST \
+  -H "Accept: application/vnd.github+json" \
+  -H "Authorization: Bearer $GH_PAT" \
+  https://api.github.com/repos/OWNER/REPO/dispatches \
+  -d '{"event_type":"deploy-request","client_payload":{"service":"api","environment":"prod"}}'</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 repository_dispatch is default-branch-only too</div>
+        <p>Like <code>schedule</code> and <code>workflow_run</code>, a <code>repository_dispatch</code> workflow is always read from the repository's <b>default branch</b>, and the token used to call the API needs <b>write</b> access to the <code>contents</code> scope. The <code>types</code> filter matches the <code>event_type</code> you send — omit it to react to every dispatch.</p>
+      </div>
+
+      <h2>3. Filtering: branches, tags, paths</h2>
+      <p>For <code>push</code> and <code>pull_request</code> you narrow <i>which</i> refs and files trigger a run. Each filter has a positive and an <code>-ignore</code> negative form:</p>
+
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🌿</div><h3>branches / branches-ignore</h3><p>Match by branch name. On <code>push</code> filters the pushed branch; on <code>pull_request</code> filters the <b>base</b> branch.</p></div>
+        <div class="feature"><div class="ico">🏷️</div><h3>tags / tags-ignore</h3><p>Match by tag ref (e.g. <code>v*</code>). Only meaningful for <code>push</code>.</p></div>
+        <div class="feature"><div class="ico">📁</div><h3>paths / paths-ignore</h3><p>Match by changed file paths. Great for monorepos to run only affected pipelines.</p></div>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ You cannot pair a filter with its own -ignore</div>
+        <p>For a single key you may use <b>either</b> <code>branches</code> <b>or</b> <code>branches-ignore</code> — not both. Same for tags and paths. To express "these but not those", use a positive filter with negation patterns (<code>!</code>) instead.</p>
+      </div>
+
+      <p>A push filtered by branch <b>and</b> path — a common monorepo pattern:</p>
+      <div class="code-head"><span>filtered-push.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  push:
+    branches:
+      - main
+      - "release/**"
+    paths:
+      - "src/**"
+      - "!src/**/*.md"        # exclude docs-only changes
+      - ".github/workflows/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Building because src changed"</code></pre>
+
+      <p><b>Glob pattern quick reference</b> — patterns apply to branches, tags, and paths:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pattern</th><th>Matches</th></tr></thead>
+          <tbody>
+            <tr><td><code>*</code></td><td>Any chars except <code>/</code> — e.g. <code>feature/*</code> matches <code>feature/api</code> not <code>feature/api/v2</code></td></tr>
+            <tr><td><code>**</code></td><td>Any chars including <code>/</code> — e.g. <code>release/**</code> matches nested branches</td></tr>
+            <tr><td><code>!</code></td><td>Negate a pattern (must follow a positive one) — e.g. <code>!main</code></td></tr>
+            <tr><td><code>v*</code></td><td>Tags/branches starting with <code>v</code> — e.g. <code>v1.2.3</code></td></tr>
+            <tr><td><code>+</code> <code>?</code></td><td>One-or-more / zero-or-one of preceding char</td></tr>
+            <tr><td><code>src/**/*.js</code></td><td>Any <code>.js</code> file under <code>src/</code> at any depth</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Not every filter is valid on every event. Ref and path filters only make sense for events that carry a ref and a diff:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Filter</th><th>Valid on</th><th>What it matches</th></tr></thead>
+          <tbody>
+            <tr><td><code>branches</code> / <code>branches-ignore</code></td><td><code>push</code>, <code>pull_request</code>, <code>pull_request_target</code>, <code>workflow_run</code></td><td>Pushed branch (push) or <b>base</b> branch (PR)</td></tr>
+            <tr><td><code>tags</code> / <code>tags-ignore</code></td><td><code>push</code> only</td><td>The pushed tag ref</td></tr>
+            <tr><td><code>paths</code> / <code>paths-ignore</code></td><td><code>push</code>, <code>pull_request</code>, <code>pull_request_target</code></td><td>Changed file paths in the diff</td></tr>
+            <tr><td><code>types</code></td><td>Any event that has activity types (e.g. <code>pull_request</code>, <code>issues</code>, <code>release</code>)</td><td>Which activity of the event</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ branches vs paths precedence and tag pushes</div>
+        <p>When a <code>push</code> defines <b>both</b> <code>branches</code> and <code>paths</code>, the run fires only if the ref matches <b>and</b> at least one changed path matches — the filters are ANDed. Also note that a <code>push</code> config with a <code>branches</code> filter and no <code>tags</code> filter will <b>ignore tag pushes entirely</b>; if you tag releases, add an explicit <code>tags</code> filter (or a separate <code>push:</code> entry). Finally, <code>paths-ignore</code>/<code>branches-ignore</code> cannot use the <code>!</code> negation operator — only their positive counterparts can.</p>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 paths-filter caveats you'll hit</div>
+        <p>Path filtering compares the <b>changed files</b> in the push/PR. For a <code>push</code> it uses the commits in that push; for a very first push to a branch (no "before" commit) or a force-push, the computed diff can differ from what you expect. If a job is a <b>required status check</b>, remember that a run <i>skipped</i> by <code>paths</code> never reports the check — see the "required checks" gotcha in the skip section below.</p>
+      </div>
+
+      <h2>4. <code>workflow_dispatch</code> — manual runs with inputs</h2>
+      <p><span class="objref">workflow_dispatch</span> adds a <b>Run workflow</b> button to the Actions tab and exposes the workflow via the REST/CLI API. You can declare typed inputs prompted in the UI. Types are <code>string</code>, <code>boolean</code>, <code>choice</code>, <code>environment</code>, and <code>number</code>.</p>
+
+      <div class="code-head"><span>manual-deploy.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version to deploy"
+        required: true
+        type: string
+        default: "1.0.0"
+      dry_run:
+        description: "Simulate only"
+        required: false
+        type: boolean
+        default: true
+      tier:
+        description: "Deployment tier"
+        required: true
+        type: choice
+        options: [canary, staging, production]
+        default: staging
+      target_env:
+        description: "GitHub Environment"
+        required: true
+        type: environment
+      replicas:
+        description: "Replica count"
+        required: false
+        type: number
+        default: 3
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show inputs
+        run: |
+          echo "version=${{ inputs.version }}"
+          echo "dry_run=${{ inputs.dry_run }}"
+          echo "tier=${{ github.event.inputs.tier }}"</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 inputs.&lt;name&gt; vs github.event.inputs.&lt;name&gt;</div>
+        <p>Both work for <code>workflow_dispatch</code>. <span class="objref">inputs.version</span> is the modern, typed context (also shared with <code>workflow_call</code>). <span class="objref">github.event.inputs.version</span> reads the raw webhook payload and is always a <b>string</b>. Prefer <code>inputs.*</code>.</p>
+      </div>
+
+      <p>The five input types and how each behaves in the <b>Run workflow</b> form:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>UI control</th><th>Value in <code>inputs.*</code></th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>string</code></td><td>Free-text box</td><td>String</td><td>The default when <code>type</code> is omitted</td></tr>
+            <tr><td><code>boolean</code></td><td>Checkbox</td><td>Real boolean <code>true</code>/<code>false</code></td><td>Via <code>inputs.*</code> only; the raw payload is the string <code>"true"</code></td></tr>
+            <tr><td><code>choice</code></td><td>Dropdown</td><td>Selected string</td><td>Requires an <code>options:</code> list</td></tr>
+            <tr><td><code>environment</code></td><td>Dropdown of repo Environments</td><td>Environment name (string)</td><td>Auto-populated from configured Environments</td></tr>
+            <tr><td><code>number</code></td><td>Free-text box</td><td>String (parse yourself)</td><td>Not strictly numeric-validated; cast with <code>fromJSON</code> if needed</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Dispatch input limits &amp; boolean gotcha</div>
+        <p>A <code>workflow_dispatch</code> form accepts at most <b>10 top-level inputs</b>. Because raw payload values are strings, an <code>if: ${{ github.event.inputs.dry_run == true }}</code> check is always false — compare against the string <code>'true'</code>, or use the typed <code>inputs.dry_run</code> boolean directly. You can also start a dispatch from the CLI: <code>gh workflow run deploy.yml -f version=1.2.3 -f dry_run=false</code>.</p>
+      </div>
+
+      <h2>5. <code>schedule</code> — cron</h2>
+      <p><span class="objref">schedule</span> runs a workflow on a timer using standard <b>POSIX cron</b> — five space-separated fields, always in <b>UTC</b>.</p>
+
+      <div class="code-head"><span>scheduled.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  schedule:
+    - cron: "30 5 * * 1-5"   # 05:30 UTC, Mon–Fri
+    - cron: "0 0 * * 0"      # 00:00 UTC every Sunday
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Scheduled run at $(date -u)"</code></pre>
+
+      <p>Decoding <code>30 5 * * 1-5</code> field by field:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Field</th><th>Value</th><th>Allowed range</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>Minute</td><td><code>30</code></td><td>0–59</td><td>At minute 30</td></tr>
+            <tr><td>Hour</td><td><code>5</code></td><td>0–23</td><td>05:00 UTC hour</td></tr>
+            <tr><td>Day of month</td><td><code>*</code></td><td>1–31</td><td>Every day</td></tr>
+            <tr><td>Month</td><td><code>*</code></td><td>1–12</td><td>Every month</td></tr>
+            <tr><td>Day of week</td><td><code>1-5</code></td><td>0–6 (0 = Sun)</td><td>Monday through Friday</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Scheduling caveats</div>
+        <p>The shortest supported interval is roughly <b>every 5 minutes</b>. Scheduled runs are <b>best-effort</b> and can be <b>delayed</b> during high load on GitHub (especially at the top of the hour — offset your crons off <code>:00</code>). Schedules only run on the workflow file present in the repository's <b>default branch</b>.</p>
+      </div>
+
+      <p><b>Cron operators.</b> Each of the five fields accepts these operators — combine them for precise timing:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Operator</th><th>Name</th><th>Example</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>*</code></td><td>Any value</td><td><code>* * * * *</code></td><td>Every minute of every hour, every day</td></tr>
+            <tr><td><code>,</code></td><td>Value list</td><td><code>0 8,12,18 * * *</code></td><td>At 08:00, 12:00 and 18:00 UTC</td></tr>
+            <tr><td><code>-</code></td><td>Range</td><td><code>0 9 * * 1-5</code></td><td>09:00 UTC on Monday through Friday</td></tr>
+            <tr><td><code>/</code></td><td>Step</td><td><code>*/15 * * * *</code></td><td>Every 15 minutes (0, 15, 30, 45)</td></tr>
+            <tr><td><code>-</code> + <code>/</code></td><td>Stepped range</td><td><code>0 0-12/2 * * *</code></td><td>Every 2 hours from 00:00 to 12:00 UTC</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>Common schedules</b> you can copy — remember all times are UTC:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Cron</th><th>When it runs</th></tr></thead>
+          <tbody>
+            <tr><td><code>*/5 * * * *</code></td><td>Every 5 minutes (the practical minimum)</td></tr>
+            <tr><td><code>0 * * * *</code></td><td>Once an hour, on the hour (prefer <code>7 * * * *</code> to dodge load)</td></tr>
+            <tr><td><code>0 3 * * *</code></td><td>Daily at 03:00 UTC — classic nightly build</td></tr>
+            <tr><td><code>30 5 * * 1-5</code></td><td>05:30 UTC on weekdays</td></tr>
+            <tr><td><code>0 0 * * 0</code></td><td>Weekly, Sunday at 00:00 UTC</td></tr>
+            <tr><td><code>0 0 1 * *</code></td><td>Monthly, the 1st at 00:00 UTC</td></tr>
+            <tr><td><code>0 0 1 1 *</code></td><td>Yearly, Jan 1 at 00:00 UTC</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 Day-of-month and day-of-week are ORed</div>
+        <p>When <b>both</b> the day-of-month (field 3) and day-of-week (field 5) are restricted (neither is <code>*</code>), cron runs when <b>either</b> matches, not both. For example <code>0 0 1 * 1</code> fires on the 1st of the month <i>and</i> on every Monday. Keep one of them <code>*</code> to avoid surprises. Also note <code>schedule</code> takes a <b>list</b> of <code>cron:</code> entries, so you can attach several timers to one workflow.</p>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 There is no timezone or DST support</div>
+        <p>Cron is always UTC with no timezone field. If you need "09:00 local" year-round, you must hardcode UTC and manually adjust for daylight saving, or run more often and gate inside the job. To auto-disable inactive schedules, note that GitHub <b>pauses scheduled workflows after 60 days of no repository activity</b> — a manual run or push re-enables them.</p>
+      </div>
+
+      <h2>6. <code>pull_request</code> vs <code>pull_request_target</code></h2>
+      <p>These look identical but differ in a security-critical way — which is why they get their own section.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th><span class="pill g">pull_request</span></th><th><span class="pill r">pull_request_target</span></th></tr></thead>
+          <tbody>
+            <tr><td>Checked-out code</td><td>PR <b>head</b> (the contributor's changes)</td><td>PR <b>base</b> (trusted repo code)</td></tr>
+            <tr><td>Runs in context of</td><td>Head ref</td><td>Base ref (the target branch)</td></tr>
+            <tr><td>Secrets available</td><td>No (for forks)</td><td><b>Yes</b> — full secrets &amp; write token</td></tr>
+            <tr><td>Best for</td><td>Building &amp; testing PR code</td><td>Labeling, welcome comments, triage</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🛑 Do not run untrusted code under pull_request_target</div>
+        <p><code>pull_request_target</code> executes in the <b>base</b> repository with access to <b>secrets</b> and a write-scoped <code>GITHUB_TOKEN</code>. If you check out and run the PR's head code (e.g. its build scripts or dependencies) here, a malicious fork can exfiltrate your secrets. Use it only for trusted automation, and never <code>actions/checkout</code> the PR head under it without strict guards.</p>
+      </div>
+
+      <p>If you truly must build <b>and</b> comment on fork PRs, the safe pattern is a <b>two-workflow split</b>: an untrusted <code>pull_request</code> workflow builds the head code with no secrets and uploads a report artifact; a separate trusted <code>workflow_run</code> workflow (default branch, secrets available) downloads that artifact and posts the comment. Never mix the untrusted checkout and the secret in the same job.</p>
+
+      <div class="code-head"><span>pr-target-labeler.yml (trusted only)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write     # least privilege — only what the task needs
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      # NOTE: no checkout of PR head — we only touch metadata via the API
+      - uses: actions/labeler@v5
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Fork PRs and secrets</div>
+        <p>For a plain <code>pull_request</code> from a <b>fork</b>, secrets are withheld and <code>GITHUB_TOKEN</code> is read-only by default — so a leaked secret simply isn't present to steal. Contributions from <b>branches within the same repo</b> do get secrets, which is why branch-protection and who-can-push matters. You can also require a maintainer to approve first-time contributors' workflow runs under <b>Settings → Actions → Fork pull request workflows</b>.</p>
+      </div>
+
+      <h2>7. <code>workflow_call</code> &amp; <code>workflow_run</code> — chaining</h2>
+      <p>Two different chaining mechanisms:</p>
+      <ul>
+        <li><span class="objref">workflow_call</span> makes a workflow <b>reusable</b> — another workflow calls it like a function with inputs and secrets. Covered in depth in <b>Module 08</b>.</li>
+        <li><span class="objref">workflow_run</span> triggers a workflow <b>after another named workflow completes</b> — useful when the second stage needs to react to the first's result (e.g. deploy after CI passes on <code>main</code>).</li>
+      </ul>
+
+      <div class="code-head"><span>deploy-after-ci.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  workflow_run:
+    workflows: ["CI"]        # name: of the upstream workflow
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "CI succeeded on main — deploying"</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 workflow_run only runs from the default branch</div>
+        <p>Like <code>schedule</code>, a <code>workflow_run</code>-triggered workflow file is read from the <b>default branch</b>. Guard on <code>github.event.workflow_run.conclusion</code> because <code>completed</code> fires for success <i>and</i> failure.</p>
+      </div>
+
+      <p>The two are easy to confuse but solve different problems — one is a <b>call</b>, the other is a <b>reaction</b>:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th><span class="pill p">workflow_call</span></th><th><span class="pill w">workflow_run</span></th></tr></thead>
+          <tbody>
+            <tr><td>Relationship</td><td>Synchronous — caller <b>invokes</b> it like a function</td><td>Asynchronous — <b>reacts</b> after another workflow ends</td></tr>
+            <tr><td>Who starts it</td><td>A <code>uses:</code> reference in another workflow's job</td><td>GitHub, when the named upstream workflow completes</td></tr>
+            <tr><td>Data in</td><td>Declared <code>inputs</code> and <code>secrets</code></td><td>The <code>github.event.workflow_run</code> payload</td></tr>
+            <tr><td>Data out</td><td>Declared job <code>outputs</code> back to the caller</td><td>None back to the upstream — it's fire-and-react</td></tr>
+            <tr><td>File location</td><td>Runs on the ref of the <b>caller</b></td><td>Always read from the <b>default branch</b></td></tr>
+            <tr><td>Appears as</td><td>Nested jobs inside the caller's run</td><td>A separate, independent run</td></tr>
+            <tr><td>Typical use</td><td>Share one pipeline across many repos/workflows</td><td>Deploy after CI; post-process test results with secrets</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ workflow_run needs the upstream on the same repo's default branch</div>
+        <p>The <code>workflows:</code> list matches by the upstream workflow's <b>name</b> (its <code>name:</code> key), not its filename. The downstream <code>workflow_run</code> workflow must exist on the default branch to fire at all, and it starts a fresh run with an empty checkout — you often re-checkout at <code>github.event.workflow_run.head_sha</code> to act on the exact commit CI validated.</p>
+      </div>
+
+      <h2>8. Concurrency &amp; activity types recap</h2>
+      <p>Beyond ref/path filters, the <code>types:</code> filter narrows <i>which activity</i> of an event triggers a run. This keeps automation focused — e.g. only act when a PR is opened or marked ready, not on every label change.</p>
+
+      <div class="code-head"><span>pr-types.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches: [main]
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.pull_request.draft == false }}
+    steps:
+      - run: echo "PR #${{ github.event.number }} is ready for review"</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Pair with concurrency</div>
+        <p>When <code>synchronize</code> re-fires CI on every push, add a top-level <code>concurrency</code> group keyed on the PR ref with <code>cancel-in-progress: true</code> to cancel superseded runs and save minutes.</p>
+      </div>
+
+      <h2>9. Skipping runs</h2>
+      <p>Sometimes the best run is no run. Two mechanisms avoid wasted minutes:</p>
+      <ol class="steps">
+        <li>Add <code>[skip ci]</code> (or <code>[ci skip]</code>, <code>[no ci]</code>, <code>[skip actions]</code>) to a commit message to skip <code>push</code> and <code>pull_request</code> triggered workflows for that commit.</li>
+        <li>Use <code>paths</code> / <code>paths-ignore</code> so docs-only or unrelated changes never start irrelevant pipelines in the first place.</li>
+      </ol>
+
+      <div class="callout tip">
+        <div class="h">💡 Choose deliberately</div>
+        <p><code>[skip ci]</code> is per-commit and manual; <code>paths-ignore</code> is declarative and consistent. In monorepos, prefer <code>paths</code> filtering so the decision lives in the workflow, not in each committer's message habits. Note <code>[skip ci]</code> does not affect <code>workflow_dispatch</code> or <code>schedule</code>.</p>
+      </div>
+
+      <p>The full set of recognized skip strings — placed <b>anywhere</b> in the commit message (title or body) for <code>push</code> and <code>pull_request</code> events:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Skip string</th><th>Effect</th></tr></thead>
+          <tbody>
+            <tr><td><code>[skip ci]</code> / <code>[ci skip]</code></td><td>Skip all <code>push</code> and <code>pull_request</code> runs for this commit</td></tr>
+            <tr><td><code>[no ci]</code></td><td>Same — alternate spelling</td></tr>
+            <tr><td><code>[skip actions]</code> / <code>[actions skip]</code></td><td>Same — Actions-specific spelling</td></tr>
+            <tr><td><code>***NO_CI***</code></td><td>Same — legacy sentinel</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🛑 [skip ci] + required status checks = stuck PR</div>
+        <p>If a workflow is a <b>required</b> status check under branch protection and you push a commit with <code>[skip ci]</code>, the check never runs and therefore never reports — so the PR stays <b>blocked, unable to merge</b>. The same is true for a run skipped by <code>paths</code>/<code>paths-ignore</code>. To keep required checks green while doing no real work, don't skip the workflow; instead keep it running but let its jobs short-circuit — or configure a lightweight "always-passes" job for the required check. Skip strings are also <b>ignored on tag pushes</b> and do not apply to <code>schedule</code>, <code>workflow_dispatch</code>, <code>workflow_run</code>, or <code>repository_dispatch</code>.</p>
+      </div>
+
+      <p>Finally, a few platform limits that shape how you design triggers:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Limit</th><th>Value</th><th>Why it matters</th></tr></thead>
+          <tbody>
+            <tr><td>Workflow files per repo</td><td>Effectively unbounded, but 20 <b>reusable-workflow</b> chained calls per run</td><td>Deep <code>workflow_call</code> nesting is capped at 20 across the tree</td></tr>
+            <tr><td>Shortest schedule interval</td><td>~5 minutes</td><td>Sub-5-minute crons are silently coalesced/dropped</td></tr>
+            <tr><td><code>workflow_dispatch</code> inputs</td><td>10 top-level inputs</td><td>Bundle extras into a JSON string input if you need more</td></tr>
+            <tr><td>Idle schedule pause</td><td>60 days of no repo activity</td><td>Scheduled workflows auto-disable until the repo is touched</td></tr>
+            <tr><td>Concurrent jobs / minutes</td><td>Plan-dependent</td><td>High-frequency triggers can exhaust runner minutes — pair with <code>concurrency</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>10. Check Yourself — Q&amp;A</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between <code>pull_request</code> and <code>pull_request_target</code>? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><code>pull_request</code> runs in the context of the PR's <b>head</b> code and, for forked PRs, has <b>no secrets</b> and a read-only token — safe for building/testing untrusted contributions. <code>pull_request_target</code> runs in the <b>base</b> repository's context with <b>full secrets</b> and a write token, checking out base code by default. Use the latter only for trusted automation (labeling, comments); never execute PR head code under it.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you let someone trigger a workflow manually with parameters? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Add <code>workflow_dispatch</code> with an <code>inputs:</code> block declaring typed inputs (<code>string</code>, <code>boolean</code>, <code>choice</code>, <code>environment</code>, <code>number</code>). GitHub renders a <b>Run workflow</b> form on the Actions tab. Read values via <span class="objref">inputs.&lt;name&gt;</span> (typed) or <span class="objref">github.event.inputs.&lt;name&gt;</span> (string).</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> Can a scheduled workflow run on any branch? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>No. <code>schedule</code> only executes the workflow file that exists on the repository's <b>default branch</b>. Cron is always UTC, the minimum interval is about 5 minutes, and runs are best-effort — they may be delayed under load, so avoid scheduling exactly on the hour.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you run a workflow only when files under <code>src/</code> change? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Add a <code>paths</code> filter to the event: <code>paths: ["src/**"]</code>. You can exclude sub-paths with negation (<code>"!src/**/*.md"</code>). Remember you cannot combine <code>paths</code> and <code>paths-ignore</code> on the same event — use one or the other with glob negation.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> Which event lets one workflow trigger after another finishes? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p><span class="objref">workflow_run</span>. Specify the upstream workflow by <code>name</code>, filter on <code>types: [completed]</code> and optionally <code>branches</code>, then guard the job on <code>github.event.workflow_run.conclusion == 'success'</code> since <code>completed</code> fires for both success and failure. The downstream file is read from the default branch.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why didn't the workflow re-run after my Action pushed a commit? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Events raised by the automatic <code>GITHUB_TOKEN</code> do <b>not</b> trigger further <code>push</code>/<code>pull_request</code> runs — a built-in loop-breaker. To make the follow-on workflow fire, push using a <b>Personal Access Token</b> or a <b>GitHub App</b> token, or explicitly kick the next workflow with <code>repository_dispatch</code> / <code>workflow_dispatch</code>.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How can an external system start a workflow, and how do I read its data? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use <span class="objref">repository_dispatch</span>. The external system POSTs to <code>/repos/OWNER/REPO/dispatches</code> with an <code>event_type</code> and an arbitrary <code>client_payload</code>. In the workflow, match on <code>types: [your-event-type]</code> and read fields via <code>github.event.action</code> and <code>github.event.client_payload.*</code>. The token needs <code>contents: write</code>, and the workflow runs from the default branch.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> In cron, does <code>0 0 1 * 1</code> mean "the 1st of the month only if it's a Monday"? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>No — it's an <b>OR</b>. When both day-of-month (field 3) and day-of-week (field 5) are restricted, cron runs whenever <b>either</b> matches. So <code>0 0 1 * 1</code> fires on the 1st of every month <i>and</i> on every Monday. Keep one field as <code>*</code> if you want a single, predictable condition. All cron times are UTC with no timezone/DST support.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> My required check is a <code>paths</code>-filtered job and PRs are stuck — why? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A run skipped by <code>paths</code>/<code>paths-ignore</code> (or by <code>[skip ci]</code>) never reports its status, so a <b>required</b> status check stays pending forever and blocks merge. Either don't make a path-filtered job required, or keep the workflow triggering on all changes and short-circuit inside the jobs so the check still reports success.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do I make one <code>push</code> config handle both branch commits and version tags? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>A <code>push</code> with only a <code>branches</code> filter ignores tag pushes entirely. Add an explicit <code>tags</code> filter (e.g. <code>tags: ["v*"]</code>) alongside <code>branches</code>, or split into separate <code>push:</code> handling. Remember <code>branches</code> and <code>paths</code> on the same push are ANDed, while a restricted day-of-month/day-of-week in cron is ORed — different defaults for different filters.</p></div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="02-workflow-syntax.html"><small>← Previous</small><b>02 · Workflow Syntax</b></a>
+        <a class="next" href="04-expressions-contexts.html"><small>Next →</small><b>04 · Expressions &amp; Contexts</b></a>
+      </div>
+      <p class="foot">Module 03 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

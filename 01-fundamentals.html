@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 · Fundamentals &amp; Architecture — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>01 · Fundamentals &amp; Architecture</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 01 · Fundamentals &amp; Architecture</div>
+      <h1>01 · Fundamentals &amp; Architecture</h1>
+      <p class="lead">This module builds the mental model everything else rests on: the complete GitHub Actions object model — from repository down to individual steps — and exactly how a single run is scheduled and executed on ephemeral runners. Master this and every later module (syntax, triggers, security, reusable workflows) becomes a matter of detail rather than mystery.</p>
+
+      <h2>The Component Hierarchy</h2>
+      <p>GitHub Actions is a workflow automation platform built directly into your repository. Its building blocks nest in a strict containment hierarchy. A <b>repository</b> holds one or more <b>workflows</b>; each workflow contains one or more <b>jobs</b>; each job runs on a <b>runner</b> and executes an ordered list of <b>steps</b>; each step either runs a shell command (<span class="objref">run</span>) or invokes a reusable <b>action</b> (<span class="objref">uses</span>).</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+  R[Repository] --> W1[Workflow<br/>ci.yml]
+  R --> W2[Workflow<br/>release.yml]
+  W1 --> J1[Job: build]
+  W1 --> J2[Job: test]
+  J1 --> S1[Step: run<br/>npm build]
+  J1 --> S2[Step: uses<br/>actions/checkout@v4]
+  J2 --> S3[Step: run<br/>npm test]
+  J1 -.runs on.-> RN1[Runner VM]
+  J2 -.runs on.-> RN2[Runner VM]
+        </div>
+        <div class="cap">Figure 1.1 — The containment hierarchy: Repo → Workflows → Jobs → Steps (run | uses), each job scheduled onto its own runner.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concept</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td><b>Workflow</b></td><td>An automated process defined by a YAML file in <span class="objref">.github/workflows/</span>. Triggered by events, it contains one or more jobs.</td></tr>
+            <tr><td><b>Event</b></td><td>A repository or external activity that triggers a workflow (e.g. <span class="objref">push</span>, <span class="objref">pull_request</span>, <span class="objref">schedule</span>, <span class="objref">workflow_dispatch</span>).</td></tr>
+            <tr><td><b>Job</b></td><td>A set of steps that execute on the same runner. Jobs run in parallel by default and can declare dependencies with <span class="objref">needs</span>.</td></tr>
+            <tr><td><b>Step</b></td><td>An individual task inside a job. It either runs a command (<span class="objref">run</span>) or uses an action (<span class="objref">uses</span>). Steps in a job share the same filesystem and run sequentially.</td></tr>
+            <tr><td><b>Action</b></td><td>A reusable, packaged unit of logic (JavaScript, Docker container, or composite) invoked with <span class="objref">uses</span>. The smallest portable building block.</td></tr>
+            <tr><td><b>Runner</b></td><td>The server/VM that executes a job. Either GitHub-hosted (fresh, ephemeral) or self-hosted (you manage it).</td></tr>
+            <tr><td><b>Marketplace</b></td><td>The public catalog of published actions you can reference by <span class="objref">owner/repo@ref</span>.</td></tr>
+            <tr><td><b>Artifact</b></td><td>Files produced by a job and persisted after it ends, so other jobs or humans can download them (build outputs, test reports, binaries).</td></tr>
+            <tr><td><b>Cache</b></td><td>Reusable dependency/data storage keyed by a hash, restored across runs to speed up jobs (e.g. <span class="objref">node_modules</span>, package caches).</td></tr>
+            <tr><td><b>Environment</b></td><td>A named deployment target (e.g. <span class="objref">staging</span>, <span class="objref">production</span>) that can carry protection rules, required reviewers, and scoped secrets.</td></tr>
+            <tr><td><b>Secret / Variable</b></td><td>Encrypted values (<span class="objref">secrets</span>) or plaintext configuration (<span class="objref">vars</span>) stored at repo/org/environment level and injected into workflows.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note"><div class="h">📝 The hierarchy is strict — and that matters</div>
+      <p>Containment only ever flows one direction: a job cannot contain another job, and a step cannot
+      contain another step. The <b>step</b> is the smallest schedulable unit you write; an <b>action</b>
+      is code a step pulls in, and an action may itself be a <em>composite</em> that bundles several
+      inner steps — but from the workflow's point of view it is still one step. Everything you configure
+      (permissions, environment, runner) attaches at the workflow, job, or step level, never below.</p></div>
+
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">📄</div><h3>Workflow scope</h3><p>Name, triggers
+        (<code>on:</code>), top-level <code>env</code>, <code>permissions</code>, <code>concurrency</code>,
+        and defaults every job inherits.</p></div>
+        <div class="feature"><div class="ico">🧱</div><h3>Job scope</h3><p><code>runs-on</code>,
+        <code>needs</code>, <code>strategy</code> (matrix), <code>environment</code>, job-level
+        <code>if</code>, and outputs consumed downstream.</p></div>
+        <div class="feature"><div class="ico">▶️</div><h3>Step scope</h3><p><code>run</code> or
+        <code>uses</code>, <code>with</code> inputs, step <code>env</code>, <code>id</code> for outputs,
+        and <code>continue-on-error</code>.</p></div>
+      </div>
+
+      <h2>Where workflows live</h2>
+      <p>Every workflow is a YAML file inside the special <span class="objref">.github/workflows/</span> directory at the root of your repository. GitHub scans this directory on every relevant event. You may have <b>as many workflow files as you like</b> — one per file, each independent — and they can respond to the same or different events. A common enterprise layout is <span class="objref">ci.yml</span>, <span class="objref">release.yml</span>, <span class="objref">codeql.yml</span>, and <span class="objref">nightly.yml</span> side by side.</p>
+
+      <div class="code-head"><span>.github/workflows/hello.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: Hello World
+on: push
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say hello
+        run: echo "Hello from GitHub Actions!"</code></pre>
+
+      <div class="callout note">
+        <div class="h">📄 Filename vs the <code>name:</code> key</div>
+        <p>The <b>filename</b> (<span class="objref">hello.yml</span>) is how the file is stored and referenced by <code>workflow_call</code>/<code>gh</code>, and it is what appears in URLs. The <b>top-level <code>name:</code> key</b> is the human-friendly label shown in the Actions tab UI. If you omit <code>name:</code>, GitHub falls back to displaying the file path. They are independent — renaming the display name never changes the file.</p>
+      </div>
+
+      <h2>Anatomy of a workflow run</h2>
+      <p>A <b>workflow run</b> is a single execution instance of a workflow. Understanding its lifecycle — from the moment an event fires to the final aggregated status — is the core of the Actions mental model.</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+  E[Event fires<br/>e.g. push] --> T{GitHub evaluates<br/>triggers &amp; filters}
+  T -- no match --> X[No run created]
+  T -- match --> RUN[Create workflow run]
+  RUN --> SCHED[Schedule jobs<br/>to runners]
+  SCHED --> VM1[Job A: fresh VM<br/>steps run top→bottom]
+  SCHED --> VM2[Job B: fresh VM<br/>steps run top→bottom]
+  VM1 --> AGG[Statuses bubble up]
+  VM2 --> AGG
+  AGG --> RES[Run conclusion:<br/>success / failure]
+        </div>
+        <div class="cap">Figure 1.2 — Lifecycle of a run: event → trigger evaluation → run creation → job scheduling on isolated runners → step execution → status aggregation.</div>
+      </div>
+
+      <p>The critical property to internalize: <b>each job runs on a clean, isolated runner</b>. On GitHub-hosted runners this is a freshly provisioned virtual machine with a standard image, wiped after the job completes. Consequences:</p>
+      <ul>
+        <li>Steps <b>within</b> a job share the same filesystem, environment, and working directory — data written by one step is visible to later steps.</li>
+        <li>Jobs <b>do not</b> share a filesystem with each other. To move data between jobs you must persist it explicitly via <b>artifacts</b> (files) or <b>cache</b> (dependencies), or pass small values through <b>job outputs</b>.</li>
+        <li>Anything you install or generate is gone once the job ends — the environment is ephemeral by design, which makes runs reproducible.</li>
+      </ul>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scope</th><th>What persists</th><th>Lifetime</th></tr></thead>
+          <tbody>
+            <tr><td>Within a step</td><td>Files, working directory, and exported shell state for that one <code>run</code></td><td>The step</td></tr>
+            <tr><td>Across steps in a job</td><td>The whole workspace/filesystem, plus <code>$GITHUB_ENV</code> and <code>$GITHUB_PATH</code> values written by earlier steps</td><td>The job</td></tr>
+            <tr><td>Across jobs</td><td>Nothing implicitly — only <b>artifacts</b>, <b>cache</b>, or <b>job outputs</b> you explicitly persist</td><td>The run (artifacts) / across runs (cache)</td></tr>
+            <tr><td>Across runs</td><td>Only <b>cache</b> entries and anything pushed to external stores (registry, cloud, releases)</td><td>Until cache eviction (~7 days idle)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn"><div class="h">⚠️ Environment variables don't cross the boundary you think</div>
+      <p>A plain <code>export FOO=bar</code> inside one <code>run</code> step is gone in the next step —
+      each <code>run</code> is a separate shell process. To pass a variable to <em>later steps</em>,
+      append it to the <code>$GITHUB_ENV</code> file; to expose a value to <em>other jobs</em>, use a
+      step <code>id</code> plus <code>$GITHUB_OUTPUT</code> and wire it through the job's
+      <code>outputs</code>.</p></div>
+
+      <h2>Jobs: parallel by default, sequential with <code>needs</code></h2>
+      <p>By default, <b>all jobs in a workflow start in parallel</b> as soon as runners are available. To impose ordering you declare dependencies with the <span class="objref">needs</span> key. A job with <code>needs: build</code> will not start until <code>build</code> completes successfully. This lets you model classic pipeline shapes — fan-out (one job triggers many parallel jobs) and fan-in (many jobs must finish before a final job runs).</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+  B[build] --> T[test]
+  B --> L[lint]
+  T --> D[deploy]
+  L --> D
+        </div>
+        <div class="cap">Figure 1.3 — Fan-out / fan-in: <code>build</code> runs first, <code>test</code> and <code>lint</code> run in parallel, and <code>deploy</code> waits for both.</div>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/pipeline.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "building"
+
+  test:
+    needs: build          # waits for build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "testing"
+
+  lint:
+    needs: build          # also waits for build (parallel with test)
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "linting"
+
+  deploy:
+    needs: [test, lint]   # fan-in: waits for BOTH
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "deploying"</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 A failed dependency stops the chain</div>
+        <p>If <code>build</code> fails, <code>test</code>, <code>lint</code>, and <code>deploy</code> are skipped by default. You can override this with an <code>if:</code> condition such as <code>if: always()</code> to run cleanup jobs even when upstream jobs fail.</p>
+      </div>
+
+      <h3>Passing data between jobs with outputs</h3>
+      <p>Because jobs are isolated, a downstream job reads an upstream job's values through the
+      <span class="objref">needs</span> context. The producing job declares <code>outputs</code> that map
+      to a step's output; the consuming job reads <code>needs.&lt;job&gt;.outputs.&lt;name&gt;</code>.</p>
+
+      <div class="code-head"><span>.github/workflows/job-outputs.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.gen.outputs.tag }}      # expose a step output as a job output
+    steps:
+      - id: gen
+        run: echo "tag=v1.2.$GITHUB_RUN_NUMBER" &gt;&gt; "$GITHUB_OUTPUT"
+
+  publish:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Publishing ${{ needs.version.outputs.tag }}"</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mechanism</th><th>Carries</th><th>Best for</th><th>Size / cost</th></tr></thead>
+          <tbody>
+            <tr><td><b>Job outputs</b></td><td>Small strings via <code>needs.&lt;job&gt;.outputs</code></td><td>Version tags, computed flags, IDs</td><td>Tiny; in-band, no storage</td></tr>
+            <tr><td><b>Artifacts</b></td><td>Files &amp; directories</td><td>Build outputs, reports, binaries to hand off or download</td><td>Larger; billed storage, retention window</td></tr>
+            <tr><td><b>Cache</b></td><td>Dependency/data trees keyed by a hash</td><td>Speeding repeat installs/builds across runs</td><td>Best-effort, evicted when idle</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip"><div class="h">💡 One job can explode into many with a matrix</div>
+      <p>A <code>strategy.matrix</code> turns a single job definition into parallel copies — one per
+      combination of values (OS × language version, for example). Each matrix leg is an independent job
+      on its own runner. Module 08 covers matrices in depth; for now, know that "one job" in YAML can
+      mean many concurrent runners at execution time.</p></div>
+
+      <h2>Steps: <code>run</code> vs <code>uses</code></h2>
+      <p>Every step does exactly one of two things. It either executes shell commands via <span class="objref">run</span>, or it invokes a packaged action via <span class="objref">uses</span>. You never combine both in the same step.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th><code>run</code></th><th><code>uses</code></th></tr></thead>
+          <tbody>
+            <tr><td>Purpose</td><td>Execute shell commands directly on the runner</td><td>Invoke a reusable, packaged action</td></tr>
+            <tr><td>Value</td><td>A script (single line or multi-line block)</td><td>A reference: <span class="objref">owner/repo@ref</span>, local path, or Docker image</td></tr>
+            <tr><td>Inputs</td><td>Environment via <code>env:</code>; shell chosen with <code>shell:</code></td><td>Passed via the <code>with:</code> map</td></tr>
+            <tr><td>Typical use</td><td>Build/test commands, custom scripts, glue logic</td><td>Checkout, language setup, upload artifacts, deploy</td></tr>
+            <tr><td>Portability</td><td>Inline, specific to this workflow</td><td>Reusable across repos and teams</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/steps.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4          # an action
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4         # an action with inputs
+        with:
+          node-version: '20'
+
+      - name: Install and build
+        run: |                              # shell commands
+          npm ci
+          npm run build</code></pre>
+
+      <p>Steps execute <b>strictly top-to-bottom</b> in the order written. A step that exits non-zero <b>fails the job</b> and skips the remaining steps — unless that step declares <span class="objref">continue-on-error: true</span>, in which case the job continues and the step is marked as a warning rather than a failure.</p>
+
+      <div class="callout warn"><div class="h">⚠️ Pin the actions you <code>uses</code></div>
+      <p>A <code>uses</code> reference is remote code executing with your token and repository access. A
+      moving tag like <code>@v4</code> is convenient but mutable — the owner can re-point it. For
+      third-party actions, pin to a full commit SHA (<code>uses: owner/action@a1b2c3d…</code>) so a
+      changed or compromised release cannot silently alter your pipeline. First-party
+      <code>actions/*</code> are lower risk, but the same principle applies in hardened environments.</p></div>
+
+      <div class="callout note"><div class="h">📝 Default shell per OS</div>
+      <p>A <code>run</code> step without an explicit <code>shell:</code> uses <code>bash</code> on Linux
+      and macOS runners and <code>pwsh</code> (PowerShell Core) on Windows. On Linux/macOS bash runs with
+      <code>set -eo pipefail</code>, so a failure mid-pipeline fails the step. Override per step or per
+      job with <code>shell: bash</code>, <code>pwsh</code>, <code>python</code>, and others when you need
+      consistent behavior across platforms.</p></div>
+
+      <h2>Runners in one minute</h2>
+      <p>A runner is the machine that actually executes a job. There are two families; module 06 covers them in depth.</p>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>GitHub-hosted</h3>
+          <p>Fresh, disposable VMs provisioned by GitHub for each job. Standard Ubuntu, Windows, and macOS images come pre-loaded with common tools. Zero maintenance, billed per minute, wiped after every job. Ideal default for most workloads.</p>
+        </div>
+        <div class="card">
+          <h3>Self-hosted</h3>
+          <p>Machines you provision and register (on-prem, cloud, or containers). You control the OS, hardware, network access, and installed software. Used for special hardware, private-network access, custom tooling, or cost control at scale. You own patching and security.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dimension</th><th>GitHub-hosted</th><th>Self-hosted</th></tr></thead>
+          <tbody>
+            <tr><td>Provisioning</td><td>Fresh VM per job, automatic</td><td>You register &amp; maintain the machine</td></tr>
+            <tr><td>State between jobs</td><td>Always wiped (ephemeral)</td><td>Persists unless you clean it up (or run ephemeral mode)</td></tr>
+            <tr><td>OS / tooling</td><td>Standard Ubuntu / Windows / macOS images</td><td>Any OS &amp; tools you install</td></tr>
+            <tr><td>Network</td><td>Public egress; no private-network access</td><td>Can reach on-prem / private VPC resources</td></tr>
+            <tr><td>Cost</td><td>Per-minute billing (free tier included)</td><td>Your own hardware/cloud cost; no per-minute fee</td></tr>
+            <tr><td>Security burden</td><td>GitHub patches the image</td><td>You own patching, isolation, and hardening</td></tr>
+            <tr><td>Best for</td><td>Most CI, open source, standard builds</td><td>Special hardware, private access, cost at scale</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger"><div class="h">🚨 Don't run self-hosted runners on public repos with untrusted PRs</div>
+      <p>A fork's pull request can execute workflow code on your runner. On a persistent self-hosted
+      runner that means an attacker's code runs on your machine and can leave state behind for the next
+      job. GitHub explicitly warns against self-hosted runners for public repositories — keep them to
+      private repos, or use strictly ephemeral runners with tight isolation.</p></div>
+
+      <h2>The default <code>GITHUB_TOKEN</code> &amp; permissions in one minute</h2>
+      <p>Module 07 goes deep on security, but you need the headline now: every workflow run automatically receives a short-lived credential.</p>
+
+      <div class="callout note">
+        <div class="h">🔐 An automatic, scoped credential per run</div>
+        <p>At the start of each run, GitHub generates a unique <span class="objref">GITHUB_TOKEN</span> (accessed as <code>${{ secrets.GITHUB_TOKEN }}</code> or the <code>github.token</code> context). It authenticates against the repository, is scoped by the workflow's <span class="objref">permissions</span> block, and <b>expires when the run finishes</b>. Follow least privilege: set <code>permissions: {}</code> or narrow scopes at the top level and grant only what each job needs (e.g. <code>contents: read</code>, <code>packages: write</code>).</p>
+      </div>
+
+      <div class="code-head"><span>.github/workflows/permissions.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">permissions:            # top-level: applies to every job unless a job overrides it
+  contents: read        # clone the repo, read files
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:        # job-level override — least privilege for just this job
+      contents: write   # create tags / releases
+      packages: write   # push to GitHub Packages
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "token is scoped and expires with the run"</code></pre>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Setting</th><th>Effect on <code>GITHUB_TOKEN</code></th></tr></thead>
+          <tbody>
+            <tr><td><code>permissions: {}</code></td><td>Removes all scopes — the token can authenticate but do nothing until you grant specific scopes back.</td></tr>
+            <tr><td><code>permissions: read-all</code></td><td>Read across all scopes; no write anywhere.</td></tr>
+            <tr><td><code>permissions: write-all</code></td><td>Full read/write — broad and rarely appropriate; avoid as a default.</td></tr>
+            <tr><td>Per-scope map</td><td>Grant exactly what a job needs, e.g. <code>contents: read</code>, <code>pull-requests: write</code>, <code>id-token: write</code> (for OIDC).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn"><div class="h">⚠️ The default token cannot trigger other workflows</div>
+      <p>By design, events created using the default <code>GITHUB_TOKEN</code> (for example a push or a
+      comment it makes) do <b>not</b> trigger further workflow runs. This prevents accidental recursive
+      loops. When you genuinely need one workflow to start another, use a Personal Access Token or a
+      GitHub App token instead — covered in module 07.</p></div>
+
+      <h2>How Actions compares to other CI systems</h2>
+      <p>If you are coming from another CI platform, the vocabulary maps cleanly onto concepts you already know.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>GitHub Actions</th><th>Jenkins</th><th>Azure Pipelines</th><th>GitLab CI</th></tr></thead>
+          <tbody>
+            <tr><td>Workflow</td><td>Pipeline (Jenkinsfile)</td><td>Pipeline (YAML)</td><td>Pipeline (<code>.gitlab-ci.yml</code>)</td></tr>
+            <tr><td>Job</td><td>Stage</td><td>Job (within a Stage)</td><td>Job (within a Stage)</td></tr>
+            <tr><td>Step</td><td>Step / <code>sh</code></td><td>Step / Task</td><td>Script line</td></tr>
+            <tr><td>Runner</td><td>Agent / Node</td><td>Agent</td><td>Runner</td></tr>
+            <tr><td>Action</td><td>Plugin / Shared Library</td><td>Task (Marketplace)</td><td>Include / Component</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concept</th><th>GitHub Actions</th><th>Jenkins</th><th>GitLab CI</th></tr></thead>
+          <tbody>
+            <tr><td>Config location</td><td><code>.github/workflows/*.yml</code> in-repo</td><td><code>Jenkinsfile</code> or UI-configured jobs</td><td><code>.gitlab-ci.yml</code> in-repo</td></tr>
+            <tr><td>Trigger model</td><td>Repository events (<code>on:</code>)</td><td>Polling, webhooks, or manual</td><td>Pipeline <code>rules</code> / <code>only</code></td></tr>
+            <tr><td>Reuse unit</td><td>Actions &amp; reusable workflows</td><td>Shared libraries / plugins</td><td>Includes / components / templates</td></tr>
+            <tr><td>Artifacts</td><td>Upload/Download artifact actions</td><td><code>archiveArtifacts</code></td><td><code>artifacts:</code> keyword</td></tr>
+            <tr><td>Secrets</td><td>Encrypted repo/org/env secrets + OIDC</td><td>Credentials plugin</td><td>CI/CD variables (masked/protected)</td></tr>
+            <tr><td>Deploy gate</td><td>Environments with required reviewers</td><td>Input step / plugins</td><td>Protected environments / manual jobs</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note"><div class="h">📝 The defining difference: events, not a build server</div>
+      <p>Traditional CI centers on a long-running server that polls or is poked to build. GitHub Actions
+      inverts that: the platform is event-driven and serverless from your side — runners appear on
+      demand, execute, and vanish. There is no controller to babysit, and the same repository events that
+      drive collaboration (push, PR, release, issues) are the exact triggers that drive automation.</p></div>
+
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between a workflow and a job? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>A <b>workflow</b> is the entire automated process defined by one YAML file in <code>.github/workflows/</code>; it is triggered by events and contains one or more jobs. A <b>job</b> is a unit inside a workflow — a set of steps that runs on a single runner. One workflow can orchestrate many jobs, running them in parallel or in a dependency graph via <code>needs</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Do jobs in the same workflow share state or filesystem? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>No. Each job runs on its own fresh, isolated runner, so jobs do <b>not</b> share a filesystem or environment. Steps within a single job do share the filesystem. To pass data between jobs you must use <b>artifacts</b> (files), <b>cache</b> (dependencies), or <b>job outputs</b> (small string values exposed through <code>needs.&lt;job&gt;.outputs</code>).</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> When would you use <code>run</code> versus <code>uses</code> in a step? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Use <code>run</code> to execute shell commands directly on the runner — build scripts, tests, custom glue logic. Use <code>uses</code> to invoke a packaged, reusable action (from the Marketplace, a local path, or a Docker image) such as <code>actions/checkout@v4</code> or <code>actions/setup-node@v4</code>. A single step is one or the other, never both.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What causes a workflow to actually run? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>An <b>event</b>. Something happens — a <code>push</code>, a <code>pull_request</code>, a scheduled <code>cron</code>, a manual <code>workflow_dispatch</code>, an API/webhook trigger, and so on — that matches the <code>on:</code> block of a workflow. GitHub evaluates the triggers and any filters (branches, paths); if they match, it creates a workflow run. Module 03 covers the full event catalog.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why is each job given a clean, isolated runner? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Isolation guarantees <b>reproducibility and security</b>. A fresh VM means no leftover state, files, or credentials from a previous run can leak into or contaminate the current one, so a workflow behaves identically whether it is the first run or the thousandth. It also enables safe parallelism — jobs cannot interfere with one another — and bounds the blast radius of a compromised step, since the environment (including the short-lived <code>GITHUB_TOKEN</code>) is destroyed when the job ends.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you make one job wait for another, and what happens if the first fails? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Declare <code>needs:</code> on the dependent job — e.g. <code>needs: build</code> or <code>needs: [test, lint]</code>. The job won't start until every listed job finishes successfully. If an upstream job fails, its dependents are <b>skipped</b> by default. To run a job regardless (cleanup, notification), add a condition like <code>if: always()</code> or <code>if: failure()</code>.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you pass a computed value from one job to another? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Use <b>job outputs</b>. In the producing job, give the step an <code>id</code>, write <code>name=value</code> to the <code>$GITHUB_OUTPUT</code> file, and map it under the job's <code>outputs:</code>. The consuming job adds <code>needs: &lt;producer&gt;</code> and reads <code>${{ needs.&lt;producer&gt;.outputs.&lt;name&gt; }}</code>. Outputs are strings only — for files, use artifacts.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why should you pin third-party actions to a commit SHA? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>A <code>uses</code> reference runs someone else's code with access to your repository and <code>GITHUB_TOKEN</code>. Tags like <code>@v4</code> are mutable — the maintainer (or an attacker who compromises the repo) can move the tag to new code. Pinning to a full commit SHA (<code>owner/action@&lt;sha&gt;</code>) freezes the exact code you reviewed, closing that supply-chain hole. You then update deliberately, ideally via Dependabot.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are the permissions of the GITHUB_TOKEN, and how do you tighten them? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>The token's default scopes depend on org/repo settings — historically permissive, but the recommended (and increasingly default) posture is read-only <code>contents</code>. Tighten with a <code>permissions:</code> block: set <code>permissions: {}</code> or <code>read-all</code> at the top level, then grant the minimum each job needs (e.g. <code>contents: write</code>, <code>packages: write</code>, <code>id-token: write</code> for OIDC). This follows least privilege and shrinks the blast radius if a step is compromised.</p></div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Can you use a self-hosted runner on a public repository? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>You technically can, but GitHub strongly advises against it. Pull requests from forks can execute workflow code on the runner; on a persistent self-hosted machine that lets untrusted code run in your environment and potentially leave artifacts for the next job to pick up. Keep self-hosted runners on private repositories, or use strictly ephemeral, isolated runners if public exposure is unavoidable.</p></div></details>
+
+      <div class="pager">
+        <a class="prev" href="index.html"><small>← Previous</small><b>00 · Home</b></a>
+        <a class="next" href="02-workflow-syntax.html"><small>Next →</small><b>02 · Workflow Syntax</b></a>
+      </div>
+      <p class="foot">Module 01 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

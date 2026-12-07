@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 · Classic Pipelines — Azure DevOps Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">AZ</div>
+      <div><b>Azure DevOps</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Modules</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Setup</a>
+      <a href="02-boards-work-management.html"><span class="num">02</span>Boards &amp; Work Management</a>
+      <a href="03-repos.html"><span class="num">03</span>Repos &amp; Branching</a>
+      <a href="04-classic-pipelines.html"><span class="num">04</span>Classic Pipelines</a>
+      <a href="05-yaml-pipelines.html"><span class="num">05</span>YAML / Scripted Pipelines</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="06-scenarios.html"><span class="num">06</span>Use Cases &amp; Scenarios</a>
+      <a href="07-interview-qa.html"><span class="num">07</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>04 · Classic Pipelines</b>
+    </div>
+
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 04 · Classic Pipelines</div>
+      <h1>04 · Classic Pipelines</h1>
+      <p class="lead">Classic pipelines are the <strong>visual, UI-driven</strong> way to build
+      and deploy. They split into a <em>Classic Build (CI)</em> pipeline and a <em>Classic
+      Release (CD)</em> pipeline. Understanding them makes the YAML in Module 05 click instantly.</p>
+
+      <!-- ============ CONCEPTS ============ -->
+      <h2>The Big Picture: Build vs Release</h2>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    subgraph CI["Classic BUILD pipeline (CI)"]
+      SRC["Source (Repo)"] --> TASKS["Tasks:<br/>restore · build · test"]
+      TASKS --> ART["Publish Artifact<br/>(drop)"]
+    end
+    subgraph CD["Classic RELEASE pipeline (CD)"]
+      ART --> DEV["Stage: Dev"]
+      DEV -->|approval| QA["Stage: QA"]
+      QA -->|approval + gate| PROD["Stage: Prod"]
+    end
+        </div>
+        <div class="cap">Figure 4.1 — Build produces an artifact; Release deploys that artifact through stages with approvals.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Classic Build (CI)</th><th>Classic Release (CD)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Goal</strong></td><td>Compile, test, package code</td><td>Deploy the package to environments</td></tr>
+            <tr><td><strong>Triggered by</strong></td><td>Commit / PR / schedule</td><td>A new build artifact / schedule / manual</td></tr>
+            <tr><td><strong>Building blocks</strong></td><td>Tasks in jobs</td><td>Stages → each with tasks</td></tr>
+            <tr><td><strong>Output</strong></td><td>Artifacts (drop)</td><td>Running software in Dev/QA/Prod</td></tr>
+            <tr><td><strong>Editor</strong></td><td>Visual designer (or YAML)</td><td>Visual designer only</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ AGENTS ============ -->
+      <h2>Agents &amp; Agent Pools</h2>
+      <p>Every job runs on an <strong>agent</strong> — a machine with the software to run your
+      build. Agents live in <strong>pools</strong>.</p>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>☁️ Microsoft-hosted</h3>
+          <p>Fresh VM per job, maintained by Microsoft (windows-latest, ubuntu-latest,
+          macOS). Zero maintenance; free minutes then pay-per-use.</p>
+          <p class="pill g">Use by default</p>
+        </div>
+        <div class="card">
+          <h3>🖥️ Self-hosted</h3>
+          <p>Your own VM/server running the agent. Needed for custom software, private network
+          access, special hardware, or long-running caches.</p>
+          <p class="pill w">Use when you need control</p>
+        </div>
+      </div>
+      <div class="callout tip"><div class="h">💡 When self-hosted?</div><p>Choose self-hosted when you must reach on-prem resources behind a firewall, need a specific toolchain/OS, want faster incremental builds via a warm cache, or exceed hosted-minute limits.</p></div>
+
+      <!-- ============ BUILD PIPELINE ============ -->
+      <h2>Building a Classic BUILD Pipeline</h2>
+      <p>Anatomy: a build pipeline is a set of <strong>tasks</strong> grouped into
+      <strong>jobs</strong>, with <strong>triggers</strong>, <strong>variables</strong> and an
+      <strong>agent pool</strong>.</p>
+
+      <ol class="steps">
+        <li>Go to <strong>Pipelines → New pipeline → Use the classic editor</strong>.</li>
+        <li>Select your repo &amp; branch as the source.</li>
+        <li>Start from a template (e.g. <em>ASP.NET</em>, <em>Node.js</em>) or <em>Empty job</em>.</li>
+        <li>Pick the <strong>Agent pool</strong> (e.g. <em>Azure Pipelines / ubuntu-latest</em>).</li>
+        <li>Add tasks: <em>NuGet/npm restore → Build → Test → Publish artifact</em>. Configure each via the form.</li>
+        <li>Open the <strong>Triggers</strong> tab → enable <em>Continuous integration</em> so every commit builds. Add <em>path/branch filters</em>.</li>
+        <li>Open <strong>Variables</strong> → add <code>buildConfiguration = Release</code>; mark secrets with the padlock.</li>
+        <li><strong>Save &amp; queue</strong> to run it.</li>
+      </ol>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concept</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Task</strong></td><td>A pre-built action (e.g. "npm", "Visual Studio Build", "Publish Build Artifacts"). Configured with inputs.</td></tr>
+            <tr><td><strong>Job</strong></td><td>A group of tasks that runs on a single agent. A pipeline can have multiple (parallel) jobs.</td></tr>
+            <tr><td><strong>Trigger</strong></td><td>What starts the build — CI (on push), PR validation, or scheduled.</td></tr>
+            <tr><td><strong>Variable</strong></td><td>Named value reused across tasks; can be secret. Grouped/shared via <strong>variable groups</strong> (backed by Key Vault).</td></tr>
+            <tr><td><strong>Artifact</strong></td><td>The published build output (a "drop") that release pipelines consume.</td></tr>
+            <tr><td><strong>Demand / capability</strong></td><td>How a job is matched to a self-hosted agent that has the required software.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ RELEASE PIPELINE ============ -->
+      <h2>Building a Classic RELEASE Pipeline</h2>
+      <p>A release pipeline takes an artifact and moves it through <strong>stages</strong>
+      (environments). Each stage has its own tasks, approvals and gates.</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    A["🎁 Artifact<br/>(from build)"] --> S1
+    subgraph S1["Stage: Dev"]
+      d1["Deploy tasks"]
+    end
+    subgraph S2["Stage: QA"]
+      pa["🔓 Pre-approval"] --> d2["Deploy + smoke tests"]
+    end
+    subgraph S3["Stage: Prod"]
+      pg["🚦 Gate: check monitoring"] --> pa2["🔓 Pre-approval (manager)"] --> d3["Deploy"]
+    end
+    S1 --> S2 --> S3
+        </div>
+        <div class="cap">Figure 4.2 — A classic release with Dev → QA → Prod, gated by approvals and gates.</div>
+      </div>
+
+      <ol class="steps">
+        <li><strong>Pipelines → Releases → New release pipeline</strong>. Start with <em>Empty job</em>.</li>
+        <li><strong>Add an artifact</strong>: select the build pipeline as the source; set the default version to <em>Latest</em>.</li>
+        <li>Enable the <strong>Continuous deployment trigger</strong> (⚡ on the artifact) so a new build auto-creates a release.</li>
+        <li>Rename Stage 1 to <strong>Dev</strong>; add deploy tasks (e.g. <em>Azure App Service Deploy</em>) and a <strong>service connection</strong> to your Azure subscription.</li>
+        <li><strong>Clone</strong> the stage to make <strong>QA</strong> and <strong>Prod</strong>.</li>
+        <li>On QA/Prod, open <strong>pre-deployment conditions</strong> → add <strong>approvers</strong> and <strong>gates</strong>.</li>
+        <li>Scope <strong>stage variables</strong> (e.g. different connection strings per environment).</li>
+        <li><strong>Create release</strong> → watch it flow through the stages.</li>
+      </ol>
+
+      <h3>Approvals vs Gates</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Approval</th><th>Gate</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Who/what decides</strong></td><td>A human clicks Approve/Reject</td><td>An automated check (query work items, REST call, Azure Monitor alert, etc.)</td></tr>
+            <tr><td><strong>Example</strong></td><td>Release manager approves Prod deploy</td><td>Block deploy if there are active Sev-1 incidents or failing health checks</td></tr>
+            <tr><td><strong>Timing</strong></td><td>Pre- or post-deployment</td><td>Pre- or post-deployment, re-evaluated on an interval</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ CLASSIC VS YAML ============ -->
+      <h2>Classic vs YAML — When to Use Which</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Classic (visual)</th><th>YAML (as-code)</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Where it lives</strong></td><td>In the Azure DevOps UI/database</td><td>In your repo (<code>azure-pipelines.yml</code>)</td></tr>
+            <tr><td><strong>Version controlled</strong></td><td>❌ No (changes not in Git)</td><td>✅ Yes — reviewed via PR</td></tr>
+            <tr><td><strong>Learning curve</strong></td><td>Gentle, form-based</td><td>Steeper, but powerful</td></tr>
+            <tr><td><strong>Reuse (templates)</strong></td><td>Limited (task groups)</td><td>Excellent (templates, parameters)</td></tr>
+            <tr><td><strong>Best for</strong></td><td>Learning, quick releases, legacy</td><td>Modern CI/CD, teams, auditability</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn"><div class="h">⚠️ Direction of travel</div><p>Microsoft steers new work toward <strong>YAML multi-stage pipelines</strong>. Learn Classic to understand the concepts and maintain existing systems, but design new pipelines in YAML (Module 05).</p></div>
+
+      <!-- ============ SCENARIO ============ -->
+      <div class="scenario">
+        <div class="head"><b>Scenario 4.1 — Ship a web app to three environments</b><span>Classic build + release</span></div>
+        <div class="body">
+          <p><strong>Goal:</strong> On every merge to <code>main</code>, build the app, then deploy
+          Dev automatically, QA after a tester approves, and Prod after the manager approves and a
+          health gate passes.</p>
+          <ol>
+            <li><strong>Build pipeline:</strong> CI trigger on <code>main</code> → restore, build, test, <em>Publish Artifact</em> "drop".</li>
+            <li><strong>Release pipeline:</strong> artifact = the build, CD trigger on.</li>
+            <li><strong>Dev</strong> stage: deploy automatically, no approval.</li>
+            <li><strong>QA</strong> stage: pre-approval = QA lead; deploy + run smoke tests.</li>
+            <li><strong>Prod</strong> stage: gate = "no active Sev-1 incidents" (Azure Monitor query) + pre-approval = Release Manager.</li>
+          </ol>
+          <p><strong>Result:</strong> A safe, auditable pipeline where every environment has the right level of control.</p>
+        </div>
+      </div>
+
+      <!-- ============ Q&A ============ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What is the difference between a build and a release pipeline? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A <strong>build (CI)</strong> pipeline compiles, tests and packages code into an
+          <em>artifact</em>. A <strong>release (CD)</strong> pipeline takes that artifact and
+          deploys it through environments (Dev → QA → Prod) with approvals and gates. Build =
+          "make the thing"; Release = "ship the thing".</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Microsoft-hosted vs self-hosted agents — how do you choose? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Use <strong>Microsoft-hosted</strong> by default — a clean VM per job with no
+          maintenance. Switch to <strong>self-hosted</strong> when you need access to private/
+          on-prem resources, custom or licensed software, specific OS/hardware, warm caches for
+          speed, or more minutes than the hosted quota allows.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What's the difference between an approval and a gate? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>An <strong>approval</strong> is a <em>human</em> decision — someone clicks
+          approve/reject before or after a stage. A <strong>gate</strong> is an
+          <em>automated</em> check — e.g. query Azure Monitor for open incidents, call a REST
+          health endpoint, or check for outstanding work items — evaluated automatically (and
+          re-evaluated on an interval) before the deployment proceeds.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you securely store a database password used by a pipeline? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Never hard-code it. Use a <strong>secret variable</strong> (padlocked) or, better, a
+          <strong>variable group linked to Azure Key Vault</strong> so the secret lives in Key
+          Vault and is pulled at runtime with proper access control and rotation. Secrets are
+          masked in logs and not exposed to forked-PR builds.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why are classic pipelines considered less maintainable than YAML? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Classic definitions live in the Azure DevOps database, not in Git — so changes
+          aren't version-controlled, code-reviewed, diffable, or restorable with the code they
+          build. YAML pipelines live in the repo (<code>azure-pipelines.yml</code>), travel with
+          branches, are reviewed via PR, and can be reused through templates. That's why new work
+          favours YAML.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="03-repos.html"><small>← Previous</small><b>03 · Repos</b></a>
+        <a class="next" href="05-yaml-pipelines.html"><small>Next →</small><b>05 · YAML Pipelines</b></a>
+      </div>
+      <p class="foot">Module 04 of 07 · Azure DevOps Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

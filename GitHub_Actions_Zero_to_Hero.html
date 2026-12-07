@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Actions — Zero to Hero</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true, theme: 'base',
+    themeVariables: {
+      primaryColor: '#ddf4ff', primaryTextColor: '#1f2328', primaryBorderColor: '#0969da',
+      lineColor: '#0969da', secondaryColor: '#eef2ff', tertiaryColor: '#f6f8fa', fontSize: '14px'
+    }
+  });
+</script>
+<style>
+  :root{
+    --brand:#1f2328; --brand2:#0969da; --accent:#8957e5;
+    --green:#1a7f37; --amber:#bf8700; --red:#cf222e; --cyan:#0891b2; --purple:#8250df;
+    --ink:#1f2328; --muted:#57606a; --bg:#f6f8fa; --card:#ffffff; --code:#0d1117; --border:#d0d7de;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+  header{position:relative;background:linear-gradient(120deg,#1f2328,#0969da 55%,#8957e5);
+    color:#fff;padding:56px 40px 90px;overflow:hidden}
+  header h1{margin:0;font-size:2.5rem;font-weight:800;letter-spacing:-.5px}
+  header p{margin:12px 0 0;font-size:1.15rem;opacity:.95;max-width:860px}
+  header .tags{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  header .tags span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600}
+  header .wave{position:absolute;bottom:-1px;left:0;width:100%}
+  .layout{display:grid;grid-template-columns:290px 1fr;gap:0;max-width:1500px;margin:0 auto}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 18px;background:#fff;border-right:1px solid var(--border)}
+  nav.toc h3{margin:6px 8px 14px;font-size:.8rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  nav.toc .lvl{margin:16px 8px 6px;font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--brand2)}
+  nav.toc a{display:block;padding:7px 10px;margin:2px 0;border-radius:8px;text-decoration:none;color:var(--ink);font-size:.9rem;transition:.15s}
+  nav.toc a:hover{background:#ddf4ff;color:var(--brand2);transform:translateX(3px)}
+  main{padding:40px 48px;min-width:0}
+  section{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:30px 34px;margin-bottom:30px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  h2{display:flex;align-items:center;gap:14px;margin:0 0 6px;font-size:1.65rem;font-weight:800}
+  h2 .ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;
+    background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;font-size:1.4rem;flex:none;box-shadow:0 4px 12px rgba(31,35,40,.35)}
+  h3{font-size:1.2rem;margin:26px 0 8px;color:#0550ae}
+  h4{margin:18px 0 6px;color:var(--brand2);text-transform:uppercase;letter-spacing:.5px;font-size:.85rem;font-weight:700}
+  .divider{height:4px;border-radius:4px;margin:14px 0 20px;background:linear-gradient(90deg,var(--brand),var(--accent),transparent)}
+  p{margin:10px 0}
+  code{background:#ddf4ff;color:#0550ae;padding:2px 7px;border-radius:6px;font-size:.88em;font-family:'Cascadia Code','Consolas',monospace}
+  pre{background:var(--code);color:#e6edf3;padding:18px 20px;border-radius:12px;overflow-x:auto;font-family:'Cascadia Code','Consolas',monospace;font-size:.86rem;line-height:1.6;margin:12px 0}
+  pre code{background:none;color:inherit;padding:0}
+  .tok-key{color:#79c0ff}.tok-str{color:#a5d6a3}.tok-cm{color:#8b98a5;font-style:italic}.tok-num{color:#f0a868}.tok-fn{color:#d2a8ff}.tok-var{color:#ffd479}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.92rem}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#eaeef2;font-weight:700;color:#0550ae}
+  tr:hover td{background:#f6f8fa}
+  .callout{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid;font-size:.94rem}
+  .callout.tip{background:#dafbe1;border-color:var(--green)}
+  .callout.warn{background:#fff8c5;border-color:var(--amber)}
+  .callout.danger{background:#ffebe9;border-color:var(--red)}
+  .callout.info{background:#ddf4ff;border-color:var(--brand2)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+  .card{border-radius:14px;padding:16px 18px;color:#fff;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+  .card b{font-size:1rem;display:block;margin-bottom:4px}
+  .c1{background:linear-gradient(135deg,#1f2328,#424a53)}
+  .c2{background:linear-gradient(135deg,#0969da,#54aeff)}
+  .c3{background:linear-gradient(135deg,#1a7f37,#2da44e)}
+  .c4{background:linear-gradient(135deg,#8250df,#a475f9)}
+  .c5{background:linear-gradient(135deg,#0891b2,#22a7c2)}
+  .mermaid{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;margin:18px 0;text-align:center}
+  .step{display:flex;gap:14px;margin:12px 0;align-items:flex-start}
+  .step .n{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+  .pill{display:inline-block;background:#ddf4ff;color:#0550ae;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:600;margin:2px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:700;color:#fff}
+  .badge.b1{background:var(--green)}.badge.b2{background:var(--amber)}.badge.b3{background:var(--red)}
+  .lead{font-size:1.05rem;color:var(--muted)}
+  kbd{background:#1f2328;color:#fff;border-radius:5px;padding:2px 8px;font-size:.8rem;font-family:monospace}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}main{padding:24px}}
+  @media print{nav.toc{display:none}.layout{grid-template-columns:1fr}header{padding:30px}section{break-inside:avoid;box-shadow:none;border:1px solid #ccc}body{background:#fff}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚀 GitHub Actions — Zero to Hero</h1>
+  <p>A complete, example-driven journey from your very first workflow to enterprise-grade CI/CD. Learn the concepts, YAML syntax, events, jobs, runners, secrets, matrix builds, reusable & composite workflows, real deployment pipelines, self-hosted runners, OIDC security, governance, and custom actions — every idea backed by copy-paste-ready YAML.</p>
+  <div class="tags">
+    <span>⚙️ CI/CD</span><span>📄 Workflow YAML</span><span>🧩 Reusable Workflows</span>
+    <span>🔐 Secrets &amp; OIDC</span><span>🏢 Enterprise</span><span>📐 Diagrams</span><span>🛠️ Real Pipelines</span><span>📖 Cheat Sheet</span>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" height="80">
+    <path fill="#f6f8fa" d="M0,40 C360,90 1080,-10 1440,40 L1440,80 L0,80 Z"/>
+  </svg>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <h3>📚 Contents</h3>
+    <div class="lvl">FOUNDATIONS</div>
+    <a href="#intro">1. What is GitHub Actions?</a>
+    <a href="#concepts">2. Core Concepts &amp; Architecture</a>
+    <a href="#firstworkflow">3. Your First Workflow</a>
+    <a href="#syntax">4. Workflow Syntax &amp; Anatomy</a>
+    <a href="#events">5. Events &amp; Triggers</a>
+    <div class="lvl">CORE MECHANICS</div>
+    <a href="#jobs">6. Jobs &amp; Runners</a>
+    <a href="#steps">7. Steps &amp; Actions</a>
+    <a href="#marketplace">8. Using &amp; Finding Actions</a>
+    <a href="#expressions">9. Expressions &amp; Contexts</a>
+    <a href="#variables">10. Variables &amp; Environment</a>
+    <a href="#secrets">11. Secrets Management</a>
+    <div class="lvl">INTERMEDIATE</div>
+    <a href="#matrix">12. Matrix Builds</a>
+    <a href="#caching">13. Caching &amp; Artifacts</a>
+    <a href="#conditionals">14. Conditionals &amp; Dependencies</a>
+    <a href="#reusable">15. Reusable Workflows</a>
+    <a href="#composite">16. Composite Actions</a>
+    <a href="#environments">17. Environments &amp; Approvals</a>
+    <div class="lvl">CI/CD PIPELINES</div>
+    <a href="#ci">18. CI Pipeline Examples</a>
+    <a href="#cd">19. CD / Deployment Pipelines</a>
+    <a href="#docker">20. Docker &amp; Containers</a>
+    <a href="#languages">21. Language Pipelines</a>
+    <div class="lvl">ENTERPRISE &amp; ADVANCED</div>
+    <a href="#selfhosted">22. Self-Hosted Runners</a>
+    <a href="#security">23. Security Hardening &amp; OIDC</a>
+    <a href="#enterprise">24. Enterprise Governance</a>
+    <a href="#customactions">25. Building Custom Actions</a>
+    <a href="#debugging">26. Debugging &amp; Troubleshooting</a>
+    <div class="lvl">APPLIED</div>
+    <a href="#bestpractices">27. Best Practices &amp; Patterns</a>
+    <a href="#cheatsheet">28. Cheat Sheet</a>
+    <a href="#qa">29. Q&amp;A &amp; Glossary</a>
+  </nav>
+
+  <main>
+
+  <!-- 1 -->
+  <section id="intro">
+    <h2><span class="ic">🚀</span> 1. What is GitHub Actions?</h2>
+    <div class="divider"></div>
+    <p class="lead">GitHub Actions is a built-in <b>automation and CI/CD platform</b> that runs workflows directly in your repository. When something happens (a push, a pull request, a schedule, a manual click), GitHub spins up a fresh virtual machine, runs your steps, and reports the result — no external CI server required.</p>
+    <div class="grid">
+      <div class="card c1"><b>🔁 CI</b>Build &amp; test every push and pull request automatically.</div>
+      <div class="card c2"><b>🚚 CD</b>Deploy to cloud, Kubernetes, or servers on success.</div>
+      <div class="card c3"><b>🤖 Automation</b>Label issues, publish releases, run cron jobs.</div>
+      <div class="card c4"><b>🧩 Marketplace</b>Thousands of ready-made reusable actions.</div>
+    </div>
+    <h3>Why teams love it</h3>
+    <ul>
+      <li><b>Native to GitHub</b> — no separate server to host or patch. Config lives as YAML in your repo.</li>
+      <li><b>Event-driven</b> — react to 30+ repository events, schedules, or manual dispatch.</li>
+      <li><b>Massive ecosystem</b> — the <span class="pill">Marketplace</span> has pre-built actions for nearly everything.</li>
+      <li><b>Free tier</b> — generous minutes for public repos; included minutes for private repos.</li>
+      <li><b>Any language, any OS</b> — Linux, Windows, macOS runners out of the box.</li>
+    </ul>
+    <div class="callout info"><b>ℹ️ Fresher-friendly definition:</b> Think of a workflow as a <i>recipe</i>. The <b>event</b> is what rings the doorbell, the <b>runner</b> is the kitchen, <b>jobs</b> are courses cooked (maybe in parallel), and <b>steps</b> are the individual cooking instructions.</p></div>
+    <div class="callout tip"><b>💡 Where it fits:</b> GitHub Actions competes with Jenkins, GitLab CI, CircleCI, and Azure Pipelines — but because it lives <i>inside</i> GitHub, it's the fastest to adopt for teams already on GitHub.</div>
+  </section>
+
+  <!-- 2 -->
+  <section id="concepts">
+    <h2><span class="ic">🏗️</span> 2. Core Concepts &amp; Architecture</h2>
+    <div class="divider"></div>
+    <p class="lead">Master these six words and the whole platform clicks into place: <b>Workflow → Event → Job → Runner → Step → Action</b>.</p>
+    <table>
+      <tr><th>Term</th><th>What it is</th></tr>
+      <tr><td><b>Workflow</b></td><td>An automated process defined in a YAML file under <code>.github/workflows/</code>. A repo can have many.</td></tr>
+      <tr><td><b>Event</b></td><td>The trigger that starts a workflow (<code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code>…).</td></tr>
+      <tr><td><b>Job</b></td><td>A set of steps that run on the <i>same</i> runner. Jobs run in parallel by default.</td></tr>
+      <tr><td><b>Runner</b></td><td>The server (VM or container) that executes a job. GitHub-hosted or self-hosted.</td></tr>
+      <tr><td><b>Step</b></td><td>A single task in a job — either a shell command (<code>run</code>) or an action (<code>uses</code>).</td></tr>
+      <tr><td><b>Action</b></td><td>A reusable, packaged unit of code you plug in with <code>uses:</code> (e.g. <code>actions/checkout</code>).</td></tr>
+    </table>
+    <h3>How the pieces connect</h3>
+    <div class="mermaid">
+flowchart TD
+    A([Event: push / PR / schedule]) --> W[Workflow file<br/>.github/workflows/ci.yml]
+    W --> J1[Job: build]
+    W --> J2[Job: test]
+    W --> J3[Job: deploy]
+    J1 --> R1[[Runner VM]]
+    J2 --> R2[[Runner VM]]
+    J3 --> R3[[Runner VM]]
+    R1 --> S1[Step: checkout]
+    R1 --> S2[Step: setup + build]
+    J3 -.needs.-> J1
+    J3 -.needs.-> J2
+    </div>
+    <div class="callout info"><b>ℹ️ Key rule:</b> each job gets a <b>fresh, clean runner</b>. Jobs don't share a filesystem unless you explicitly pass data with <b>artifacts</b> or <b>outputs</b>.</div>
+  </section>
+
+  <!-- 3 -->
+  <section id="firstworkflow">
+    <h2><span class="ic">🌱</span> 3. Your First Workflow</h2>
+    <div class="divider"></div>
+    <p class="lead">Workflows live in <code>.github/workflows/</code>. Create one file, commit it, and GitHub does the rest.</p>
+    <div class="step"><span class="n">1</span><div>Create the folder <code>.github/workflows/</code> in your repo root.</div></div>
+    <div class="step"><span class="n">2</span><div>Add a file, e.g. <code>hello.yml</code>.</div></div>
+    <div class="step"><span class="n">3</span><div>Commit &amp; push — watch it run under the repo's <b>Actions</b> tab.</div></div>
+    <pre><code><span class="tok-cm"># .github/workflows/hello.yml</span>
+<span class="tok-key">name</span>: Hello World
+<span class="tok-key">on</span>: [push]                 <span class="tok-cm"># run on every push</span>
+
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">greet</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest    <span class="tok-cm"># the runner OS</span>
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">name</span>: Say hello
+        <span class="tok-key">run</span>: echo <span class="tok-str">"Hello, GitHub Actions! 👋"</span>
+      - <span class="tok-key">name</span>: Show the runner info
+        <span class="tok-key">run</span>: |
+          echo <span class="tok-str">"Repo: $GITHUB_REPOSITORY"</span>
+          echo <span class="tok-str">"Branch: $GITHUB_REF_NAME"</span>
+          uname -a</code></pre>
+    <div class="callout tip"><b>💡 That's a complete CI pipeline skeleton.</b> Everything else in this guide is just adding richer steps, more jobs, conditions, and reusable pieces to this same shape.</div>
+    <div class="callout warn"><b>⚠️ YAML is whitespace-sensitive.</b> Use <b>spaces, never tabs</b>, and keep indentation consistent (2 spaces is the convention). A single misaligned line breaks the whole file.</div>
+  </section>
+
+  <!-- 4 -->
+  <section id="syntax">
+    <h2><span class="ic">📄</span> 4. Workflow Syntax &amp; Anatomy</h2>
+    <div class="divider"></div>
+    <p class="lead">Every workflow is built from the same top-level keys. Here's the full anatomy annotated.</p>
+    <pre><code><span class="tok-key">name</span>: CI Pipeline                 <span class="tok-cm"># display name in the Actions UI</span>
+<span class="tok-key">run-name</span>: CI for ${{ github.actor }}  <span class="tok-cm"># dynamic run title (optional)</span>
+
+<span class="tok-key">on</span>:                              <span class="tok-cm"># WHAT triggers this workflow</span>
+  <span class="tok-key">push</span>:
+    <span class="tok-key">branches</span>: [main, develop]
+    <span class="tok-key">paths</span>: [<span class="tok-str">'src/**'</span>]
+  <span class="tok-key">pull_request</span>:
+  <span class="tok-key">workflow_dispatch</span>:            <span class="tok-cm"># manual "Run workflow" button</span>
+
+<span class="tok-key">permissions</span>:                     <span class="tok-cm"># token scope (least privilege)</span>
+  <span class="tok-key">contents</span>: read
+
+<span class="tok-key">env</span>:                             <span class="tok-cm"># workflow-wide variables</span>
+  <span class="tok-key">NODE_ENV</span>: production
+
+<span class="tok-key">concurrency</span>:                     <span class="tok-cm"># cancel superseded runs</span>
+  <span class="tok-key">group</span>: ci-${{ github.ref }}
+  <span class="tok-key">cancel-in-progress</span>: true
+
+<span class="tok-key">jobs</span>:                            <span class="tok-cm"># WHAT actually runs</span>
+  <span class="tok-key">build</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">timeout-minutes</span>: 15
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"building..."</span></code></pre>
+    <table>
+      <tr><th>Key</th><th>Purpose</th></tr>
+      <tr><td><code>name</code></td><td>Human-readable workflow name.</td></tr>
+      <tr><td><code>on</code></td><td>Events that trigger the run.</td></tr>
+      <tr><td><code>permissions</code></td><td>Scopes granted to the auto <code>GITHUB_TOKEN</code>.</td></tr>
+      <tr><td><code>env</code></td><td>Environment variables (workflow / job / step level).</td></tr>
+      <tr><td><code>concurrency</code></td><td>Serialize or cancel overlapping runs.</td></tr>
+      <tr><td><code>jobs</code></td><td>The map of jobs to execute.</td></tr>
+      <tr><td><code>defaults</code></td><td>Default <code>shell</code> / <code>working-directory</code> for all steps.</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ Scope levels for <code>env</code>:</b> variables defined at the workflow, job, or step level cascade down — the most specific one wins.</div>
+  </section>
+
+  <!-- 5 -->
+  <section id="events">
+    <h2><span class="ic">⚡</span> 5. Events &amp; Triggers</h2>
+    <div class="divider"></div>
+    <p class="lead">The <code>on:</code> key decides <b>when</b> a workflow runs. There are three broad families: repository events, scheduled events, and manual/external events.</p>
+    <table>
+      <tr><th>Trigger</th><th>Fires when…</th></tr>
+      <tr><td><code>push</code></td><td>Commits are pushed to a branch or tag.</td></tr>
+      <tr><td><code>pull_request</code></td><td>A PR is opened, updated, or synchronized.</td></tr>
+      <tr><td><code>pull_request_target</code></td><td>Like PR but runs in base-repo context (careful with forks).</td></tr>
+      <tr><td><code>schedule</code></td><td>On a cron timetable (UTC).</td></tr>
+      <tr><td><code>workflow_dispatch</code></td><td>A human clicks "Run workflow" (supports inputs).</td></tr>
+      <tr><td><code>workflow_call</code></td><td>Another workflow calls this one (reusable).</td></tr>
+      <tr><td><code>release</code></td><td>A release is published/created.</td></tr>
+      <tr><td><code>issues</code> / <code>issue_comment</code></td><td>Issue activity (great for automation bots).</td></tr>
+      <tr><td><code>repository_dispatch</code></td><td>An external system triggers via the API.</td></tr>
+    </table>
+    <h3>Filtering &amp; scheduling</h3>
+    <pre><code><span class="tok-key">on</span>:
+  <span class="tok-key">push</span>:
+    <span class="tok-key">branches</span>: [main, 'release/**']    <span class="tok-cm"># branch globs</span>
+    <span class="tok-key">tags</span>: ['v*']                      <span class="tok-cm"># only version tags</span>
+    <span class="tok-key">paths-ignore</span>: ['docs/**', '**.md'] <span class="tok-cm"># skip doc-only changes</span>
+  <span class="tok-key">schedule</span>:
+    - <span class="tok-key">cron</span>: <span class="tok-str">'0 2 * * 1'</span>              <span class="tok-cm"># 02:00 UTC every Monday</span>
+  <span class="tok-key">workflow_dispatch</span>:
+    <span class="tok-key">inputs</span>:
+      <span class="tok-key">environment</span>:
+        <span class="tok-key">description</span>: <span class="tok-str">'Target env'</span>
+        <span class="tok-key">required</span>: true
+        <span class="tok-key">type</span>: choice
+        <span class="tok-key">options</span>: [staging, production]</code></pre>
+    <div class="callout tip"><b>💡 Cron syntax:</b> <code>minute hour day-of-month month day-of-week</code>. Use <a href="https://crontab.guru">crontab.guru</a> to build expressions. Scheduled times are always <b>UTC</b>.</div>
+    <div class="callout warn"><b>⚠️ Fork safety:</b> secrets are <b>not</b> passed to workflows triggered by <code>pull_request</code> from forks. Never use <code>pull_request_target</code> to run untrusted PR code with secrets.</div>
+  </section>
+
+  <!-- 6 -->
+  <section id="jobs">
+    <h2><span class="ic">🧱</span> 6. Jobs &amp; Runners</h2>
+    <div class="divider"></div>
+    <p class="lead">A <b>job</b> is a group of steps on one runner. By default jobs run <b>in parallel</b>; use <code>needs</code> to sequence them.</p>
+    <h3>Parallel vs sequential</h3>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">lint</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>: [{ <span class="tok-key">run</span>: npm run lint }]
+
+  <span class="tok-key">test</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>: [{ <span class="tok-key">run</span>: npm test }]
+
+  <span class="tok-key">deploy</span>:
+    <span class="tok-key">needs</span>: [lint, test]        <span class="tok-cm"># waits for BOTH to succeed</span>
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>: [{ <span class="tok-key">run</span>: ./deploy.sh }]</code></pre>
+    <div class="mermaid">
+flowchart LR
+    lint --> deploy
+    test --> deploy
+    deploy --> done([✅ Done])
+    </div>
+    <h3>GitHub-hosted runner labels</h3>
+    <table>
+      <tr><th>Label</th><th>OS</th></tr>
+      <tr><td><code>ubuntu-latest</code> / <code>ubuntu-22.04</code></td><td>Linux (most common, fastest, cheapest)</td></tr>
+      <tr><td><code>windows-latest</code></td><td>Windows Server</td></tr>
+      <tr><td><code>macos-latest</code></td><td>macOS (for iOS/macOS builds)</td></tr>
+    </table>
+    <h3>Passing data between jobs (outputs)</h3>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">setup</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">outputs</span>:
+      <span class="tok-key">version</span>: ${{ steps.v.outputs.value }}
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">id</span>: v
+        <span class="tok-key">run</span>: echo <span class="tok-str">"value=1.4.2"</span> &gt;&gt; <span class="tok-str">"$GITHUB_OUTPUT"</span>
+  <span class="tok-key">use</span>:
+    <span class="tok-key">needs</span>: setup
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"Building v${{ needs.setup.outputs.version }}"</span></code></pre>
+    <div class="callout info"><b>ℹ️ macOS &amp; Windows minutes cost more.</b> On private repos, macOS is billed ~10× and Windows ~2× Linux minutes. Default to Linux unless you need the platform.</div>
+  </section>
+
+  <!-- 7 -->
+  <section id="steps">
+    <h2><span class="ic">🔗</span> 7. Steps &amp; Actions</h2>
+    <div class="divider"></div>
+    <p class="lead">Steps run top-to-bottom inside a job. A step is either a <b>shell command</b> (<code>run</code>) or a <b>reusable action</b> (<code>uses</code>).</p>
+    <pre><code><span class="tok-key">steps</span>:
+  <span class="tok-cm"># 1) An action — pulled from another repo</span>
+  - <span class="tok-key">name</span>: Checkout code
+    <span class="tok-key">uses</span>: actions/checkout@v4
+
+  <span class="tok-cm"># 2) An action WITH inputs (the "with" block)</span>
+  - <span class="tok-key">name</span>: Setup Node
+    <span class="tok-key">uses</span>: actions/setup-node@v4
+    <span class="tok-key">with</span>:
+      <span class="tok-key">node-version</span>: <span class="tok-str">'20'</span>
+      <span class="tok-key">cache</span>: npm
+
+  <span class="tok-cm"># 3) A shell command</span>
+  - <span class="tok-key">name</span>: Install &amp; build
+    <span class="tok-key">run</span>: |
+      npm ci
+      npm run build
+
+  <span class="tok-cm"># 4) A command with a specific shell &amp; working dir</span>
+  - <span class="tok-key">name</span>: Run script
+    <span class="tok-key">working-directory</span>: ./api
+    <span class="tok-key">shell</span>: bash
+    <span class="tok-key">run</span>: ./scripts/test.sh</code></pre>
+    <table>
+      <tr><th>Step key</th><th>Meaning</th></tr>
+      <tr><td><code>name</code></td><td>Label shown in logs.</td></tr>
+      <tr><td><code>uses</code></td><td>Reference an action (<code>owner/repo@ref</code>).</td></tr>
+      <tr><td><code>run</code></td><td>Shell command(s) to execute.</td></tr>
+      <tr><td><code>with</code></td><td>Inputs passed to an action.</td></tr>
+      <tr><td><code>id</code></td><td>Handle to read the step's outputs.</td></tr>
+      <tr><td><code>if</code></td><td>Condition controlling whether the step runs.</td></tr>
+      <tr><td><code>continue-on-error</code></td><td>Don't fail the job if this step fails.</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Pin action versions.</b> Use <code>@v4</code> (major tag) for convenience, or a full commit SHA for maximum supply-chain security in sensitive repos.</div>
+  </section>
+
+  <!-- 8 -->
+  <section id="marketplace">
+    <h2><span class="ic">🧩</span> 8. Using &amp; Finding Actions</h2>
+    <div class="divider"></div>
+    <p class="lead">You rarely start from scratch. The <b>GitHub Marketplace</b> hosts thousands of pre-built actions — the <code>uses:</code> keyword plugs them in.</p>
+    <h3>Essential first-party actions</h3>
+    <table>
+      <tr><th>Action</th><th>What it does</th></tr>
+      <tr><td><code>actions/checkout@v4</code></td><td>Clones your repo onto the runner (nearly always step 1).</td></tr>
+      <tr><td><code>actions/setup-node@v4</code></td><td>Installs Node.js + caches npm.</td></tr>
+      <tr><td><code>actions/setup-python@v5</code></td><td>Installs Python.</td></tr>
+      <tr><td><code>actions/setup-java@v4</code></td><td>Installs a JDK.</td></tr>
+      <tr><td><code>actions/cache@v4</code></td><td>Caches dependencies between runs.</td></tr>
+      <tr><td><code>actions/upload-artifact@v4</code></td><td>Saves build output for later download/jobs.</td></tr>
+      <tr><td><code>docker/build-push-action@v6</code></td><td>Builds &amp; pushes container images.</td></tr>
+    </table>
+    <h3>Three ways to reference an action</h3>
+    <pre><code><span class="tok-key">steps</span>:
+  - <span class="tok-key">uses</span>: actions/checkout@v4                 <span class="tok-cm"># public marketplace action</span>
+  - <span class="tok-key">uses</span>: ./.github/actions/my-local-action    <span class="tok-cm"># local action in this repo</span>
+  - <span class="tok-key">uses</span>: docker://alpine:3.20                  <span class="tok-cm"># run a Docker image directly</span></code></pre>
+    <div class="callout warn"><b>⚠️ Trust &amp; pin.</b> Third-party actions run with access to your workflow. Prefer verified creators, read the source, and pin to a commit SHA for anything touching secrets or deployments.</div>
+  </section>
+
+  <!-- 9 -->
+  <section id="expressions">
+    <h2><span class="ic">🧮</span> 9. Expressions &amp; Contexts</h2>
+    <div class="divider"></div>
+    <p class="lead">The <code>${{ ... }}</code> syntax evaluates <b>expressions</b>. Inside them you read <b>contexts</b> — structured objects full of run metadata.</p>
+    <h3>Common contexts</h3>
+    <table>
+      <tr><th>Context</th><th>Holds</th><th>Example</th></tr>
+      <tr><td><code>github</code></td><td>Event &amp; repo info</td><td><code>github.sha</code>, <code>github.ref_name</code>, <code>github.actor</code></td></tr>
+      <tr><td><code>env</code></td><td>Environment variables</td><td><code>env.NODE_ENV</code></td></tr>
+      <tr><td><code>secrets</code></td><td>Encrypted secrets</td><td><code>secrets.API_KEY</code></td></tr>
+      <tr><td><code>vars</code></td><td>Configuration variables</td><td><code>vars.REGION</code></td></tr>
+      <tr><td><code>steps</code></td><td>Outputs of prior steps</td><td><code>steps.build.outputs.tag</code></td></tr>
+      <tr><td><code>needs</code></td><td>Outputs of dependency jobs</td><td><code>needs.setup.outputs.version</code></td></tr>
+      <tr><td><code>matrix</code></td><td>Current matrix values</td><td><code>matrix.os</code></td></tr>
+      <tr><td><code>runner</code></td><td>Runner details</td><td><code>runner.os</code>, <code>runner.temp</code></td></tr>
+    </table>
+    <h3>Operators &amp; functions</h3>
+    <pre><code><span class="tok-cm"># Comparisons &amp; logic</span>
+<span class="tok-key">if</span>: ${{ github.ref == 'refs/heads/main' &amp;&amp; github.event_name == 'push' }}
+
+<span class="tok-cm"># Handy built-in functions</span>
+<span class="tok-key">if</span>: ${{ contains(github.event.head_commit.message, '[skip ci]') == false }}
+<span class="tok-key">if</span>: ${{ startsWith(github.ref, 'refs/tags/') }}
+<span class="tok-key">run</span>: echo <span class="tok-str">"${{ format('Build {0} on {1}', github.run_number, runner.os) }}"</span>
+
+<span class="tok-cm"># Status check functions (used with if:)</span>
+<span class="tok-key">if</span>: ${{ success() }}      <span class="tok-cm"># default — prior steps passed</span>
+<span class="tok-key">if</span>: ${{ failure() }}      <span class="tok-cm"># a prior step failed</span>
+<span class="tok-key">if</span>: ${{ always() }}       <span class="tok-cm"># run no matter what (cleanup)</span></code></pre>
+    <div class="callout info"><b>ℹ️ <code>toJSON()</code> for debugging:</b> <code>run: echo '${{ toJSON(github) }}'</code> dumps the entire context so you can see exactly what's available.</div>
+  </section>
+
+  <!-- 10 -->
+  <section id="variables">
+    <h2><span class="ic">🔧</span> 10. Variables &amp; Environment</h2>
+    <div class="divider"></div>
+    <p class="lead">There are three flavors: <b>default env vars</b> GitHub provides, your own <b>env:</b> variables, and repo/org <b>configuration variables</b> (<code>vars</code>).</p>
+    <h3>Built-in environment variables</h3>
+    <table>
+      <tr><th>Variable</th><th>Value</th></tr>
+      <tr><td><code>GITHUB_REPOSITORY</code></td><td><code>owner/repo</code></td></tr>
+      <tr><td><code>GITHUB_REF_NAME</code></td><td>Branch or tag name</td></tr>
+      <tr><td><code>GITHUB_SHA</code></td><td>Commit SHA that triggered the run</td></tr>
+      <tr><td><code>GITHUB_ACTOR</code></td><td>User who triggered it</td></tr>
+      <tr><td><code>GITHUB_RUN_NUMBER</code></td><td>Incrementing run counter</td></tr>
+      <tr><td><code>GITHUB_WORKSPACE</code></td><td>Checkout directory path</td></tr>
+      <tr><td><code>RUNNER_OS</code></td><td><code>Linux</code> / <code>Windows</code> / <code>macOS</code></td></tr>
+    </table>
+    <h3>Defining &amp; setting variables dynamically</h3>
+    <pre><code><span class="tok-key">env</span>:
+  <span class="tok-key">APP_NAME</span>: billing-service        <span class="tok-cm"># static, workflow-wide</span>
+
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">build</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      <span class="tok-cm"># Write a value for LATER steps via $GITHUB_ENV</span>
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"TAG=$(date +%Y%m%d)-${GITHUB_SHA::7}"</span> &gt;&gt; <span class="tok-str">"$GITHUB_ENV"</span>
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"Image tag is $TAG"</span>
+
+      <span class="tok-cm"># Repo / org configuration variables (non-secret)</span>
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"Deploying to ${{ vars.AWS_REGION }}"</span>
+
+      <span class="tok-cm"># Add to PATH &amp; write step summaries</span>
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"$HOME/.local/bin"</span> &gt;&gt; <span class="tok-str">"$GITHUB_PATH"</span>
+      - <span class="tok-key">run</span>: echo <span class="tok-str">"### ✅ Build succeeded"</span> &gt;&gt; <span class="tok-str">"$GITHUB_STEP_SUMMARY"</span></code></pre>
+    <div class="callout tip"><b>💡 <code>vars</code> vs <code>secrets</code>:</b> use <b>configuration variables</b> (Settings → Secrets and variables → Variables) for non-sensitive config like regions or feature flags, and <b>secrets</b> only for credentials.</div>
+  </section>
+
+  <!-- 11 -->
+  <section id="secrets">
+    <h2><span class="ic">🔐</span> 11. Secrets Management</h2>
+    <div class="divider"></div>
+    <p class="lead">Secrets are encrypted values (API keys, tokens, passwords) you reference but never see in logs. GitHub automatically masks them in output.</p>
+    <h3>Where secrets live</h3>
+    <table>
+      <tr><th>Scope</th><th>Set at</th><th>Use for</th></tr>
+      <tr><td><b>Repository</b></td><td>Settings → Secrets and variables → Actions</td><td>Per-project credentials</td></tr>
+      <tr><td><b>Environment</b></td><td>Settings → Environments → (env) → Secrets</td><td>Deploy creds gated by approvals</td></tr>
+      <tr><td><b>Organization</b></td><td>Org Settings → Secrets</td><td>Shared across many repos</td></tr>
+    </table>
+    <h3>Using secrets</h3>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">deploy</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">name</span>: Login
+        <span class="tok-key">env</span>:
+          <span class="tok-key">API_TOKEN</span>: ${{ secrets.API_TOKEN }}     <span class="tok-cm"># inject as env var</span>
+        <span class="tok-key">run</span>: ./deploy --token <span class="tok-str">"$API_TOKEN"</span>
+
+      - <span class="tok-key">name</span>: Use directly in with:
+        <span class="tok-key">uses</span>: some/action@v1
+        <span class="tok-key">with</span>:
+          <span class="tok-key">password</span>: ${{ secrets.REGISTRY_PASSWORD }}</code></pre>
+    <div class="callout danger"><b>🚫 Never <code>echo</code> a secret</b> to reconstruct it, and never pass secrets as command-line args that show in <code>ps</code>. GitHub masks exact matches, but transformed values (base64, substrings) can leak.</div>
+    <div class="callout tip"><b>💡 The free automatic token:</b> every run gets a <code>${{ secrets.GITHUB_TOKEN }}</code> scoped to the repo — use it for GitHub API calls, pushing tags, or publishing packages without creating a PAT.</div>
+  </section>
+
+  <!-- 12 -->
+  <section id="matrix">
+    <h2><span class="ic">🔲</span> 12. Matrix Builds</h2>
+    <div class="divider"></div>
+    <p class="lead">A <b>matrix</b> runs the same job across many combinations — OS versions, language versions, browsers — in parallel. One block, dozens of runs.</p>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">test</span>:
+    <span class="tok-key">runs-on</span>: ${{ matrix.os }}
+    <span class="tok-key">strategy</span>:
+      <span class="tok-key">fail-fast</span>: false           <span class="tok-cm"># don't cancel siblings on 1 failure</span>
+      <span class="tok-key">matrix</span>:
+        <span class="tok-key">os</span>: [ubuntu-latest, windows-latest, macos-latest]
+        <span class="tok-key">node</span>: [18, 20, 22]
+        <span class="tok-key">include</span>:                 <span class="tok-cm"># add an extra one-off combo</span>
+          - { os: ubuntu-latest, node: 23, experimental: true }
+        <span class="tok-key">exclude</span>:                 <span class="tok-cm"># drop a specific combo</span>
+          - { os: macos-latest, node: 18 }
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+      - <span class="tok-key">uses</span>: actions/setup-node@v4
+        <span class="tok-key">with</span>: { node-version: <span class="tok-str">'${{ matrix.node }}'</span> }
+      - <span class="tok-key">run</span>: npm ci &amp;&amp; npm test</code></pre>
+    <div class="mermaid">
+flowchart TD
+    M[Matrix job] --> U18[ubuntu · node18]
+    M --> U20[ubuntu · node20]
+    M --> W20[windows · node20]
+    M --> Mac20[macos · node20]
+    </div>
+    <div class="callout info"><b>ℹ️ <code>fail-fast: true</code> (default)</b> cancels all remaining matrix jobs the moment one fails — great for fast feedback. Set <code>false</code> when you want the full compatibility picture.</div>
+  </section>
+
+  <!-- 13 -->
+  <section id="caching">
+    <h2><span class="ic">💾</span> 13. Caching &amp; Artifacts</h2>
+    <div class="divider"></div>
+    <p class="lead">Two different tools: <b>caching</b> speeds up runs by reusing dependencies; <b>artifacts</b> pass build outputs between jobs or let you download results.</p>
+    <div class="grid">
+      <div class="card c2"><b>💾 Cache</b>Restored automatically by key. Transient speed-up (deps, build layers).</div>
+      <div class="card c4"><b>📦 Artifact</b>Explicit upload/download. The <i>product</i> of a build (binaries, reports).</div>
+    </div>
+    <h3>Dependency caching</h3>
+    <pre><code>- <span class="tok-key">name</span>: Cache node modules
+  <span class="tok-key">uses</span>: actions/cache@v4
+  <span class="tok-key">with</span>:
+    <span class="tok-key">path</span>: ~/.npm
+    <span class="tok-key">key</span>: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+    <span class="tok-key">restore-keys</span>: ${{ runner.os }}-npm-
+
+<span class="tok-cm"># Many setup-* actions cache for you — even simpler:</span>
+- <span class="tok-key">uses</span>: actions/setup-node@v4
+  <span class="tok-key">with</span>: { node-version: 20, cache: npm }</code></pre>
+    <h3>Artifacts between jobs</h3>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">build</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">run</span>: npm run build       <span class="tok-cm"># produces ./dist</span>
+      - <span class="tok-key">uses</span>: actions/upload-artifact@v4
+        <span class="tok-key">with</span>: { name: site, path: dist/ }
+  <span class="tok-key">deploy</span>:
+    <span class="tok-key">needs</span>: build
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/download-artifact@v4
+        <span class="tok-key">with</span>: { name: site, path: dist/ }
+      - <span class="tok-key">run</span>: ./publish.sh dist/</code></pre>
+    <div class="callout tip"><b>💡 Cache key strategy:</b> include a hash of your lockfile so the cache invalidates only when dependencies actually change. <code>restore-keys</code> gives a partial fallback.</div>
+  </section>
+
+  <!-- 14 -->
+  <section id="conditionals">
+    <h2><span class="ic">🔀</span> 14. Conditionals &amp; Dependencies</h2>
+    <div class="divider"></div>
+    <p class="lead">Control <i>what</i> runs and <i>when</i> with <code>if:</code> at step or job level, plus <code>needs</code> to build dependency graphs.</p>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">deploy</span>:
+    <span class="tok-cm"># Only deploy on pushes to main</span>
+    <span class="tok-key">if</span>: github.ref == 'refs/heads/main' &amp;&amp; github.event_name == 'push'
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+
+      - <span class="tok-key">name</span>: Deploy to production
+        <span class="tok-key">run</span>: ./deploy.sh
+
+      - <span class="tok-key">name</span>: Notify on failure
+        <span class="tok-key">if</span>: failure()            <span class="tok-cm"># runs only if a prior step failed</span>
+        <span class="tok-key">run</span>: ./notify-slack.sh <span class="tok-str">"Deploy failed 🔴"</span>
+
+      - <span class="tok-key">name</span>: Always clean up
+        <span class="tok-key">if</span>: always()             <span class="tok-cm"># runs even after failure/cancel</span>
+        <span class="tok-key">run</span>: ./cleanup.sh</code></pre>
+    <div class="mermaid">
+flowchart TD
+    build --> test
+    test -->|success| deploy
+    test -->|failure| notify[Notify team]
+    deploy --> smoke[Smoke tests]
+    </div>
+    <div class="callout warn"><b>⚠️ Gotcha:</b> once any step fails, later steps are <b>skipped</b> unless they have <code>if: always()</code> or <code>if: failure()</code>. Use these for cleanup and notifications.</div>
+  </section>
+
+  <!-- 15 -->
+  <section id="reusable">
+    <h2><span class="ic">♻️</span> 15. Reusable Workflows</h2>
+    <div class="divider"></div>
+    <p class="lead">Write a pipeline once, call it from many repos or jobs. A reusable workflow uses the <code>workflow_call</code> trigger and accepts inputs &amp; secrets.</p>
+    <h3>The reusable workflow (callee)</h3>
+    <pre><code><span class="tok-cm"># .github/workflows/reusable-deploy.yml</span>
+<span class="tok-key">on</span>:
+  <span class="tok-key">workflow_call</span>:
+    <span class="tok-key">inputs</span>:
+      <span class="tok-key">environment</span>: { required: true, type: string }
+    <span class="tok-key">secrets</span>:
+      <span class="tok-key">token</span>: { required: true }
+
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">deploy</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">environment</span>: ${{ inputs.environment }}
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">run</span>: ./deploy.sh --env ${{ inputs.environment }}
+        <span class="tok-key">env</span>: { TOKEN: '${{ secrets.token }}' }</code></pre>
+    <h3>The caller</h3>
+    <pre><code><span class="tok-cm"># .github/workflows/release.yml</span>
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">call-deploy</span>:
+    <span class="tok-key">uses</span>: my-org/my-repo/.github/workflows/reusable-deploy.yml@main
+    <span class="tok-key">with</span>:
+      <span class="tok-key">environment</span>: production
+    <span class="tok-key">secrets</span>:
+      <span class="tok-key">token</span>: ${{ secrets.PROD_TOKEN }}</code></pre>
+    <div class="callout tip"><b>💡 DRY at scale:</b> keep one golden deploy/build workflow in a central repo and call it everywhere. Fix a bug once, every consumer benefits.</div>
+    <div class="callout info"><b>ℹ️ Reusable vs Composite:</b> a <b>reusable workflow</b> orchestrates whole <i>jobs</i>; a <b>composite action</b> (next section) bundles <i>steps</i> into a single step.</div>
+  </section>
+
+  <!-- 16 -->
+  <section id="composite">
+    <h2><span class="ic">🧰</span> 16. Composite Actions</h2>
+    <div class="divider"></div>
+    <p class="lead">A composite action packages several steps into one reusable <code>uses:</code> step. Perfect for a repeated setup sequence.</p>
+    <pre><code><span class="tok-cm"># .github/actions/setup-app/action.yml</span>
+<span class="tok-key">name</span>: Setup App
+<span class="tok-key">description</span>: Checkout, install Node, restore cache
+<span class="tok-key">inputs</span>:
+  <span class="tok-key">node-version</span>:
+    <span class="tok-key">description</span>: Node version
+    <span class="tok-key">default</span>: <span class="tok-str">'20'</span>
+<span class="tok-key">runs</span>:
+  <span class="tok-key">using</span>: composite
+  <span class="tok-key">steps</span>:
+    - <span class="tok-key">uses</span>: actions/checkout@v4
+    - <span class="tok-key">uses</span>: actions/setup-node@v4
+      <span class="tok-key">with</span>:
+        <span class="tok-key">node-version</span>: ${{ inputs.node-version }}
+        <span class="tok-key">cache</span>: npm
+    - <span class="tok-key">run</span>: npm ci
+      <span class="tok-key">shell</span>: bash</code></pre>
+    <h3>Using it</h3>
+    <pre><code><span class="tok-key">steps</span>:
+  - <span class="tok-key">uses</span>: ./.github/actions/setup-app
+    <span class="tok-key">with</span>: { node-version: '22' }
+  - <span class="tok-key">run</span>: npm test</code></pre>
+    <div class="callout warn"><b>⚠️ In composite actions</b> every <code>run</code> step <b>must declare</b> <code>shell:</code>. It's a common first-timer error.</div>
+  </section>
+
+  <!-- 17 -->
+  <section id="environments">
+    <h2><span class="ic">🌍</span> 17. Environments &amp; Approvals</h2>
+    <div class="divider"></div>
+    <p class="lead"><b>Environments</b> (staging, production) add deployment gates: required reviewers, wait timers, branch restrictions, and environment-scoped secrets.</p>
+    <pre><code><span class="tok-key">jobs</span>:
+  <span class="tok-key">deploy-prod</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">environment</span>:
+      <span class="tok-key">name</span>: production
+      <span class="tok-key">url</span>: https://app.example.com    <span class="tok-cm"># shown in the UI after deploy</span>
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+      - <span class="tok-key">run</span>: ./deploy.sh
+        <span class="tok-key">env</span>:
+          <span class="tok-key">DEPLOY_KEY</span>: ${{ secrets.DEPLOY_KEY }}   <span class="tok-cm"># env-scoped secret</span></code></pre>
+    <h3>Protection rules (set in the UI)</h3>
+    <table>
+      <tr><th>Rule</th><th>Effect</th></tr>
+      <tr><td><b>Required reviewers</b></td><td>Job pauses until a human approves.</td></tr>
+      <tr><td><b>Wait timer</b></td><td>Delay N minutes before deploying (bake time).</td></tr>
+      <tr><td><b>Deployment branches</b></td><td>Only <code>main</code> or tags may deploy here.</td></tr>
+      <tr><td><b>Environment secrets</b></td><td>Credentials only this environment can read.</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Approval gate pattern:</b> point your production job at an <code>environment</code> with required reviewers — GitHub then blocks the deploy with a big "Review deployments" button until someone signs off.</div>
+  </section>
+
+  <!-- 18 -->
+  <section id="ci">
+    <h2><span class="ic">✅</span> 18. CI Pipeline Examples</h2>
+    <div class="divider"></div>
+    <p class="lead">A Continuous Integration pipeline validates every change: checkout → install → lint → test → build. Here's a complete, production-shaped Node.js CI.</p>
+    <pre><code><span class="tok-cm"># .github/workflows/ci.yml</span>
+<span class="tok-key">name</span>: CI
+<span class="tok-key">on</span>:
+  <span class="tok-key">push</span>: { branches: [main] }
+  <span class="tok-key">pull_request</span>:
+
+<span class="tok-key">permissions</span>: { contents: read }
+<span class="tok-key">concurrency</span>:
+  <span class="tok-key">group</span>: ci-${{ github.ref }}
+  <span class="tok-key">cancel-in-progress</span>: true
+
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">quality</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+      - <span class="tok-key">uses</span>: actions/setup-node@v4
+        <span class="tok-key">with</span>: { node-version: 20, cache: npm }
+      - <span class="tok-key">run</span>: npm ci
+      - <span class="tok-key">name</span>: Lint
+        <span class="tok-key">run</span>: npm run lint
+      - <span class="tok-key">name</span>: Unit tests
+        <span class="tok-key">run</span>: npm test -- --coverage
+      - <span class="tok-key">name</span>: Build
+        <span class="tok-key">run</span>: npm run build
+      - <span class="tok-key">name</span>: Upload coverage
+        <span class="tok-key">if</span>: always()
+        <span class="tok-key">uses</span>: actions/upload-artifact@v4
+        <span class="tok-key">with</span>: { name: coverage, path: coverage/ }</code></pre>
+    <div class="callout tip"><b>💡 Make it a required check:</b> in branch protection, require the <code>quality</code> job to pass before a PR can merge. That's how CI actually protects <code>main</code>.</div>
+  </section>
+
+  <!-- 19 -->
+  <section id="cd">
+    <h2><span class="ic">🚚</span> 19. CD / Deployment Pipelines</h2>
+    <div class="divider"></div>
+    <p class="lead">Continuous Deployment ships successful builds automatically. Here's a build → staging → production flow with an approval gate.</p>
+    <pre><code><span class="tok-key">name</span>: Deploy
+<span class="tok-key">on</span>:
+  <span class="tok-key">push</span>: { branches: [main] }
+
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">build</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+      - <span class="tok-key">run</span>: npm ci &amp;&amp; npm run build
+      - <span class="tok-key">uses</span>: actions/upload-artifact@v4
+        <span class="tok-key">with</span>: { name: app, path: dist/ }
+
+  <span class="tok-key">staging</span>:
+    <span class="tok-key">needs</span>: build
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">environment</span>: { name: staging, url: https://staging.example.com }
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/download-artifact@v4
+        <span class="tok-key">with</span>: { name: app, path: dist/ }
+      - <span class="tok-key">run</span>: ./deploy.sh staging
+
+  <span class="tok-key">production</span>:
+    <span class="tok-key">needs</span>: staging          <span class="tok-cm"># prod waits for staging</span>
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">environment</span>: { name: production, url: https://example.com }  <span class="tok-cm"># requires approval</span>
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/download-artifact@v4
+        <span class="tok-key">with</span>: { name: app, path: dist/ }
+      - <span class="tok-key">run</span>: ./deploy.sh production</code></pre>
+    <div class="mermaid">
+flowchart LR
+    B[Build] --> S[Deploy Staging]
+    S --> G{Approval?}
+    G -->|✅ approved| P[Deploy Production]
+    G -->|⛔ rejected| X[Stop]
+    </div>
+    <div class="callout info"><b>ℹ️ Build once, deploy many.</b> Build a single artifact and promote the <i>same</i> bytes through staging → prod. Rebuilding per environment risks drift.</div>
+  </section>
+
+  <!-- 20 -->
+  <section id="docker">
+    <h2><span class="ic">🐳</span> 20. Docker &amp; Containers</h2>
+    <div class="divider"></div>
+    <p class="lead">Build container images and push them to GitHub Container Registry (GHCR), Docker Hub, or any registry — with layer caching for speed.</p>
+    <pre><code><span class="tok-key">name</span>: Build &amp; Push Image
+<span class="tok-key">on</span>:
+  <span class="tok-key">push</span>: { branches: [main], tags: ['v*'] }
+
+<span class="tok-key">permissions</span>:
+  <span class="tok-key">contents</span>: read
+  <span class="tok-key">packages</span>: write            <span class="tok-cm"># needed to push to GHCR</span>
+
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">docker</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+
+      - <span class="tok-key">name</span>: Log in to GHCR
+        <span class="tok-key">uses</span>: docker/login-action@v3
+        <span class="tok-key">with</span>:
+          <span class="tok-key">registry</span>: ghcr.io
+          <span class="tok-key">username</span>: ${{ github.actor }}
+          <span class="tok-key">password</span>: ${{ secrets.GITHUB_TOKEN }}
+
+      - <span class="tok-key">name</span>: Extract metadata (tags, labels)
+        <span class="tok-key">id</span>: meta
+        <span class="tok-key">uses</span>: docker/metadata-action@v5
+        <span class="tok-key">with</span>:
+          <span class="tok-key">images</span>: ghcr.io/${{ github.repository }}
+
+      - <span class="tok-key">name</span>: Build &amp; push
+        <span class="tok-key">uses</span>: docker/build-push-action@v6
+        <span class="tok-key">with</span>:
+          <span class="tok-key">context</span>: .
+          <span class="tok-key">push</span>: true
+          <span class="tok-key">tags</span>: ${{ steps.meta.outputs.tags }}
+          <span class="tok-key">labels</span>: ${{ steps.meta.outputs.labels }}
+          <span class="tok-key">cache-from</span>: type=gha
+          <span class="tok-key">cache-to</span>: type=gha,mode=max</code></pre>
+    <div class="callout tip"><b>💡 <code>type=gha</code> caching</b> stores Docker layers in the Actions cache, so unchanged layers aren't rebuilt — often cutting image builds from minutes to seconds.</div>
+  </section>
+
+  <!-- 21 -->
+  <section id="languages">
+    <h2><span class="ic">🗂️</span> 21. Language Pipelines</h2>
+    <div class="divider"></div>
+    <p class="lead">The pattern is identical across stacks: <b>checkout → setup-&lt;lang&gt; → install → test</b>. Only the tool commands change.</p>
+    <h3>🐍 Python</h3>
+    <pre><code>- <span class="tok-key">uses</span>: actions/setup-python@v5
+  <span class="tok-key">with</span>: { python-version: '3.12', cache: pip }
+- <span class="tok-key">run</span>: pip install -r requirements.txt
+- <span class="tok-key">run</span>: pytest -q</code></pre>
+    <h3>☕ Java (Maven)</h3>
+    <pre><code>- <span class="tok-key">uses</span>: actions/setup-java@v4
+  <span class="tok-key">with</span>: { distribution: temurin, java-version: '21', cache: maven }
+- <span class="tok-key">run</span>: mvn -B verify</code></pre>
+    <h3>🟦 .NET</h3>
+    <pre><code>- <span class="tok-key">uses</span>: actions/setup-dotnet@v4
+  <span class="tok-key">with</span>: { dotnet-version: '8.0.x' }
+- <span class="tok-key">run</span>: dotnet restore
+- <span class="tok-key">run</span>: dotnet test --no-restore</code></pre>
+    <h3>🐹 Go</h3>
+    <pre><code>- <span class="tok-key">uses</span>: actions/setup-go@v5
+  <span class="tok-key">with</span>: { go-version: '1.22' }
+- <span class="tok-key">run</span>: go test ./...</code></pre>
+    <div class="callout info"><b>ℹ️ Once you know one, you know them all.</b> Learn the shape, and adding a new language is just swapping the <code>setup-*</code> action and the build/test commands.</div>
+  </section>
+
+  <!-- 22 -->
+  <section id="selfhosted">
+    <h2><span class="ic">🖥️</span> 22. Self-Hosted Runners</h2>
+    <div class="divider"></div>
+    <p class="lead">When you need custom hardware, private-network access, GPUs, or special software, host your own runners. You manage the machine; GitHub schedules jobs onto it.</p>
+    <h3>When to self-host</h3>
+    <table>
+      <tr><th>Reason</th><th>Why self-hosted wins</th></tr>
+      <tr><td>Private resources</td><td>Reach internal databases, VPN-only services.</td></tr>
+      <tr><td>Special hardware</td><td>GPUs, ARM, more RAM/CPU than hosted offers.</td></tr>
+      <tr><td>Cost at scale</td><td>Cheaper for very heavy, constant workloads.</td></tr>
+      <tr><td>Custom software</td><td>Pre-installed toolchains, licenses.</td></tr>
+    </table>
+    <h3>Registering &amp; targeting</h3>
+    <pre><code><span class="tok-cm"># On the machine (Settings → Actions → Runners → New):</span>
+./config.sh --url https://github.com/my-org/my-repo --token &lt;TOKEN&gt;
+./run.sh                       <span class="tok-cm"># or install as a service</span></code></pre>
+    <pre><code><span class="tok-cm"># In the workflow, target it by label:</span>
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">build</span>:
+    <span class="tok-key">runs-on</span>: [self-hosted, linux, gpu]   <span class="tok-cm"># must match ALL labels</span></code></pre>
+    <div class="callout danger"><b>🚫 Never use self-hosted runners on public repos.</b> Forked PRs could run malicious code on your infrastructure. Self-hosted = private repos only, ideally ephemeral.</div>
+    <div class="callout tip"><b>💡 Autoscaling:</b> for fleets, use <b>Actions Runner Controller (ARC)</b> on Kubernetes to spin ephemeral runners up and down on demand.</div>
+  </section>
+
+  <!-- 23 -->
+  <section id="security">
+    <h2><span class="ic">🛡️</span> 23. Security Hardening &amp; OIDC</h2>
+    <div class="divider"></div>
+    <p class="lead">CI/CD is a prime attack target. Harden it with least-privilege tokens, pinned actions, and — best of all — <b>OIDC</b> to eliminate long-lived cloud secrets entirely.</p>
+    <h3>Least-privilege token</h3>
+    <pre><code><span class="tok-key">permissions</span>:            <span class="tok-cm"># default to read-only, grant per job</span>
+  <span class="tok-key">contents</span>: read
+<span class="tok-key">jobs</span>:
+  <span class="tok-key">release</span>:
+    <span class="tok-key">permissions</span>:
+      <span class="tok-key">contents</span>: write     <span class="tok-cm"># only THIS job can push tags/releases</span>
+      <span class="tok-key">id-token</span>: write     <span class="tok-cm"># required for OIDC</span></code></pre>
+    <h3>OIDC: passwordless cloud auth</h3>
+    <p>Instead of storing static AWS/Azure/GCP keys, the runner requests a short-lived token the cloud trusts. No secrets to leak or rotate.</p>
+    <pre><code><span class="tok-cm"># Example: assume an AWS role via OIDC (no secret keys!)</span>
+- <span class="tok-key">uses</span>: aws-actions/configure-aws-credentials@v4
+  <span class="tok-key">with</span>:
+    <span class="tok-key">role-to-assume</span>: arn:aws:iam::123456789012:role/gh-deploy
+    <span class="tok-key">aws-region</span>: us-east-1</code></pre>
+    <div class="mermaid">
+sequenceDiagram
+    participant R as Runner
+    participant G as GitHub OIDC
+    participant C as Cloud (AWS/Azure/GCP)
+    R->>G: Request signed identity token
+    G-->>R: Short-lived OIDC token
+    R->>C: Present token + assume role
+    C-->>R: Temporary credentials (minutes)
+    </div>
+    <h3>Hardening checklist</h3>
+    <ul>
+      <li>✅ Set <code>permissions: {}</code> at workflow level, grant the minimum per job.</li>
+      <li>✅ Pin third-party actions to a full commit <b>SHA</b>.</li>
+      <li>✅ Prefer <b>OIDC</b> over stored cloud keys.</li>
+      <li>✅ Restrict <code>pull_request_target</code>; never checkout+run untrusted PR code with secrets.</li>
+      <li>✅ Use <b>environment protection rules</b> for production.</li>
+      <li>✅ Enable <b>secret scanning</b> &amp; <b>Dependabot</b> for action updates.</li>
+    </ul>
+    <div class="callout tip"><b>💡 OIDC is the single biggest security upgrade</b> you can make to a pipeline — it removes the entire class of "leaked long-lived cloud credentials" incidents.</div>
+  </section>
+
+  <!-- 24 -->
+  <section id="enterprise">
+    <h2><span class="ic">🏢</span> 24. Enterprise Governance</h2>
+    <div class="divider"></div>
+    <p class="lead">At org scale you need consistency, control, and cost management across hundreds of repos. GitHub provides policy layers to enforce all three.</p>
+    <table>
+      <tr><th>Control</th><th>What it governs</th></tr>
+      <tr><td><b>Allowed actions policy</b></td><td>Restrict to GitHub-authored + verified, or an explicit allow-list.</td></tr>
+      <tr><td><b>Required workflows</b></td><td>Force org-wide CI (e.g. security scan) on every repo.</td></tr>
+      <tr><td><b>Reusable workflows</b></td><td>Central "golden" pipelines every team calls.</td></tr>
+      <tr><td><b>Organization secrets/vars</b></td><td>Managed centrally, scoped to selected repos.</td></tr>
+      <tr><td><b>Runner groups</b></td><td>Control which repos can use which self-hosted runners.</td></tr>
+      <tr><td><b>Environment approvals</b></td><td>Mandatory reviewers for production deploys.</td></tr>
+      <tr><td><b>CODEOWNERS + branch protection</b></td><td>Require reviews &amp; passing checks before merge.</td></tr>
+    </table>
+    <h3>Governance architecture</h3>
+    <div class="mermaid">
+flowchart TD
+    Org[Organization / Enterprise] --> Pol[Allowed actions policy]
+    Org --> RW[Central reusable workflows]
+    Org --> Sec[Org secrets &amp; variables]
+    Org --> RG[Runner groups]
+    RW --> R1[Repo A]
+    RW --> R2[Repo B]
+    RW --> R3[Repo C]
+    </div>
+    <h3>Cost &amp; visibility</h3>
+    <ul>
+      <li><b>Spending limits</b> on Actions minutes &amp; storage per org.</li>
+      <li><b>Usage reports</b> to see which workflows burn the most minutes.</li>
+      <li>Prefer <b>Linux</b> runners; use <b>concurrency</b> to cancel redundant runs.</li>
+      <li>Add <code>timeout-minutes</code> to every job to cap runaway costs.</li>
+    </ul>
+    <div class="callout info"><b>ℹ️ Golden path pattern:</b> platform teams publish vetted reusable workflows + composite actions; product teams call them with a few inputs. Standardization without slowing anyone down.</div>
+  </section>
+
+  <!-- 25 -->
+  <section id="customactions">
+    <h2><span class="ic">🛠️</span> 25. Building Custom Actions</h2>
+    <div class="divider"></div>
+    <p class="lead">When no marketplace action fits, build your own. Three types: <b>composite</b> (bundled steps), <b>JavaScript</b> (fast, cross-OS), and <b>Docker</b> (any language/tooling).</p>
+    <table>
+      <tr><th>Type</th><th>Best for</th></tr>
+      <tr><td><b>Composite</b></td><td>Grouping existing shell/action steps (no code).</td></tr>
+      <tr><td><b>JavaScript</b></td><td>Fast startup, runs on all runner OSes, uses the Actions toolkit.</td></tr>
+      <tr><td><b>Docker</b></td><td>Custom runtime/tools; Linux runners only, slower start.</td></tr>
+    </table>
+    <h3>A JavaScript action</h3>
+    <pre><code><span class="tok-cm"># action.yml</span>
+<span class="tok-key">name</span>: Greet
+<span class="tok-key">description</span>: Greets someone
+<span class="tok-key">inputs</span>:
+  <span class="tok-key">who</span>: { description: Name, required: true, default: World }
+<span class="tok-key">outputs</span>:
+  <span class="tok-key">message</span>: { description: The greeting }
+<span class="tok-key">runs</span>:
+  <span class="tok-key">using</span>: node20
+  <span class="tok-key">main</span>: index.js</code></pre>
+    <pre><code><span class="tok-cm">// index.js</span>
+<span class="tok-key">const</span> core = <span class="tok-fn">require</span>(<span class="tok-str">'@actions/core'</span>);
+<span class="tok-key">try</span> {
+  <span class="tok-key">const</span> who = core.<span class="tok-fn">getInput</span>(<span class="tok-str">'who'</span>);
+  <span class="tok-key">const</span> msg = <span class="tok-str">`Hello, ${who}!`</span>;
+  core.<span class="tok-fn">info</span>(msg);
+  core.<span class="tok-fn">setOutput</span>(<span class="tok-str">'message'</span>, msg);
+} <span class="tok-key">catch</span> (err) {
+  core.<span class="tok-fn">setFailed</span>(err.message);
+}</code></pre>
+    <div class="callout tip"><b>💡 Publish it:</b> tag your action repo (<code>v1</code>) and optionally list it on the Marketplace so others can <code>uses: your-org/greet@v1</code>.</div>
+  </section>
+
+  <!-- 26 -->
+  <section id="debugging">
+    <h2><span class="ic">🔎</span> 26. Debugging &amp; Troubleshooting</h2>
+    <div class="divider"></div>
+    <p class="lead">When a run misbehaves, these techniques find the problem fast.</p>
+    <h3>Turn on debug logging</h3>
+    <p>Set repository <b>secrets</b> (or variables) to reveal verbose internal logs:</p>
+    <table>
+      <tr><th>Name</th><th>Value</th><th>Reveals</th></tr>
+      <tr><td><code>ACTIONS_STEP_DEBUG</code></td><td><code>true</code></td><td>Detailed step-level logs</td></tr>
+      <tr><td><code>ACTIONS_RUNNER_DEBUG</code></td><td><code>true</code></td><td>Runner &amp; job internals</td></tr>
+    </table>
+    <h3>Inline diagnostics</h3>
+    <pre><code>- <span class="tok-key">name</span>: Dump context
+  <span class="tok-key">run</span>: echo '${{ toJSON(github) }}'
+
+- <span class="tok-key">name</span>: Print all env
+  <span class="tok-key">run</span>: env | sort
+
+- <span class="tok-key">name</span>: Annotate problems
+  <span class="tok-key">run</span>: |
+    echo <span class="tok-str">"::warning file=app.js,line=10::Deprecated API"</span>
+    echo <span class="tok-str">"::error::Build broke here"</span></code></pre>
+    <table>
+      <tr><th>Symptom</th><th>Likely cause / fix</th></tr>
+      <tr><td>Workflow never runs</td><td>Wrong path (must be <code>.github/workflows/</code>), branch filter, or YAML error.</td></tr>
+      <tr><td>Secret is empty</td><td>Fork PR (secrets withheld), typo, or wrong scope.</td></tr>
+      <tr><td>Permission denied on push</td><td>Add <code>permissions: contents: write</code>.</td></tr>
+      <tr><td>Step skipped unexpectedly</td><td>A prior step failed — add <code>if: always()</code>.</td></tr>
+      <tr><td>Cache never hits</td><td>Key changes every run; hash the lockfile instead.</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Re-run with debug:</b> from a failed run, click "Re-run jobs → Enable debug logging" to get verbose output without editing anything.</div>
+  </section>
+
+  <!-- 27 -->
+  <section id="bestpractices">
+    <h2><span class="ic">⭐</span> 27. Best Practices &amp; Patterns</h2>
+    <div class="divider"></div>
+    <p class="lead">The habits that separate hobby workflows from production-grade pipelines.</p>
+    <div class="grid">
+      <div class="card c3"><b>🔒 Least privilege</b>Start <code>permissions</code> at read; grant per job.</div>
+      <div class="card c2"><b>📌 Pin versions</b>Tag or SHA-pin every action.</div>
+      <div class="card c4"><b>♻️ DRY</b>Reusable workflows + composite actions.</div>
+      <div class="card c5"><b>⏱️ Fast feedback</b>Cache deps, cancel stale runs.</div>
+    </div>
+    <table>
+      <tr><th>Practice</th><th>Why</th></tr>
+      <tr><td>Add <code>timeout-minutes</code> to every job</td><td>Prevents runaway runs &amp; cost.</td></tr>
+      <tr><td>Use <code>concurrency</code> to cancel stale runs</td><td>Saves minutes on rapid pushes.</td></tr>
+      <tr><td>Fail fast in CI, full matrix nightly</td><td>Quick PR feedback + broad coverage.</td></tr>
+      <tr><td>Build once, promote the artifact</td><td>Avoids environment drift.</td></tr>
+      <tr><td>Keep secrets out of logs &amp; args</td><td>Prevents credential leaks.</td></tr>
+      <tr><td>Name steps clearly</td><td>Readable logs = faster debugging.</td></tr>
+      <tr><td>Make CI a required status check</td><td>Nothing broken reaches <code>main</code>.</td></tr>
+      <tr><td>Prefer OIDC over stored cloud keys</td><td>No long-lived secrets to leak.</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 The golden rule:</b> a workflow should be <b>reproducible, least-privileged, and readable</b>. If a new teammate can read it top-to-bottom and understand the pipeline, you've done it right.</div>
+  </section>
+
+  <!-- 28 -->
+  <section id="cheatsheet">
+    <h2><span class="ic">📖</span> 28. Cheat Sheet</h2>
+    <div class="divider"></div>
+    <h4>Minimal workflow</h4>
+    <pre><code>name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test</code></pre>
+    <h4>Common triggers</h4>
+    <pre><code>on:
+  push: { branches: [main], tags: ['v*'] }
+  pull_request:
+  schedule: [{ cron: '0 2 * * *' }]
+  workflow_dispatch:
+  workflow_call:</code></pre>
+    <h4>Conditions &amp; status</h4>
+    <pre><code>if: github.ref == 'refs/heads/main'
+if: success() / failure() / always()
+if: startsWith(github.ref, 'refs/tags/')
+if: contains(github.event.*.labels.*.name, 'deploy')</code></pre>
+    <h4>Set data</h4>
+    <pre><code>echo "K=V" &gt;&gt; "$GITHUB_ENV"        # env for later steps
+echo "K=V" &gt;&gt; "$GITHUB_OUTPUT"     # step output
+echo "path" &gt;&gt; "$GITHUB_PATH"      # add to PATH
+echo "## Summary" &gt;&gt; "$GITHUB_STEP_SUMMARY"</code></pre>
+    <h4>Contexts</h4>
+    <pre><code>${{ github.sha }}  ${{ github.ref_name }}
+${{ github.actor }}  ${{ github.event_name }}
+${{ secrets.NAME }}  ${{ vars.NAME }}
+${{ steps.id.outputs.x }}  ${{ needs.job.outputs.y }}
+${{ matrix.os }}  ${{ runner.os }}</code></pre>
+    <h4>Permissions (least privilege)</h4>
+    <pre><code>permissions:
+  contents: read
+  packages: write
+  id-token: write   # OIDC</code></pre>
+    <h4>Essential actions</h4>
+    <pre><code>actions/checkout@v4
+actions/setup-node@v4 | setup-python@v5 | setup-java@v4
+actions/cache@v4
+actions/upload-artifact@v4 / download-artifact@v4
+docker/build-push-action@v6</code></pre>
+    <div class="callout tip"><b>💡 The one-liner starter:</b> <code>on: [push]</code> + <code>runs-on: ubuntu-latest</code> + <code>uses: actions/checkout@v4</code> is 90% of every workflow's foundation.</div>
+  </section>
+
+  <!-- 29 -->
+  <section id="qa">
+    <h2><span class="ic">🎤</span> 29. Q&amp;A &amp; Glossary</h2>
+    <div class="divider"></div>
+    <h3>Rapid-fire Q&amp;A</h3>
+    <p><b>Q: Where do workflow files go?</b><br>A: In <code>.github/workflows/</code> at the repo root, as <code>.yml</code>/<code>.yaml</code> files.</p>
+    <p><b>Q: Do jobs share files?</b><br>A: No — each job runs on a fresh runner. Pass data with <b>artifacts</b> or job <b>outputs</b>.</p>
+    <p><b>Q: How do jobs run in order?</b><br>A: By default parallel; add <code>needs: [jobA]</code> to make one wait for another.</p>
+    <p><b>Q: <code>run</code> vs <code>uses</code>?</b><br>A: <code>run</code> executes shell commands; <code>uses</code> plugs in a reusable action.</p>
+    <p><b>Q: Reusable workflow vs composite action?</b><br>A: Reusable workflows orchestrate whole <i>jobs</i>; composite actions bundle <i>steps</i> into one step.</p>
+    <p><b>Q: How do I avoid storing cloud keys?</b><br>A: Use <b>OIDC</b> with <code>id-token: write</code> to get short-lived credentials.</p>
+    <p><b>Q: Why didn't my secret work in a PR?</b><br>A: Secrets aren't shared with workflows triggered by forked PRs (security).</p>
+    <p><b>Q: How do I stop duplicate runs?</b><br>A: A <code>concurrency</code> group with <code>cancel-in-progress: true</code>.</p>
+    <p><b>Q: How do I run a workflow manually?</b><br>A: Add <code>workflow_dispatch</code> and use the "Run workflow" button.</p>
+    <p><b>Q: What is <code>GITHUB_TOKEN</code>?</b><br>A: An auto-generated, repo-scoped token for API calls — no PAT needed for most tasks.</p>
+
+    <h3>Glossary</h3>
+    <table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><b>Workflow</b></td><td>YAML automation file in <code>.github/workflows/</code></td></tr>
+      <tr><td><b>Event</b></td><td>Trigger that starts a workflow</td></tr>
+      <tr><td><b>Job</b></td><td>Group of steps on one runner</td></tr>
+      <tr><td><b>Step</b></td><td>A single command or action</td></tr>
+      <tr><td><b>Action</b></td><td>Reusable packaged unit used via <code>uses:</code></td></tr>
+      <tr><td><b>Runner</b></td><td>Machine that executes a job</td></tr>
+      <tr><td><b>Artifact</b></td><td>File(s) saved from a run</td></tr>
+      <tr><td><b>Cache</b></td><td>Reused dependencies keyed by hash</td></tr>
+      <tr><td><b>Matrix</b></td><td>Run a job across many combinations</td></tr>
+      <tr><td><b>Context</b></td><td>Object of run metadata (<code>github</code>, <code>env</code>…)</td></tr>
+      <tr><td><b>Environment</b></td><td>Named deploy target with protection rules</td></tr>
+      <tr><td><b>Reusable workflow</b></td><td>Workflow called by others via <code>workflow_call</code></td></tr>
+      <tr><td><b>Composite action</b></td><td>Action bundling multiple steps</td></tr>
+      <tr><td><b>OIDC</b></td><td>Passwordless short-lived cloud auth</td></tr>
+      <tr><td><b>GITHUB_TOKEN</b></td><td>Auto repo-scoped credential per run</td></tr>
+      <tr><td><b>Self-hosted runner</b></td><td>Your own machine executing jobs</td></tr>
+    </table>
+    <div class="callout tip"><b>🏁 You're a GitHub Actions hero.</b> Start with one YAML file, think in Events → Jobs → Steps, reuse everything, lock down permissions, and let OIDC kill your secrets. From a first "hello world" to enterprise CI/CD — that's the whole journey.</div>
+  </section>
+
+  </main>
+</div>
+</body>
+</html>

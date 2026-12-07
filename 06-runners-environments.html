@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 · Runners &amp; Environments — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>06 · Runners &amp; Environments</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 06 · Runners &amp; Environments</div>
+      <h1>06 · Runners &amp; Environments</h1>
+      <p class="lead">Every job needs a machine to run on — a <b>runner</b> — and every deployment needs governance around it — an <b>environment</b>. This module covers where jobs physically execute (GitHub-hosted vs self-hosted runners, labels, scaling) and how deployment environments add approvals, branch policies, and scoped secrets to your CD pipeline.</p>
+
+      <h2>Part A — Runners</h2>
+
+      <h2>1. GitHub-hosted runners</h2>
+      <p>A <b>GitHub-hosted runner</b> is a fresh, clean virtual machine that GitHub provisions for each job, runs your steps on, and then destroys. Because every job gets a brand-new VM, there is no state leakage between jobs, and the images come with a large set of preinstalled software (Git, Docker, language toolchains, cloud CLIs). GitHub maintains and auto-updates these images, and you are billed per minute of execution.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Label</th><th>OS image</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>ubuntu-latest</code></td><td>Ubuntu 24.04</td><td>Cheapest, fastest, most common. <code>latest</code> tracks the newest stable image.</td></tr>
+            <tr><td><code>ubuntu-24.04</code> / <code>ubuntu-22.04</code></td><td>Ubuntu 24.04 / 22.04</td><td>Pin an explicit version to avoid surprises when <code>latest</code> rolls forward.</td></tr>
+            <tr><td><code>windows-latest</code> / <code>windows-2022</code></td><td>Windows Server 2022</td><td>For .NET, MSVC, Windows-specific builds. Higher per-minute cost than Linux.</td></tr>
+            <tr><td><code>macos-latest</code> / <code>macos-14</code></td><td>macOS 14 (Apple Silicon)</td><td>Required for iOS/macOS builds. Most expensive per minute.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <div class="h">💡 Larger runners</div>
+        <p>For heavy builds, GitHub offers <b>larger runners</b> with more vCPUs and RAM, optional GPUs, and static IP ranges. They are configured at the org level with custom labels and then targeted the same way as any runner via <code>runs-on</code>.</p>
+      </div>
+
+      <h3>1.1 Standard hosted runner specs</h3>
+      <p>The <b>free/standard</b> hosted runners have fixed specifications. Linux and Windows share the same base sizing; macOS runners are larger because Apple hardware is provisioned differently. Knowing the exact numbers helps you predict whether a build will fit in memory or needs a larger runner.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Runner</th><th>vCPU</th><th>RAM</th><th>SSD</th><th>Architecture</th></tr></thead>
+          <tbody>
+            <tr><td><code>ubuntu-latest</code> / <code>ubuntu-24.04</code></td><td>4</td><td>16 GB</td><td>14 GB</td><td>x64</td></tr>
+            <tr><td><code>windows-latest</code> / <code>windows-2022</code></td><td>4</td><td>16 GB</td><td>14 GB</td><td>x64</td></tr>
+            <tr><td><code>macos-latest</code> / <code>macos-14</code></td><td>3</td><td>7 GB</td><td>14 GB</td><td>Apple Silicon (arm64)</td></tr>
+            <tr><td><code>macos-13</code></td><td>4</td><td>14 GB</td><td>14 GB</td><td>Intel (x64)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout note">
+        <div class="h">📌 Free-minute multipliers</div>
+        <p>On private repos, minutes are charged against your plan with an OS multiplier: Linux <b>×1</b>, Windows <b>×2</b>, macOS <b>×10</b>. A 10-minute macOS job therefore consumes 100 minutes of quota. Public repositories run standard hosted runners <b>free</b> of charge. Choose Linux wherever the build allows it.</p>
+      </div>
+
+      <h3>1.2 Larger runner sizes &amp; images</h3>
+      <p>Larger runners are opt-in machines managed by GitHub but sized well beyond the standard fleet. They are created in <em>Settings → Actions → Runners → New runner</em> at the org level, given a custom label (e.g. <code>ubuntu-latest-8-cores</code>), and can be configured for autoscaling, a fixed static IP range (useful for firewall allow-lists), and GPU workloads.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Capability</th><th>Standard runner</th><th>Larger runner</th></tr></thead>
+          <tbody>
+            <tr><td>vCPU options</td><td>3–4</td><td>Up to 64 (Linux/Windows)</td></tr>
+            <tr><td>RAM</td><td>7–16 GB</td><td>Up to 208 GB</td></tr>
+            <tr><td>GPU</td><td>None</td><td>Optional NVIDIA GPU (Linux)</td></tr>
+            <tr><td>Static IP</td><td>No (shared egress ranges)</td><td>Yes — assignable for allow-listing</td></tr>
+            <tr><td>Configuration</td><td>Built-in labels</td><td>Org-defined custom label + runner group</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-head"><span>larger-runner.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  heavy-build:
+    runs-on: ubuntu-latest-16-cores   # org-defined larger-runner label
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --build build -j 16</code></pre>
+
+      <h3>1.3 What's preinstalled on the images</h3>
+      <p>Hosted images ship with a broad toolchain so most jobs run with <b>no setup step</b>. The exact contents are versioned in the <code>actions/runner-images</code> repository, and each image publishes a software manifest. Common categories:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Category</th><th>Examples preinstalled</th></tr></thead>
+          <tbody>
+            <tr><td>Version control</td><td>Git, Git LFS, GitHub CLI (<code>gh</code>), Git submodule support</td></tr>
+            <tr><td>Languages</td><td>Node.js, Python, Ruby, Go, Java (multiple JDKs), .NET, PHP, Rust</td></tr>
+            <tr><td>Containers</td><td>Docker Engine, Docker Compose, Buildx, Podman (Linux)</td></tr>
+            <tr><td>Cloud CLIs</td><td>AWS CLI, Azure CLI, Google Cloud SDK, kubectl, Helm</td></tr>
+            <tr><td>Build tools</td><td>Make, CMake, Gradle, Maven, MSBuild (Windows), Xcode (macOS)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <div class="h">💡 Pin toolchains anyway</div>
+        <p>Preinstalled versions <b>drift</b> as images update weekly. For reproducible builds, don't rely on the default — use a setup action (<code>actions/setup-node@v4</code>, <code>actions/setup-python@v5</code>) to pin an exact version, and rely on preinstalled tools only for convenience commands.</p>
+      </div>
+
+      <h2>2. Self-hosted runners</h2>
+      <p>A <b>self-hosted runner</b> is a machine <em>you</em> own and register with GitHub. You reach for one when the hosted fleet cannot meet a requirement: access to a private network or on-prem service, custom or licensed software, specialized hardware (GPU, ARM, bare metal), predictable cost at very high volume, or compliance constraints that require workloads to stay inside your perimeter.</p>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>GitHub-hosted</h3>
+          <p><span class="pill g">Zero maintenance</span> Clean VM per job, preinstalled tooling, auto-patched, per-minute billing. No infrastructure to run — ideal default for most workloads.</p>
+        </div>
+        <div class="card">
+          <h3>Self-hosted</h3>
+          <p><span class="pill p">Full control</span> Your hardware, network, and software. You patch and secure it, and reuse it across jobs — best for private access, GPUs, or cost at scale.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dimension</th><th>GitHub-hosted</th><th>Self-hosted</th></tr></thead>
+          <tbody>
+            <tr><td>Maintenance</td><td>Managed by GitHub</td><td>You patch, secure, monitor</td></tr>
+            <tr><td>State between jobs</td><td>Always a clean VM</td><td>Persistent unless made ephemeral</td></tr>
+            <tr><td>Network access</td><td>Public internet only</td><td>Can reach private/on-prem systems</td></tr>
+            <tr><td>Hardware</td><td>Fixed sizes (+ larger runners)</td><td>Any hardware — GPU, ARM, bare metal</td></tr>
+            <tr><td>Cost model</td><td>Per-minute billing</td><td>Your infra cost; cheaper at high scale</td></tr>
+            <tr><td>Setup effort</td><td>None</td><td>Register, configure, maintain</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <div class="h">⚠️ Never use self-hosted runners with public repositories</div>
+        <p>On a public repo, anyone can open a fork pull request that runs workflow code on your runner. Because self-hosted runners persist state and often sit inside your network, a malicious fork PR could exfiltrate data, tamper with the machine, or pivot into your infrastructure. Self-hosted runners are safe only for private/internal repos you control.</p>
+      </div>
+
+      <h2>3. Registering &amp; labeling self-hosted runners</h2>
+      <p>Runners can be registered at the <b>repository</b>, <b>organization</b>, or <b>enterprise</b> level — higher levels let multiple repos share a pool. Registration and labeling follow a consistent flow:</p>
+      <ol class="steps">
+        <li><b>Choose the scope.</b> Add the runner under Settings → Actions → Runners at the repo, org, or enterprise level, depending on how widely it should be shared.</li>
+        <li><b>Install &amp; configure.</b> Download the runner agent, then run <code>./config.sh --url &lt;repo/org URL&gt; --token &lt;registration token&gt;</code> and start it with <code>./run.sh</code> (or install it as a service).</li>
+        <li><b>Apply custom labels.</b> During config, add labels such as <code>gpu</code>, <code>linux</code>, or <code>region-eu</code>. Labels are how workflows select the right machine. Every self-hosted runner automatically gets the <code>self-hosted</code> label plus OS/architecture labels.</li>
+        <li><b>Target it from a workflow.</b> Use an array in <code>runs-on</code> so the job only runs on a machine carrying <em>all</em> listed labels.</li>
+      </ol>
+      <div class="code-head"><span>gpu-job.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  train:
+    runs-on: [self-hosted, linux, gpu]   # must match ALL labels
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/train-model.sh</code></pre>
+      <div class="callout note">
+        <div class="h">📌 Runner groups control access</div>
+        <p>At the org/enterprise level, runners are placed into <b>runner groups</b>. A group defines which repositories (and which workflows) may use its runners — the primary access-control boundary for a shared self-hosted fleet.</p>
+      </div>
+
+      <h3>3.1 Registration tokens vs just-in-time (JIT) config</h3>
+      <p>There are two ways to bring a runner online, and they have very different security properties. A classic <b>registration token</b> is short-lived but produces a <em>persistent</em> runner that keeps polling for jobs. A <b>just-in-time (JIT) runner</b> is generated from the REST API, encodes its config in a single-use token, and is designed to run exactly one job then vanish.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Aspect</th><th>Registration token (<code>config.sh</code>)</th><th>Just-in-time (JIT)</th></tr></thead>
+          <tbody>
+            <tr><td>Lifetime</td><td>Persistent — reused across many jobs</td><td>Single job, then deregisters</td></tr>
+            <tr><td>Config source</td><td>Interactive/CLI at registration</td><td>REST API returns encoded config</td></tr>
+            <tr><td>Reuse of token</td><td>Token valid for ~1 hour, multi-use</td><td>Config is single-use</td></tr>
+            <tr><td>Best for</td><td>Long-lived pools you manage manually</td><td>Autoscaled, ephemeral, zero-trust fleets</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-head"><span>jit-runner.sh</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-bash"># Ask the API for a single-use JIT runner config, then launch it.
+gh api -X POST /repos/OWNER/REPO/actions/runners/generate-jitconfig \
+  -f name="jit-$(uuidgen)" \
+  -F "runner_group_id=1" \
+  -f 'labels[]=self-hosted' -f 'labels[]=linux' \
+  --jq '.encoded_jit_config' &gt; jit.txt
+
+./run.sh --jitconfig "$(cat jit.txt)"   # runs one job, then exits</code></pre>
+      <div class="callout tip">
+        <div class="h">💡 Ephemeral flag for classic registration</div>
+        <p>If you register the classic way but still want one-job-per-runner behavior, pass <code>--ephemeral</code> to <code>config.sh</code>. The runner automatically deregisters after completing a single job, so a fresh machine handles the next one — the foundation of clean, leak-free autoscaling.</p>
+      </div>
+
+      <h3>3.2 Runner groups for access control</h3>
+      <p>When a self-hosted fleet is shared across an org, <b>runner groups</b> decide who may use which machines. A group has two access dimensions: which <em>repositories</em> can target it, and (at enterprise level) which <em>organizations</em>. You can further restrict a group to <em>selected workflows</em> only, so, for example, only a vetted <code>deploy.yml</code> from a trusted repo can land on production-network runners.</p>
+      <div class="callout warn">
+        <div class="h">⚠️ Default group is open</div>
+        <p>Every runner starts in the <b>Default</b> group, which is accessible to all repos in the org. For any runner that touches sensitive networks, create a dedicated group scoped to <em>selected repositories</em> and move it there — do not leave production-adjacent runners in Default.</p>
+      </div>
+
+      <h2>4. Runner scaling</h2>
+      <p>A single long-lived runner does not scale to bursty CI load, and reusing a machine across jobs risks state leakage. The answer is <b>ephemeral runners</b> — each runner accepts exactly one job then deregisters — combined with autoscaling.</p>
+      <div class="callout note">
+        <div class="h">📌 Actions Runner Controller (ARC)</div>
+        <p>For Kubernetes, the <b>Actions Runner Controller (ARC)</b> autoscales a pool of ephemeral, containerized runners: it watches for queued jobs and spins runner pods up and down to match demand. This gives you clean, isolated environments per job (like hosted runners) while keeping the control, cost, and network access of self-hosted infrastructure.</p>
+      </div>
+
+      <h3>4.1 How ARC works</h3>
+      <p>ARC is an official Kubernetes operator installed via Helm. You define a <b>runner scale set</b> (the <code>gha-runner-scale-set</code> chart) that authenticates to GitHub as a GitHub App or PAT and registers a listener. When jobs queue for the scale set's labels, the controller creates ephemeral runner pods; when the queue drains, pods are torn down. Each pod runs exactly one job — matching the JIT model — so there is no state leakage.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concept</th><th>Role in ARC</th></tr></thead>
+          <tbody>
+            <tr><td><code>gha-runner-scale-set-controller</code></td><td>The operator; reconciles desired vs actual runner pods.</td></tr>
+            <tr><td>Runner scale set</td><td>A named, labeled pool. Its name becomes the <code>runs-on</code> value.</td></tr>
+            <tr><td>Listener pod</td><td>Long-poll connection to GitHub that reports queued-job demand.</td></tr>
+            <tr><td>Ephemeral runner pod</td><td>Created per job, runs once (JIT), then is deleted.</td></tr>
+            <tr><td><code>minRunners</code> / <code>maxRunners</code></td><td>Floor (warm capacity) and ceiling (cost cap) for autoscaling.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-head"><span>install-arc.sh</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-bash"># 1) Install the controller
+helm install arc \
+  --namespace arc-systems --create-namespace \
+  oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set-controller
+
+# 2) Install a scale set — its name is the runs-on label
+helm install arc-runner-set \
+  --namespace arc-runners --create-namespace \
+  --set githubConfigUrl="https://github.com/my-org" \
+  --set githubConfigSecret.github_token="$GH_TOKEN" \
+  --set minRunners=1 --set maxRunners=20 \
+  oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set</code></pre>
+      <div class="code-head"><span>uses-arc.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: arc-runner-set    # the Helm release / scale-set name
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test</code></pre>
+      <div class="callout note">
+        <div class="h">📌 dind vs Kubernetes mode</div>
+        <p>If jobs build containers, ARC needs a container engine. <b>Docker-in-Docker (dind)</b> runs a privileged Docker sidecar in each runner pod; <b>Kubernetes mode</b> instead has the runner spawn step-container workloads as sibling pods (no privileged Docker). Kubernetes mode is more secure but requires steps compatible with that execution model.</p>
+      </div>
+
+      <h2>5. Job execution model recap</h2>
+      <p>Regardless of runner type, each job follows the same lifecycle: it waits in a queue, GitHub matches it to an available runner whose labels satisfy <code>runs-on</code>, a fresh workspace is prepared, the steps run in order, and then the workspace (or whole VM) is cleaned up. Independent jobs run in parallel across as many runners as are available.</p>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+  A["Job queued"] --> B{"Match runner<br/>by labels"}
+  B --> C["Fresh workspace<br/>prepared"]
+  C --> D["Steps run<br/>in order"]
+  D --> E["Upload logs /<br/>artifacts"]
+  E --> F["Clean up<br/>workspace / VM"]
+        </div>
+        <div class="cap">Figure 6.1 — The lifecycle of a single job on a runner.</div>
+      </div>
+
+      <h3>5.1 Lifecycle phases in detail</h3>
+      <p>Each job passes through well-defined phases. Understanding them explains where timeouts, concurrency limits, and cleanup hooks apply.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Phase</th><th>What happens</th><th>Controls that apply</th></tr></thead>
+          <tbody>
+            <tr><td>Queued</td><td>Job waits for a matching, idle runner.</td><td>Concurrency, runner availability, <code>concurrency:</code> group</td></tr>
+            <tr><td>Runner assigned</td><td>Labels satisfy <code>runs-on</code>; job is dispatched.</td><td>Labels, runner groups, max parallel</td></tr>
+            <tr><td>Set up job</td><td>Workspace prepared, secrets injected, containers pulled.</td><td>Environment protection gates evaluate here</td></tr>
+            <tr><td>Run steps</td><td>Steps execute in order; a failed step stops the rest.</td><td><code>timeout-minutes</code>, <code>continue-on-error</code>, <code>if:</code></td></tr>
+            <tr><td>Post &amp; cleanup</td><td>Actions run their <code>post:</code> hooks; caches saved.</td><td>Always runs, even on cancel/failure</td></tr>
+            <tr><td>Complete</td><td>Logs and artifacts finalized; runner freed or destroyed.</td><td>Artifact retention, ephemeral teardown</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout note">
+        <div class="h">📌 Default and maximum timeouts</div>
+        <p>A job defaults to a <b>6-hour</b> maximum before GitHub cancels it. Always set a realistic <code>timeout-minutes</code> so a hung step frees the runner quickly instead of burning minutes. The whole workflow run also has a <b>35-day</b> ceiling once anything (like an approval gate) puts it in a waiting state.</p>
+      </div>
+
+      <h2>Part B — Environments</h2>
+
+      <h2>6. Deployment Environments</h2>
+      <p>An <b>environment</b> (for example <code>dev</code>, <code>staging</code>, or <code>production</code>) is a named deployment target you attach to a job with the <code>environment:</code> key. It is the primary governance feature for continuous delivery, giving you three things at once:</p>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🔐</div><h3>Scoped secrets &amp; variables</h3><p>Secrets and variables defined on the environment are only exposed to jobs that reference it.</p></div>
+        <div class="feature"><div class="ico">🛡️</div><h3>Protection rules</h3><p>Required reviewers, wait timers, and branch policies gate deployments before they run.</p></div>
+        <div class="feature"><div class="ico">📜</div><h3>Deployment history &amp; URL</h3><p>Each deployment is recorded, with an optional live URL surfaced in the UI.</p></div>
+      </div>
+      <div class="code-head"><span>deploy.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.example.com     # shown on the deployment record
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh
+        env:
+          API_TOKEN: ${{ secrets.API_TOKEN }}   # environment-scoped secret</code></pre>
+
+      <h2>7. Environment protection rules</h2>
+      <p>Protection rules are configured on the environment (Settings → Environments) and enforced automatically whenever a job targets it. A job that hits an unmet rule <b>pauses</b> and is recorded as "waiting" until the rule is satisfied — for example, until a reviewer approves it.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rule</th><th>What it does</th></tr></thead>
+          <tbody>
+            <tr><td>Required reviewers</td><td>The job pauses until a named person or team manually approves the deployment (up to 6 reviewers).</td></tr>
+            <tr><td>Wait timer</td><td>Delays the deployment by a set number of minutes — a cooling-off window to allow a cancel.</td></tr>
+            <tr><td>Deployment branch policy</td><td>Restricts which branches/tags may deploy to the environment (e.g. only <code>main</code> or release tags).</td></tr>
+            <tr><td>Custom protection rules</td><td>Third-party apps (observability, change management) can gate deployments via the deployment protection API.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+  A["deploy-production job starts"] --> B{"Protection rule:<br/>required reviewers"}
+  B -->|Waiting for approval| C["Job paused ⏸"]
+  C --> D{"Reviewer decision"}
+  D -->|Approved ✅| E["Steps run → deploy"]
+  D -->|Rejected ❌| F["Job fails / cancelled"]
+        </div>
+        <div class="cap">Figure 6.2 — A deploy job held at an approval gate until a reviewer decides.</div>
+      </div>
+
+      <h3>7.1 Protection-rule reference</h3>
+      <p>Each rule has specific behavior worth knowing precisely when you design a release process.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rule</th><th>Limits / options</th><th>Gotcha</th></tr></thead>
+          <tbody>
+            <tr><td>Required reviewers</td><td>Up to 6 users/teams; any one (by default) can approve.</td><td>The person who triggered the run <em>can</em> be prevented from self-approving via a setting.</td></tr>
+            <tr><td>Wait timer</td><td>0–43,200 minutes (30 days) of forced delay.</td><td>Time is counted while the job is in the waiting state, not from workflow start.</td></tr>
+            <tr><td>Deployment branch policy</td><td>All branches, protected branches only, or a custom name/tag pattern list.</td><td>A run from a disallowed branch is blocked before any step, and secrets stay hidden.</td></tr>
+            <tr><td>Allow administrators to bypass</td><td>Toggle whether admins can skip the wait/review.</td><td>Bypass events are still recorded in the deployment log.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-head"><span>branch-policy.txt</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Custom deployment branch policy patterns (set in the environment UI):
+main            # only the main branch may deploy here
+releases/*      # any single-segment release branch
+v[0-9]*         # tags/branches that start with v1, v2, ...</code></pre>
+
+      <h3>7.2 Custom protection rules &amp; deployment gates</h3>
+      <p><b>Custom protection rules</b> (deployment gates) let an external GitHub App approve or reject a deployment automatically. When the job reaches the environment, GitHub calls the app; the app inspects your own signals — error budget, change-freeze calendar, an open incident, a passing load test — and returns approve or reject through the deployment protection API. This moves the gate from a human click to a policy engine.</p>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+  A["Deploy reaches<br/>environment"] --&gt; B["GitHub calls<br/>protection app"]
+  B --&gt; C{"App checks<br/>external signals"}
+  C --&gt;|"Approve"| D["Deployment proceeds"]
+  C --&gt;|"Reject"| E["Deployment blocked"]
+        </div>
+        <div class="cap">Figure 6.3 — A custom deployment gate delegating the approve/reject decision to an external app.</div>
+      </div>
+      <div class="callout tip">
+        <div class="h">💡 Combine gates</div>
+        <p>Rules stack. A production environment can require a <b>wait timer</b>, a <b>human reviewer</b>, <b>and</b> a custom observability gate simultaneously — the deployment proceeds only when <em>all</em> configured rules pass. Layering an automated gate under a human approver gives you both speed and a final sign-off.</p>
+      </div>
+
+      <h2>8. Environment secrets &amp; variables vs repo/org level</h2>
+      <p>Secrets and variables can be defined at three scopes. When the same name exists at more than one scope, the <b>most specific</b> value wins for a job referencing an environment.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scope</th><th>Available to</th><th>Precedence</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td>Organization</td><td>Repos the secret policy allows</td><td>Lowest</td><td>Shared, org-wide values (e.g. a common registry).</td></tr>
+            <tr><td>Repository</td><td>All jobs in the repo</td><td>Middle</td><td>Repo-wide config not tied to a target.</td></tr>
+            <tr><td>Environment</td><td><b>Only</b> jobs that reference that environment</td><td>Highest</td><td>Target-specific, protected credentials (prod tokens).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <div class="h">⚠️ Environment secrets are gated</div>
+        <p>An environment secret is <b>only</b> readable by a job that declares <code>environment: &lt;name&gt;</code>, and only after that environment's protection rules pass. This is what makes it safe to keep production credentials there — a job cannot touch them until an approver has signed off.</p>
+      </div>
+
+      <h3>8.1 Secrets vs variables</h3>
+      <p>Both come in the same three scopes, but they behave differently at runtime. <b>Secrets</b> are encrypted, write-only in the UI, masked in logs, and read through <code>${{ secrets.NAME }}</code>. <b>Variables</b> are plaintext configuration, visible in the UI and logs, read through <code>${{ vars.NAME }}</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>Secrets</th><th>Variables</th></tr></thead>
+          <tbody>
+            <tr><td>Context</td><td><code>secrets.*</code></td><td><code>vars.*</code></td></tr>
+            <tr><td>Storage</td><td>Encrypted at rest</td><td>Plaintext</td></tr>
+            <tr><td>Log behavior</td><td>Auto-masked (<code>***</code>)</td><td>Printed as-is</td></tr>
+            <tr><td>Readable back in UI</td><td>No (write/replace only)</td><td>Yes</td></tr>
+            <tr><td>Use for</td><td>Tokens, keys, passwords</td><td>Region names, feature flags, URLs</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout danger">
+        <div class="h">🚫 Never put a secret in a variable</div>
+        <p>Variables are <b>not</b> masked. Printing <code>${{ vars.API_KEY }}</code> leaks it into logs in plaintext. If a value must stay hidden, it belongs in a secret — masking only applies to the <code>secrets.*</code> namespace and to values registered with <code>::add-mask::</code>.</p>
+      </div>
+
+      <h3>8.2 Precedence in practice</h3>
+      <p>When the same name is defined at several scopes, the most specific one wins for a job that references an environment. This lets an org set a sane default that a production environment can safely override.</p>
+      <div class="code-head"><span>precedence.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Suppose DEPLOY_TOKEN is defined at all three scopes.
+# A job with environment: production resolves the PRODUCTION value.
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production          # environment value wins here
+    steps:
+      - run: echo "using $ENV_LEVEL token"
+        env:
+          # environment &gt; repository &gt; organization
+          TOKEN: ${{ secrets.DEPLOY_TOKEN }}</code></pre>
+
+      <h2>9. A gated deployment example</h2>
+      <p>This workflow ties it all together: build once, deploy to <code>staging</code> automatically, then deploy to <code>production</code> only after staging succeeds <em>and</em> a required reviewer approves. The <code>needs</code> chain enforces order; the environments enforce governance.</p>
+      <div class="code-head"><span>cd.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: CD Pipeline
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci &amp;&amp; npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: dist
+
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.example.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: dist
+      - run: ./deploy.sh staging
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+  deploy-production:
+    needs: deploy-staging          # runs only after staging succeeds
+    runs-on: ubuntu-latest
+    environment:
+      name: production             # protection rule: required reviewers
+      url: https://app.example.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: dist
+      - run: ./deploy.sh production
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}</code></pre>
+      <div class="callout tip">
+        <div class="h">💡 Where the gate lives</div>
+        <p>Notice there is no "approval" key in the YAML. The manual approval is configured on the <code>production</code> environment in repository settings (Required reviewers). The workflow simply references the environment, and GitHub enforces the gate — keeping policy out of code and in the hands of platform owners.</p>
+      </div>
+
+      <h3>9.1 Self-hosted security hardening</h3>
+      <p>A persistent self-hosted runner is a long-lived machine that executes arbitrary workflow code with whatever access its host and network have. Treat it as a high-value target. The single biggest win is making runners <b>ephemeral</b> — one job per machine — so nothing an attacker installs survives to the next job.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Practice</th><th>Why it matters</th></tr></thead>
+          <tbody>
+            <tr><td>Ephemeral / JIT runners</td><td>Fresh machine per job means no state, tools, or malware persists between runs.</td></tr>
+            <tr><td>Private repos only</td><td>Fork PRs on public repos would run untrusted code on your infrastructure.</td></tr>
+            <tr><td>Least-privilege host</td><td>Run as a non-root user, minimal installed software, no long-lived cloud credentials on disk — prefer OIDC.</td></tr>
+            <tr><td>Network segmentation</td><td>Place runners in an isolated subnet; open only the egress they truly need.</td></tr>
+            <tr><td>Scoped runner groups</td><td>Restrict which repos/workflows can target sensitive runners; never leave them in Default.</td></tr>
+            <tr><td>Require approval for outside collaborators</td><td>Force manual approval before workflows from first-time or fork contributors run.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout danger">
+        <div class="h">🚫 The exfiltration risk of persistent runners</div>
+        <p>If runner <code>A</code> caches credentials, checks out a private repo, or leaves build artifacts on disk, the <em>next</em> job on that same machine can read all of it — even from a different, less-trusted workflow. Ephemeral/JIT runners close this door completely: the machine is destroyed and re-created between jobs, so there is nothing to steal.</p>
+      </div>
+      <div class="callout tip">
+        <div class="h">💡 Ephemeral is the default you want</div>
+        <p>Combine <code>--ephemeral</code> (or JIT config) with an autoscaler such as ARC. You get hosted-runner-like isolation — clean environment every job — with the network reach and cost profile of self-hosted infrastructure. This is the recommended architecture for any serious self-hosted fleet.</p>
+      </div>
+
+      <h2>10. Check Yourself — Q&amp;A</h2>
+      <details class="qa"><summary><span class="q">Q</span> How do you decide between a GitHub-hosted and a self-hosted runner? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Default to <b>GitHub-hosted</b> — clean VM per job, preinstalled tooling, zero maintenance. Reach for <b>self-hosted</b> only when you need something hosted cannot provide: access to a private network or on-prem service, specialized hardware (GPU, ARM), custom/licensed software, compliance requiring workloads stay inside your perimeter, or lower cost at very high volume — accepting that you now own patching, security, and scaling.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> Why must you avoid self-hosted runners on public repositories? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>On a public repo, anyone can open a fork pull request whose workflow code runs on your runner. Since self-hosted runners persist state and typically sit inside your network, that untrusted code could steal data, tamper with the machine, or pivot into internal systems. Hosted runners are disposable and isolated, so they are the safe choice for public repos; keep self-hosted runners on private/internal repos only.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> What does adding <code>environment:</code> to a job give you? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Three things: <b>environment-scoped secrets and variables</b> exposed only to that job, <b>protection rules</b> (required reviewers, wait timer, branch policy) that gate the deployment, and a <b>deployment record</b> with an optional live URL and history. It turns a plain job into a governed deployment target such as <code>staging</code> or <code>production</code>.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> How do you require a manual approval before deploying to production? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Create a <code>production</code> environment in repository settings and add a <b>Required reviewers</b> protection rule listing the approving people/teams. Then reference that environment from the deploy job with <code>environment: production</code>. When the job reaches it, GitHub pauses execution and waits for a reviewer to approve before any step runs — no YAML approval key is needed; the gate is enforced by the environment configuration.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> Where do environment secrets live versus repository secrets, and who can read them? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p><b>Repository secrets</b> are available to every job in the repo. <b>Environment secrets</b> are attached to a specific environment and are readable <em>only</em> by a job that declares <code>environment: &lt;name&gt;</code>, and only after that environment's protection rules pass. Precedence is most-specific-wins (environment &gt; repository &gt; organization), which is why sensitive production credentials belong at the environment scope — they stay locked until an approval gate clears.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> Why are ephemeral (or JIT) runners more secure than a persistent self-hosted runner? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>A persistent runner reuses the same machine across jobs, so anything left behind — cached credentials, a checked-out private repo, or malware an attacker planted — is visible to the <em>next</em> job, even from a less-trusted workflow. An <b>ephemeral</b> runner accepts exactly one job then deregisters, and a <b>JIT</b> runner is built from a single-use config for one job. The machine is destroyed and re-created between jobs, so there is no persistent state to exfiltrate or tamper with. Pair <code>--ephemeral</code>/JIT with an autoscaler like ARC for clean isolation on every run.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> When should you choose a larger runner, and how do you target one? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Reach for a <b>larger runner</b> when a standard 4-vCPU/16 GB machine is too small — memory-hungry compiles, high parallelism, GPU workloads, or when you need a <b>static IP</b> for firewall allow-listing. An org admin creates it under Settings → Actions → Runners with a custom label (e.g. <code>ubuntu-latest-16-cores</code>) and optionally places it in a runner group. You then target it exactly like any runner: <code>runs-on: ubuntu-latest-16-cores</code>. It is still GitHub-managed and per-minute billed — just bigger.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between a secret and a variable, and when would you use each? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p><b>Secrets</b> (<code>secrets.*</code>) are encrypted at rest, cannot be read back in the UI, and are automatically masked in logs — use them for tokens, keys, and passwords. <b>Variables</b> (<code>vars.*</code>) are plaintext, visible in the UI and printed as-is in logs — use them for non-sensitive config like region names, feature flags, or URLs. Both come in organization, repository, and environment scopes with the same most-specific-wins precedence. Never store a credential in a variable: it will leak into logs unmasked.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> How does Actions Runner Controller (ARC) autoscale runners on Kubernetes? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>ARC is an official Kubernetes operator installed with Helm. You deploy a <b>runner scale set</b> whose name becomes your <code>runs-on</code> label; a listener pod long-polls GitHub for queued jobs matching that set. When demand rises, the controller creates <b>ephemeral runner pods</b> (one job each, JIT-style); when the queue drains, pods are deleted. <code>minRunners</code> keeps warm capacity and <code>maxRunners</code> caps cost. For container builds you choose Docker-in-Docker (privileged sidecar) or Kubernetes mode (sibling step pods, no privileged Docker). The result is hosted-runner-like isolation with self-hosted network reach and cost control.</p></div></details>
+
+      <div class="pager">
+        <a class="prev" href="05-actions.html"><small>← Previous</small><b>05 · Actions &amp; Marketplace</b></a>
+        <a class="next" href="07-security.html"><small>Next →</small><b>07 · Security, Secrets &amp; OIDC</b></a>
+      </div>
+      <p class="foot">Module 06 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

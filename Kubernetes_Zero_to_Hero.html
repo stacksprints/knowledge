@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kubernetes — Zero to Hero</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true, theme: 'base',
+    themeVariables: {
+      primaryColor: '#e8f0fe', primaryTextColor: '#0b2e6b', primaryBorderColor: '#326ce5',
+      lineColor: '#326ce5', secondaryColor: '#ecfeff', tertiaryColor: '#eef2ff', fontSize: '14px'
+    }
+  });
+</script>
+<style>
+  :root{
+    --brand:#326ce5; --brand2:#4f8bf0; --accent:#00b4d8;
+    --green:#10b981; --amber:#f59e0b; --red:#ef4444; --cyan:#06b6d4; --purple:#8b5cf6;
+    --ink:#1e293b; --muted:#64748b; --bg:#f6f9fe; --card:#ffffff; --code:#0b1021; --border:#dbe6f5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+  header{position:relative;background:linear-gradient(120deg,#1f4fa3,#326ce5 50%,#00b4d8);
+    color:#fff;padding:56px 40px 90px;overflow:hidden}
+  header h1{margin:0;font-size:2.5rem;font-weight:800;letter-spacing:-.5px}
+  header p{margin:12px 0 0;font-size:1.15rem;opacity:.95;max-width:840px}
+  header .tags{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  header .tags span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600}
+  header .wave{position:absolute;bottom:-1px;left:0;width:100%}
+  .layout{display:grid;grid-template-columns:280px 1fr;gap:0;max-width:1500px;margin:0 auto}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 18px;background:#fff;border-right:1px solid var(--border)}
+  nav.toc h3{margin:6px 8px 14px;font-size:.8rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  nav.toc .lvl{margin:16px 8px 6px;font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--brand)}
+  nav.toc a{display:block;padding:7px 10px;margin:2px 0;border-radius:8px;text-decoration:none;color:var(--ink);font-size:.9rem;transition:.15s}
+  nav.toc a:hover{background:#e8f0fe;color:var(--brand);transform:translateX(3px)}
+  main{padding:40px 48px;min-width:0}
+  section{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:30px 34px;margin-bottom:30px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  h2{display:flex;align-items:center;gap:14px;margin:0 0 6px;font-size:1.65rem;font-weight:800}
+  h2 .ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;
+    background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;font-size:1.4rem;flex:none;box-shadow:0 4px 12px rgba(50,108,229,.35)}
+  h3{font-size:1.2rem;margin:26px 0 8px;color:#1e3a68}
+  h4{margin:18px 0 6px;color:var(--brand);text-transform:uppercase;letter-spacing:.5px;font-size:.85rem;font-weight:700}
+  .divider{height:4px;border-radius:4px;margin:14px 0 20px;background:linear-gradient(90deg,var(--brand),var(--accent),transparent)}
+  p{margin:10px 0}
+  code{background:#e8f0fe;color:#1e4bb8;padding:2px 7px;border-radius:6px;font-size:.88em;font-family:'Cascadia Code','Consolas',monospace}
+  pre{background:var(--code);color:#e2e8f0;padding:18px 20px;border-radius:12px;overflow-x:auto;font-family:'Cascadia Code','Consolas',monospace;font-size:.86rem;line-height:1.6;margin:12px 0}
+  pre code{background:none;color:inherit;padding:0}
+  .tok-key{color:#c792ea}.tok-str{color:#c3e88d}.tok-cm{color:#546e7a;font-style:italic}.tok-num{color:#f78c6c}.tok-fn{color:#82aaff}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.92rem}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#eef4fd;font-weight:700;color:#1e3a68}
+  tr:hover td{background:#fafcff}
+  .callout{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid;font-size:.94rem}
+  .callout.tip{background:#ecfdf5;border-color:var(--green)}
+  .callout.warn{background:#fffbeb;border-color:var(--amber)}
+  .callout.danger{background:#fef2f2;border-color:var(--red)}
+  .callout.info{background:#e8f0fe;border-color:var(--brand)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+  .card{border-radius:14px;padding:16px 18px;color:#fff;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+  .card b{font-size:1rem;display:block;margin-bottom:4px}
+  .c1{background:linear-gradient(135deg,#326ce5,#4f8bf0)}
+  .c2{background:linear-gradient(135deg,#06b6d4,#0891b2)}
+  .c3{background:linear-gradient(135deg,#10b981,#059669)}
+  .c4{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+  .c5{background:linear-gradient(135deg,#f59e0b,#f97316)}
+  .mermaid{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;margin:18px 0;text-align:center}
+  .step{display:flex;gap:14px;margin:12px 0;align-items:flex-start}
+  .step .n{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+  .pill{display:inline-block;background:#e8f0fe;color:#1e4bb8;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:600;margin:2px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:700;color:#fff}
+  .badge.b1{background:var(--green)}.badge.b2{background:var(--amber)}.badge.b3{background:var(--red)}
+  .lead{font-size:1.05rem;color:var(--muted)}
+  kbd{background:#1e293b;color:#fff;border-radius:5px;padding:2px 8px;font-size:.8rem;font-family:monospace}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}main{padding:24px}}
+  @media print{nav.toc{display:none}.layout{grid-template-columns:1fr}header{padding:30px}section{break-inside:avoid;box-shadow:none;border:1px solid #ccc}body{background:#fff}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>☸️ Kubernetes — Zero to Hero</h1>
+  <p>A complete, hands-on journey from your first Pod to a production-grade platform. Every concept comes with a diagram, real YAML, the exact resources you need, and step-by-step commands — plus the whole ecosystem (Helm, Istio, Prometheus, ArgoCD) and a full cheat sheet.</p>
+  <div class="tags">
+    <span>📦 Core Objects</span><span>🔧 Ecosystem Tools</span><span>📐 Diagrams</span>
+    <span>📝 YAML Examples</span><span>🎯 Use Cases</span><span>📋 Cheat Sheet</span><span>🎤 Interview Q&amp;A</span>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" height="80">
+    <path fill="#f6f9fe" d="M0,40 C360,90 1080,-10 1440,40 L1440,80 L0,80 Z"/>
+  </svg>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <h3>📚 Contents</h3>
+    <div class="lvl">FOUNDATIONS</div>
+    <a href="#intro">1. What is Kubernetes?</a>
+    <a href="#arch">2. Architecture</a>
+    <a href="#kubectl">3. Setup &amp; kubectl</a>
+    <a href="#objects">4. Objects Overview</a>
+    <div class="lvl">CORE OBJECTS</div>
+    <a href="#pods">5. Pods</a>
+    <a href="#deploy">6. ReplicaSets &amp; Deployments</a>
+    <a href="#svc">7. Services &amp; Networking</a>
+    <a href="#ingress">8. Ingress</a>
+    <a href="#config">9. ConfigMaps &amp; Secrets</a>
+    <a href="#storage">10. Volumes &amp; Storage</a>
+    <a href="#ns">11. Namespaces &amp; Quotas</a>
+    <a href="#workloads">12. StatefulSet · DaemonSet · Jobs</a>
+    <div class="lvl">SCALING &amp; SECURITY</div>
+    <a href="#scaling">13. Autoscaling</a>
+    <a href="#probes">14. Health Probes</a>
+    <a href="#rbac">15. RBAC &amp; Security</a>
+    <div class="lvl">ECOSYSTEM TOOLS</div>
+    <a href="#helm">16. Helm</a>
+    <a href="#kustomize">17. Kustomize</a>
+    <a href="#mesh">18. Service Mesh</a>
+    <a href="#monitoring">19. Monitoring</a>
+    <a href="#logging">20. Logging</a>
+    <a href="#gitops">21. GitOps</a>
+    <a href="#managed">22. Managed K8s &amp; CI/CD</a>
+    <div class="lvl">APPLIED</div>
+    <a href="#usecases">23. Real-World Use Cases</a>
+    <a href="#cheatsheet">24. Cheat Sheet</a>
+    <a href="#qa">25. Interview Q&amp;A</a>
+    <a href="#glossary">26. Glossary</a>
+  </nav>
+
+  <main>
+
+  <!-- 1 -->
+  <section id="intro">
+    <h2><span class="ic">🚀</span> 1. What is Kubernetes?</h2>
+    <div class="divider"></div>
+    <p class="lead">Kubernetes (K8s) is an open-source <b>container orchestrator</b>. You tell it the desired state ("run 5 copies of my app, always"), and it continuously works to make reality match — restarting crashed containers, scaling, load-balancing, and rolling out updates with zero downtime.</p>
+    <h3>Why it exists — the problem it solves</h3>
+    <div class="grid">
+      <div class="card c1"><b>🔁 Self-healing</b>Crashed container? K8s restarts or reschedules it automatically.</div>
+      <div class="card c2"><b>📈 Scaling</b>Scale from 1 to 1000 replicas with one command or automatically.</div>
+      <div class="card c3"><b>🚀 Zero-downtime deploys</b>Rolling updates &amp; instant rollbacks.</div>
+      <div class="card c4"><b>⚖️ Load balancing</b>Traffic spread across healthy Pods automatically.</div>
+      <div class="card c5"><b>🧩 Declarative</b>Describe the goal in YAML; K8s figures out the how.</div>
+      <div class="card c1"><b>☁️ Portable</b>Same manifests run on any cloud or on-prem.</div>
+    </div>
+    <div class="callout info"><b>ℹ️ The core idea — the reconciliation loop:</b> you declare <i>desired state</i>; controllers constantly compare it to <i>actual state</i> and act to close the gap. This single principle underlies everything in Kubernetes.</div>
+    <h3>Containers → Orchestration</h3>
+    <div class="mermaid">
+flowchart LR
+    A[💻 Code] --> B[🐳 Docker image]
+    B --> C[📦 Container]
+    C --> D{Many containers,<br/>many servers?}
+    D -->|manual = chaos| E[😰 Ops nightmare]
+    D -->|Kubernetes| F[☸️ Orchestrated<br/>self-healing · scaling · LB]
+    </div>
+    <div class="callout tip"><b>🎓 Analogy:</b> Docker builds and runs one container (a shipping container). Kubernetes is the <b>port + crane operator + logistics system</b> that manages thousands of containers across many ships (servers) automatically.</div>
+  </section>
+
+  <!-- 2 -->
+  <section id="arch">
+    <h2><span class="ic">🏛️</span> 2. Architecture</h2>
+    <div class="divider"></div>
+    <p>A cluster = a <b>Control Plane</b> (the brain) + <b>Worker Nodes</b> (the muscle that runs your Pods).</p>
+    <div class="mermaid">
+flowchart TB
+    subgraph CP [🧠 Control Plane]
+      API[kube-apiserver<br/>front door]
+      ETCD[(etcd<br/>cluster database)]
+      SCH[kube-scheduler<br/>places Pods]
+      CM[controller-manager<br/>reconciliation loops]
+      API --- ETCD
+      API --- SCH
+      API --- CM
+    end
+    subgraph N1 [⚙️ Worker Node 1]
+      K1[kubelet] --> P1[📦 Pods]
+      KP1[kube-proxy]
+      CR1[container runtime]
+    end
+    subgraph N2 [⚙️ Worker Node 2]
+      K2[kubelet] --> P2[📦 Pods]
+      KP2[kube-proxy]
+      CR2[container runtime]
+    end
+    API --> K1
+    API --> K2
+    U[👤 kubectl] --> API
+    </div>
+    <h3>Control plane components</h3>
+    <table>
+      <tr><th>Component</th><th>Role</th></tr>
+      <tr><td><b>kube-apiserver</b></td><td>The front door — all commands (kubectl, controllers) go through it</td></tr>
+      <tr><td><b>etcd</b></td><td>Key-value store holding the entire cluster state (the source of truth)</td></tr>
+      <tr><td><b>kube-scheduler</b></td><td>Decides which node a new Pod runs on (based on resources/constraints)</td></tr>
+      <tr><td><b>controller-manager</b></td><td>Runs the reconciliation loops (e.g. keep N replicas alive)</td></tr>
+      <tr><td><b>cloud-controller-manager</b></td><td>Integrates with cloud APIs (load balancers, volumes)</td></tr>
+    </table>
+    <h3>Worker node components</h3>
+    <table>
+      <tr><th>Component</th><th>Role</th></tr>
+      <tr><td><b>kubelet</b></td><td>Agent on each node — starts/stops containers, reports health</td></tr>
+      <tr><td><b>kube-proxy</b></td><td>Networking rules so Services can reach Pods</td></tr>
+      <tr><td><b>Container runtime</b></td><td>Actually runs containers (containerd, CRI-O)</td></tr>
+    </table>
+    <div class="callout warn"><b>⚠️ Remember:</b> you never talk to nodes directly. You submit desired state to the <b>API server</b>; the scheduler places work; kubelets execute it; controllers keep it true. Everything flows through the API server.</div>
+  </section>
+
+  <!-- 3 -->
+  <section id="kubectl">
+    <h2><span class="ic">🛠️</span> 3. Setup &amp; kubectl Basics</h2>
+    <div class="divider"></div>
+    <h3>Local clusters to learn on</h3>
+    <table>
+      <tr><th>Tool</th><th>Best for</th></tr>
+      <tr><td><b>minikube</b></td><td>Single-node local cluster, great for learning</td></tr>
+      <tr><td><b>kind</b> (K8s in Docker)</td><td>Fast, multi-node clusters for testing/CI</td></tr>
+      <tr><td><b>k3s / k3d</b></td><td>Lightweight K8s for edge/dev</td></tr>
+      <tr><td><b>Docker Desktop</b></td><td>Built-in single-node K8s toggle</td></tr>
+    </table>
+<pre><span class="tok-cm"># install kubectl + minikube, then start</span>
+minikube start --nodes 2
+kubectl get nodes                 <span class="tok-cm"># verify cluster is up</span></pre>
+    <h3>kubectl — your remote control</h3>
+<pre><span class="tok-cm"># the pattern: kubectl VERB RESOURCE NAME [flags]</span>
+kubectl get pods                        <span class="tok-cm"># list</span>
+kubectl get pods -o wide                <span class="tok-cm"># with node/IP</span>
+kubectl describe pod my-pod             <span class="tok-cm"># full details + events</span>
+kubectl logs my-pod -f                  <span class="tok-cm"># stream logs</span>
+kubectl exec -it my-pod -- sh           <span class="tok-cm"># shell into a container</span>
+kubectl apply -f app.yaml               <span class="tok-cm"># create/update from file (declarative)</span>
+kubectl delete -f app.yaml              <span class="tok-cm"># remove</span>
+kubectl get all -n my-namespace         <span class="tok-cm"># everything in a namespace</span></pre>
+    <div class="callout tip"><b>💡 Declarative &gt; imperative:</b> prefer <code>kubectl apply -f file.yaml</code> (describe the goal in version-controlled YAML) over one-off <code>kubectl create/run</code> commands. YAML in Git = reproducible, reviewable infrastructure.</div>
+    <h4>Handy aliases (add to your shell)</h4>
+<pre>alias k=kubectl
+alias kgp=<span class="tok-str">"kubectl get pods"</span>
+alias kaf=<span class="tok-str">"kubectl apply -f"</span>
+source &lt;(kubectl completion bash)   <span class="tok-cm"># tab-completion</span></pre>
+  </section>
+
+  <!-- 4 -->
+  <section id="objects">
+    <h2><span class="ic">🧩</span> 4. Objects Overview</h2>
+    <div class="divider"></div>
+    <p>Everything in K8s is an <b>object</b> you declare in YAML. Every manifest shares the same 4 top-level fields.</p>
+<pre><span class="tok-key">apiVersion</span>: apps/v1        <span class="tok-cm"># which API group/version</span>
+<span class="tok-key">kind</span>: Deployment          <span class="tok-cm"># what type of object</span>
+<span class="tok-key">metadata</span>:
+  <span class="tok-key">name</span>: my-app             <span class="tok-cm"># its name + labels</span>
+  <span class="tok-key">labels</span>: { app: my-app }
+<span class="tok-key">spec</span>:                      <span class="tok-cm"># the DESIRED STATE you want</span>
+  <span class="tok-key">replicas</span>: 3</pre>
+    <h3>The object map</h3>
+    <div class="mermaid">
+flowchart TB
+    D[Deployment] --> RS[ReplicaSet] --> POD[📦 Pods]
+    SVC[Service] --> POD
+    ING[Ingress] --> SVC
+    CM[ConfigMap] -.mounts.-> POD
+    SEC[Secret] -.mounts.-> POD
+    PVC[PVC] -.binds.-> PV[(PersistentVolume)]
+    PVC -.mounts.-> POD
+    NS[Namespace] -.groups.-> D
+    </div>
+    <table>
+      <tr><th>Category</th><th>Objects</th><th>Purpose</th></tr>
+      <tr><td><b>Workloads</b></td><td>Pod, ReplicaSet, Deployment, StatefulSet, DaemonSet, Job, CronJob</td><td>Run your containers</td></tr>
+      <tr><td><b>Networking</b></td><td>Service, Ingress, NetworkPolicy</td><td>Expose &amp; route traffic</td></tr>
+      <tr><td><b>Config</b></td><td>ConfigMap, Secret</td><td>Externalize settings</td></tr>
+      <tr><td><b>Storage</b></td><td>Volume, PersistentVolume, PVC, StorageClass</td><td>Persist data</td></tr>
+      <tr><td><b>Cluster</b></td><td>Namespace, ResourceQuota, RBAC, ServiceAccount</td><td>Isolation &amp; security</td></tr>
+    </table>
+  </section>
+
+  <!-- 5 -->
+  <section id="pods">
+    <h2><span class="ic">📦</span> 5. Pods</h2>
+    <div class="divider"></div>
+    <p><span class="badge b1">Fundamental</span> A <b>Pod</b> is the smallest deployable unit — one (or a few tightly-coupled) containers sharing network &amp; storage. You rarely create Pods directly; a Deployment manages them for you.</p>
+    <h4>🎯 Use case</h4>
+    <p>The atomic run unit. A "sidecar" pattern (app + log-shipper container) lives in one Pod sharing localhost.</p>
+    <h4>📝 Example</h4>
+<pre><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: Pod
+<span class="tok-key">metadata</span>:
+  <span class="tok-key">name</span>: nginx-pod
+  <span class="tok-key">labels</span>: { app: web }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">containers</span>:
+    - <span class="tok-key">name</span>: nginx
+      <span class="tok-key">image</span>: nginx:1.27
+      <span class="tok-key">ports</span>:
+        - <span class="tok-key">containerPort</span>: 80
+      <span class="tok-key">resources</span>:            <span class="tok-cm"># always set requests/limits</span>
+        <span class="tok-key">requests</span>: { cpu: <span class="tok-str">"100m"</span>, memory: <span class="tok-str">"128Mi"</span> }
+        <span class="tok-key">limits</span>:   { cpu: <span class="tok-str">"250m"</span>, memory: <span class="tok-str">"256Mi"</span> }</pre>
+<pre>kubectl apply -f nginx-pod.yaml
+kubectl get pod nginx-pod
+kubectl port-forward pod/nginx-pod 8080:80   <span class="tok-cm"># test locally</span></pre>
+    <div class="callout warn"><b>⚠️ Pods are ephemeral &amp; mortal.</b> They get a new IP on restart and aren't self-healing on their own. Never run bare Pods in production — wrap them in a <b>Deployment</b> so they're recreated and scalable.</div>
+  </section>
+
+  <!-- 6 -->
+  <section id="deploy">
+    <h2><span class="ic">🚀</span> 6. ReplicaSets &amp; Deployments</h2>
+    <div class="divider"></div>
+    <p><span class="badge b1">Essential</span> A <b>Deployment</b> manages a <b>ReplicaSet</b>, which keeps N identical Pods running. It's how you do rolling updates and rollbacks.</p>
+    <h4>🎯 Use case</h4>
+    <p>Any stateless app: web servers, APIs, microservices. The default workload you'll use 90% of the time.</p>
+    <h4>📐 How it layers</h4>
+    <div class="mermaid">
+flowchart LR
+    DEP[Deployment<br/>desired: 3 replicas, image v2] --> RS2[ReplicaSet v2]
+    RS2 --> P1[📦]
+    RS2 --> P2[📦]
+    RS2 --> P3[📦]
+    DEP -.keeps old.-> RS1[ReplicaSet v1<br/>scaled to 0<br/>for rollback]
+    </div>
+    <h4>📝 Example</h4>
+<pre><span class="tok-key">apiVersion</span>: apps/v1
+<span class="tok-key">kind</span>: Deployment
+<span class="tok-key">metadata</span>: { name: web }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">replicas</span>: 3
+  <span class="tok-key">selector</span>:
+    <span class="tok-key">matchLabels</span>: { app: web }
+  <span class="tok-key">strategy</span>:
+    <span class="tok-key">type</span>: RollingUpdate       <span class="tok-cm"># zero-downtime</span>
+    <span class="tok-key">rollingUpdate</span>: { maxSurge: 1, maxUnavailable: 0 }
+  <span class="tok-key">template</span>:
+    <span class="tok-key">metadata</span>:
+      <span class="tok-key">labels</span>: { app: web }
+    <span class="tok-key">spec</span>:
+      <span class="tok-key">containers</span>:
+        - <span class="tok-key">name</span>: web
+          <span class="tok-key">image</span>: nginx:1.27
+          <span class="tok-key">ports</span>: [ { containerPort: 80 } ]</pre>
+    <h4>🛠️ Everyday commands</h4>
+<pre>kubectl apply -f web.yaml
+kubectl scale deployment web --replicas=5          <span class="tok-cm"># scale</span>
+kubectl set image deployment/web web=nginx:1.28    <span class="tok-cm"># rolling update</span>
+kubectl rollout status deployment/web              <span class="tok-cm"># watch the rollout</span>
+kubectl rollout undo deployment/web                <span class="tok-cm"># instant rollback</span>
+kubectl rollout history deployment/web</pre>
+    <div class="callout tip"><b>💡 Rolling update magic:</b> <code>maxUnavailable:0, maxSurge:1</code> spins up a new Pod before killing an old one — users never hit downtime. If the new version is bad, <code>rollout undo</code> reverts in seconds.</div>
+  </section>
+
+  <!-- 7 -->
+  <section id="svc">
+    <h2><span class="ic">🔌</span> 7. Services &amp; Networking</h2>
+    <div class="divider"></div>
+    <p><span class="badge b1">Essential</span> Pods are ephemeral with changing IPs. A <b>Service</b> gives a stable name + IP and load-balances across the Pods behind it (matched by labels).</p>
+    <h4>The 3 Service types</h4>
+    <div class="mermaid">
+flowchart TB
+    subgraph Types
+      CIP[ClusterIP<br/>internal only] 
+      NP[NodePort<br/>node:30000-32767]
+      LB[LoadBalancer<br/>cloud external IP]
+    end
+    U[🌍 External user] --> LB --> SVC
+    U --> NP --> SVC
+    APP[internal app] --> CIP --> SVC[Service] --> POD[📦 Pods]
+    </div>
+    <table>
+      <tr><th>Type</th><th>Reachable from</th><th>Use for</th></tr>
+      <tr><td><b>ClusterIP</b> (default)</td><td>Inside cluster only</td><td>Internal microservice-to-microservice</td></tr>
+      <tr><td><b>NodePort</b></td><td>node IP + fixed port</td><td>Dev/testing, quick external access</td></tr>
+      <tr><td><b>LoadBalancer</b></td><td>Public cloud LB</td><td>Production external services on cloud</td></tr>
+    </table>
+    <h4>📝 Example (ClusterIP)</h4>
+<pre><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: Service
+<span class="tok-key">metadata</span>: { name: web-svc }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">type</span>: ClusterIP
+  <span class="tok-key">selector</span>:
+    <span class="tok-key">app</span>: web              <span class="tok-cm"># targets Pods with label app=web</span>
+  <span class="tok-key">ports</span>:
+    - <span class="tok-key">port</span>: 80             <span class="tok-cm"># service port</span>
+      <span class="tok-key">targetPort</span>: 80       <span class="tok-cm"># container port</span></pre>
+    <div class="callout info"><b>ℹ️ Service discovery:</b> other Pods reach it by DNS name <code>web-svc</code> (or <code>web-svc.namespace.svc.cluster.local</code>). K8s runs an internal DNS (CoreDNS) so names resolve automatically.</div>
+  </section>
+
+  <!-- 8 -->
+  <section id="ingress">
+    <h2><span class="ic">🌐</span> 8. Ingress</h2>
+    <div class="divider"></div>
+    <p><span class="badge b2">Intermediate</span> An <b>Ingress</b> is a smart HTTP(S) router at the cluster edge — host/path routing + TLS — so you expose many Services through one entry point instead of many LoadBalancers.</p>
+    <div class="mermaid">
+flowchart LR
+    U[🌍 users] --> IC[Ingress Controller<br/>nginx / traefik]
+    IC -->|app.com/api| S1[Service: api]
+    IC -->|app.com/shop| S2[Service: shop]
+    IC -->|blog.app.com| S3[Service: blog]
+    S1 --> P1[📦]
+    S2 --> P2[📦]
+    S3 --> P3[📦]
+    </div>
+    <div class="callout warn"><b>⚠️ Ingress needs a controller.</b> The Ingress object is just rules; you must install an <b>Ingress Controller</b> (nginx-ingress, Traefik, etc.) that actually implements them.</div>
+    <h4>📝 Example</h4>
+<pre><span class="tok-key">apiVersion</span>: networking.k8s.io/v1
+<span class="tok-key">kind</span>: Ingress
+<span class="tok-key">metadata</span>:
+  <span class="tok-key">name</span>: app-ingress
+  <span class="tok-key">annotations</span>:
+    <span class="tok-key">nginx.ingress.kubernetes.io/rewrite-target</span>: /
+<span class="tok-key">spec</span>:
+  <span class="tok-key">tls</span>:
+    - <span class="tok-key">hosts</span>: [ app.com ]
+      <span class="tok-key">secretName</span>: app-tls    <span class="tok-cm"># cert stored in a Secret</span>
+  <span class="tok-key">rules</span>:
+    - <span class="tok-key">host</span>: app.com
+      <span class="tok-key">http</span>:
+        <span class="tok-key">paths</span>:
+          - <span class="tok-key">path</span>: /api
+            <span class="tok-key">pathType</span>: Prefix
+            <span class="tok-key">backend</span>:
+              <span class="tok-key">service</span>: { name: api-svc, port: { number: 80 } }</pre>
+<pre><span class="tok-cm"># install a controller (Helm)</span>
+helm install ingress-nginx ingress-nginx/ingress-nginx</pre>
+  </section>
+
+  <!-- 9 -->
+  <section id="config">
+    <h2><span class="ic">⚙️</span> 9. ConfigMaps &amp; Secrets</h2>
+    <div class="divider"></div>
+    <p><span class="badge b1">Essential</span> Never bake config or passwords into images. <b>ConfigMaps</b> hold plain settings; <b>Secrets</b> hold sensitive data (base64-encoded, ideally encrypted at rest).</p>
+    <h4>📝 ConfigMap</h4>
+<pre><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: ConfigMap
+<span class="tok-key">metadata</span>: { name: app-config }
+<span class="tok-key">data</span>:
+  <span class="tok-key">LOG_LEVEL</span>: <span class="tok-str">"info"</span>
+  <span class="tok-key">API_URL</span>: <span class="tok-str">"https://api.internal"</span></pre>
+    <h4>📝 Secret</h4>
+<pre><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: Secret
+<span class="tok-key">metadata</span>: { name: db-secret }
+<span class="tok-key">type</span>: Opaque
+<span class="tok-key">stringData</span>:                 <span class="tok-cm"># stringData auto-encodes for you</span>
+  <span class="tok-key">DB_PASSWORD</span>: <span class="tok-str">"s3cr3t!"</span></pre>
+    <h4>Consume them in a Pod</h4>
+<pre><span class="tok-key">spec</span>:
+  <span class="tok-key">containers</span>:
+    - <span class="tok-key">name</span>: app
+      <span class="tok-key">image</span>: my-app
+      <span class="tok-key">envFrom</span>:
+        - <span class="tok-key">configMapRef</span>: { name: app-config }
+        - <span class="tok-key">secretRef</span>:    { name: db-secret }</pre>
+    <div class="callout danger"><b>🛡️ Secrets are only base64, not encrypted by default!</b> Enable <b>encryption at rest</b> in etcd, use RBAC to restrict access, and for production prefer an external vault (HashiCorp Vault, cloud Secret Managers via the Secrets Store CSI driver).</div>
+  </section>
+
+  <!-- 10 -->
+  <section id="storage">
+    <h2><span class="ic">💾</span> 10. Volumes &amp; Persistent Storage</h2>
+    <div class="divider"></div>
+    <p><span class="badge b2">Intermediate</span> Containers lose their filesystem on restart. For durable data you attach <b>Persistent Volumes</b> via a <b>PersistentVolumeClaim</b>.</p>
+    <div class="mermaid">
+flowchart LR
+    POD[📦 Pod] --> PVC[PVC<br/>'I need 10Gi'] --> PV[(PersistentVolume<br/>actual disk)]
+    SC[StorageClass<br/>dynamic provisioner] -.creates.-> PV
+    </div>
+    <table>
+      <tr><th>Object</th><th>Meaning</th></tr>
+      <tr><td><b>PersistentVolume (PV)</b></td><td>A real piece of storage (cloud disk, NFS)</td></tr>
+      <tr><td><b>PersistentVolumeClaim (PVC)</b></td><td>A Pod's request for storage of a size/mode</td></tr>
+      <tr><td><b>StorageClass</b></td><td>Auto-provisions PVs on demand (dynamic)</td></tr>
+    </table>
+    <h4>📝 Example</h4>
+<pre><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: PersistentVolumeClaim
+<span class="tok-key">metadata</span>: { name: data-pvc }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">accessModes</span>: [ ReadWriteOnce ]
+  <span class="tok-key">storageClassName</span>: standard
+  <span class="tok-key">resources</span>:
+    <span class="tok-key">requests</span>: { storage: 10Gi }
+<span class="tok-cm">---  # mount it in a Pod</span>
+<span class="tok-key">volumes</span>:
+  - <span class="tok-key">name</span>: data
+    <span class="tok-key">persistentVolumeClaim</span>: { claimName: data-pvc }
+<span class="tok-key">volumeMounts</span>:
+  - <span class="tok-key">name</span>: data
+    <span class="tok-key">mountPath</span>: /var/lib/data</pre>
+    <div class="callout tip"><b>💡 Access modes:</b> <code>ReadWriteOnce</code> (one node), <code>ReadOnlyMany</code>, <code>ReadWriteMany</code> (shared, needs NFS/cloud file). Databases use ReadWriteOnce with a StatefulSet (next section).</div>
+  </section>
+
+  <!-- 11 -->
+  <section id="ns">
+    <h2><span class="ic">🗂️</span> 11. Namespaces &amp; Resource Quotas</h2>
+    <div class="divider"></div>
+    <p><span class="badge b1">Essential</span> <b>Namespaces</b> partition one cluster into virtual sub-clusters (dev, staging, prod, per-team) for isolation, quotas, and access control.</p>
+<pre>kubectl create namespace dev
+kubectl apply -f app.yaml -n dev
+kubectl config set-context --current --namespace=dev   <span class="tok-cm"># default ns</span></pre>
+    <h4>📝 Cap resources per namespace</h4>
+<pre><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: ResourceQuota
+<span class="tok-key">metadata</span>: { name: dev-quota, namespace: dev }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">hard</span>:
+    <span class="tok-key">requests.cpu</span>: <span class="tok-str">"4"</span>
+    <span class="tok-key">requests.memory</span>: 8Gi
+    <span class="tok-key">pods</span>: <span class="tok-str">"20"</span></pre>
+    <div class="callout info"><b>ℹ️ Built-in namespaces:</b> <code>default</code> (your stuff), <code>kube-system</code> (control-plane components), <code>kube-public</code>, <code>kube-node-lease</code>. Don't deploy apps into <code>kube-system</code>.</div>
+  </section>
+
+  <!-- 12 -->
+  <section id="workloads">
+    <h2><span class="ic">🧱</span> 12. StatefulSet · DaemonSet · Jobs</h2>
+    <div class="divider"></div>
+    <p>Beyond Deployments, K8s has specialized workload controllers.</p>
+    <div class="grid">
+      <div class="card c1"><b>🗄️ StatefulSet</b>Stable identity + storage per Pod. For databases, Kafka, anything stateful/ordered.</div>
+      <div class="card c2"><b>🛰️ DaemonSet</b>One Pod on <i>every</i> node. For log agents, monitoring, CNI.</div>
+      <div class="card c3"><b>✅ Job</b>Run to completion once (batch/migration).</div>
+      <div class="card c4"><b>⏰ CronJob</b>Scheduled Jobs (backups, reports) on a cron.</div>
+    </div>
+    <h4>📝 StatefulSet (stable Pod names web-0, web-1…)</h4>
+<pre><span class="tok-key">apiVersion</span>: apps/v1
+<span class="tok-key">kind</span>: StatefulSet
+<span class="tok-key">metadata</span>: { name: db }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">serviceName</span>: db
+  <span class="tok-key">replicas</span>: 3
+  <span class="tok-key">selector</span>: { matchLabels: { app: db } }
+  <span class="tok-key">template</span>:
+    <span class="tok-key">metadata</span>: { labels: { app: db } }
+    <span class="tok-key">spec</span>:
+      <span class="tok-key">containers</span>:
+        - <span class="tok-key">name</span>: postgres
+          <span class="tok-key">image</span>: postgres:16
+  <span class="tok-key">volumeClaimTemplates</span>:        <span class="tok-cm"># each Pod gets its own PVC</span>
+    - <span class="tok-key">metadata</span>: { name: data }
+      <span class="tok-key">spec</span>:
+        <span class="tok-key">accessModes</span>: [ ReadWriteOnce ]
+        <span class="tok-key">resources</span>: { requests: { storage: 20Gi } }</pre>
+    <h4>📝 CronJob (nightly backup)</h4>
+<pre><span class="tok-key">apiVersion</span>: batch/v1
+<span class="tok-key">kind</span>: CronJob
+<span class="tok-key">metadata</span>: { name: backup }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">schedule</span>: <span class="tok-str">"0 2 * * *"</span>          <span class="tok-cm"># 2 AM daily</span>
+  <span class="tok-key">jobTemplate</span>:
+    <span class="tok-key">spec</span>:
+      <span class="tok-key">template</span>:
+        <span class="tok-key">spec</span>:
+          <span class="tok-key">restartPolicy</span>: OnFailure
+          <span class="tok-key">containers</span>:
+            - <span class="tok-key">name</span>: backup
+              <span class="tok-key">image</span>: my-backup:latest</pre>
+    <div class="callout tip"><b>💡 Deployment vs StatefulSet:</b> Deployment Pods are interchangeable &amp; get random names. StatefulSet Pods have <b>stable ordered identities</b> (db-0, db-1) and their own persistent storage — essential for clustered databases.</div>
+  </section>
+
+  <!-- 13 -->
+  <section id="scaling">
+    <h2><span class="ic">📈</span> 13. Autoscaling</h2>
+    <div class="divider"></div>
+    <p>Three layers scale automatically, from Pods to nodes.</p>
+    <table>
+      <tr><th>Scaler</th><th>Scales</th><th>Based on</th></tr>
+      <tr><td><b>HPA</b> (Horizontal Pod Autoscaler)</td><td>Pod count</td><td>CPU/memory/custom metrics</td></tr>
+      <tr><td><b>VPA</b> (Vertical Pod Autoscaler)</td><td>Pod CPU/mem requests</td><td>Observed usage</td></tr>
+      <tr><td><b>Cluster Autoscaler</b></td><td>Node count</td><td>Unschedulable Pods</td></tr>
+      <tr><td><b>KEDA</b></td><td>Pods (incl. to zero)</td><td>Events: queue length, Kafka lag, etc.</td></tr>
+    </table>
+    <h4>📝 HPA example</h4>
+<pre><span class="tok-key">apiVersion</span>: autoscaling/v2
+<span class="tok-key">kind</span>: HorizontalPodAutoscaler
+<span class="tok-key">metadata</span>: { name: web-hpa }
+<span class="tok-key">spec</span>:
+  <span class="tok-key">scaleTargetRef</span>:
+    <span class="tok-key">apiVersion</span>: apps/v1
+    <span class="tok-key">kind</span>: Deployment
+    <span class="tok-key">name</span>: web
+  <span class="tok-key">minReplicas</span>: 2
+  <span class="tok-key">maxReplicas</span>: 10
+  <span class="tok-key">metrics</span>:
+    - <span class="tok-key">type</span>: Resource
+      <span class="tok-key">resource</span>:
+        <span class="tok-key">name</span>: cpu
+        <span class="tok-key">target</span>: { type: Utilization, averageUtilization: 70 }</pre>
+<pre>kubectl autoscale deployment web --min=2 --max=10 --cpu-percent=70
+kubectl get hpa</pre>
+    <div class="callout warn"><b>⚠️ HPA needs metrics.</b> Install the <b>metrics-server</b> (or Prometheus Adapter for custom metrics) or the HPA can't read CPU and won't scale.</div>
+  </section>
+
+  <!-- 14 -->
+  <section id="probes">
+    <h2><span class="ic">❤️</span> 14. Health Probes &amp; Self-Healing</h2>
+    <div class="divider"></div>
+    <p>Probes tell K8s whether a container is alive and ready — enabling self-healing and safe rollouts.</p>
+    <table>
+      <tr><th>Probe</th><th>Question</th><th>On failure</th></tr>
+      <tr><td><b>livenessProbe</b></td><td>Is it alive?</td><td>Restart the container</td></tr>
+      <tr><td><b>readinessProbe</b></td><td>Ready for traffic?</td><td>Remove from Service endpoints</td></tr>
+      <tr><td><b>startupProbe</b></td><td>Finished starting?</td><td>Hold off other probes (slow apps)</td></tr>
+    </table>
+<pre><span class="tok-key">containers</span>:
+  - <span class="tok-key">name</span>: app
+    <span class="tok-key">image</span>: my-app
+    <span class="tok-key">livenessProbe</span>:
+      <span class="tok-key">httpGet</span>: { path: /healthz, port: 8080 }
+      <span class="tok-key">initialDelaySeconds</span>: 10
+      <span class="tok-key">periodSeconds</span>: 10
+    <span class="tok-key">readinessProbe</span>:
+      <span class="tok-key">httpGet</span>: { path: /ready, port: 8080 }
+      <span class="tok-key">periodSeconds</span>: 5</pre>
+    <div class="callout tip"><b>💡 Golden combo:</b> <b>readiness</b> keeps traffic away until the app is truly ready (no failed requests during startup), and <b>liveness</b> restarts a hung app. Together they give you true self-healing and zero-downtime rollouts.</div>
+  </section>
+
+  <!-- 15 -->
+  <section id="rbac">
+    <h2><span class="ic">🔐</span> 15. RBAC &amp; Security</h2>
+    <div class="divider"></div>
+    <p>RBAC (Role-Based Access Control) governs <b>who</b> can do <b>what</b>. Combine with ServiceAccounts, NetworkPolicies, and Pod security.</p>
+    <div class="mermaid">
+flowchart LR
+    U[👤 User / ServiceAccount] --> RB[RoleBinding] --> R[Role<br/>verbs on resources]
+    R -.grants.-> ACT[✅ get/list/create pods]
+    </div>
+    <h4>📝 Read-only Role + binding</h4>
+<pre><span class="tok-key">apiVersion</span>: rbac.authorization.k8s.io/v1
+<span class="tok-key">kind</span>: Role
+<span class="tok-key">metadata</span>: { namespace: dev, name: pod-reader }
+<span class="tok-key">rules</span>:
+  - <span class="tok-key">apiGroups</span>: [<span class="tok-str">""</span>]
+    <span class="tok-key">resources</span>: [pods]
+    <span class="tok-key">verbs</span>: [get, list, watch]
+<span class="tok-cm">---</span>
+<span class="tok-key">apiVersion</span>: rbac.authorization.k8s.io/v1
+<span class="tok-key">kind</span>: RoleBinding
+<span class="tok-key">metadata</span>: { namespace: dev, name: read-pods }
+<span class="tok-key">subjects</span>:
+  - <span class="tok-key">kind</span>: User
+    <span class="tok-key">name</span>: jane
+<span class="tok-key">roleRef</span>:
+  <span class="tok-key">kind</span>: Role
+  <span class="tok-key">name</span>: pod-reader
+  <span class="tok-key">apiGroup</span>: rbac.authorization.k8s.io</pre>
+    <div class="callout danger"><b>🛡️ Security checklist:</b> least-privilege RBAC · run containers as non-root · drop Linux capabilities · use <b>NetworkPolicies</b> to restrict Pod-to-Pod traffic · scan images · enable Pod Security Standards · never mount the default ServiceAccount token if unused.</div>
+    <div class="grid">
+      <div class="card c1"><b>Role vs ClusterRole</b>Role = one namespace. ClusterRole = whole cluster.</div>
+      <div class="card c2"><b>ServiceAccount</b>Identity for Pods to call the API/cloud.</div>
+      <div class="card c3"><b>NetworkPolicy</b>Firewall rules between Pods.</div>
+      <div class="card c4"><b>Pod Security</b>Enforce non-root, no privilege escalation.</div>
+    </div>
+  </section>
+
+  <!-- 16 -->
+  <section id="helm">
+    <h2><span class="ic">⎈</span> 16. Helm — the Package Manager</h2>
+    <div class="divider"></div>
+    <p><span class="badge b2">Tool</span> Helm packages many YAML files into a versioned, parameterized <b>Chart</b> — "apt/npm for Kubernetes". Install complex apps with one command.</p>
+    <h4>🎯 Use case</h4>
+    <p>Install off-the-shelf software (Postgres, Prometheus, nginx-ingress) or template your own app across dev/staging/prod with different <code>values.yaml</code>.</p>
+    <div class="mermaid">
+flowchart LR
+    CHART[📦 Helm Chart<br/>templates + values.yaml] --> H[⎈ helm install]
+    VAL[values-prod.yaml] --> H
+    H --> K8S[☸️ Rendered manifests → cluster]
+    </div>
+    <h4>🛠️ Commands</h4>
+<pre>helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo update
+helm install my-db bitnami/postgresql            <span class="tok-cm"># install</span>
+helm install web ./mychart -f values-prod.yaml   <span class="tok-cm"># your chart</span>
+helm upgrade web ./mychart --set replicas=5       <span class="tok-cm"># override a value</span>
+helm rollback web 1                               <span class="tok-cm"># revert to revision 1</span>
+helm list</pre>
+    <h4>Chart structure</h4>
+<pre>mychart/
+├── Chart.yaml          <span class="tok-cm"># name, version</span>
+├── values.yaml         <span class="tok-cm"># default config</span>
+└── templates/
+    ├── deployment.yaml <span class="tok-cm"># uses {{ .Values.image }}</span>
+    └── service.yaml</pre>
+    <div class="callout tip"><b>💡 Templating example:</b> in a template you write <code>replicas: {{ .Values.replicaCount }}</code>; Helm substitutes the value from <code>values.yaml</code> or <code>--set</code>. One chart → many environments.</div>
+    <p><span class="pill">helm install</span><span class="pill">upgrade</span><span class="pill">rollback</span><span class="pill">values.yaml</span></p>
+  </section>
+
+  <!-- 17 -->
+  <section id="kustomize">
+    <h2><span class="ic">🧩</span> 17. Kustomize</h2>
+    <div class="divider"></div>
+    <p><span class="badge b2">Tool</span> Kustomize (built into kubectl) does template-free customization: a <b>base</b> + per-environment <b>overlays</b> that patch it. No templating language.</p>
+    <div class="mermaid">
+flowchart LR
+    BASE[base/<br/>common YAML] --> DEV[overlays/dev<br/>patch: 1 replica]
+    BASE --> PROD[overlays/prod<br/>patch: 10 replicas + limits]
+    DEV --> KD[kubectl apply -k]
+    PROD --> KD
+    </div>
+<pre><span class="tok-cm"># overlays/prod/kustomization.yaml</span>
+<span class="tok-key">resources</span>:
+  - ../../base
+<span class="tok-key">patches</span>:
+  - <span class="tok-key">path</span>: replicas-patch.yaml
+<span class="tok-key">images</span>:
+  - <span class="tok-key">name</span>: my-app
+    <span class="tok-key">newTag</span>: v2.3.0</pre>
+<pre>kubectl apply -k overlays/prod         <span class="tok-cm"># -k = kustomize</span></pre>
+    <div class="callout info"><b>ℹ️ Helm vs Kustomize:</b> Helm = powerful templating + packaging + a release lifecycle (great for distributing apps). Kustomize = simple, declarative overlays with no templating (great for your own env variants). Many teams use <b>both</b>.</div>
+  </section>
+
+  <!-- 18 -->
+  <section id="mesh">
+    <h2><span class="ic">🕸️</span> 18. Service Mesh (Istio / Linkerd)</h2>
+    <div class="divider"></div>
+    <p><span class="badge b3">Advanced</span> A service mesh adds a sidecar proxy next to every Pod to handle <b>mTLS, traffic routing, retries, and observability</b> — without changing app code.</p>
+    <div class="mermaid">
+flowchart LR
+    subgraph PodA
+      A[app] --- PA[proxy]
+    end
+    subgraph PodB
+      B[app] --- PB[proxy]
+    end
+    PA -->|mTLS encrypted| PB
+    CP[Mesh control plane<br/>Istiod] -.config.-> PA
+    CP -.config.-> PB
+    </div>
+    <table>
+      <tr><th>Capability</th><th>What you get</th></tr>
+      <tr><td><b>mTLS</b></td><td>Automatic encryption between all services</td></tr>
+      <tr><td><b>Traffic management</b></td><td>Canary, blue-green, A/B, weighted routing</td></tr>
+      <tr><td><b>Resilience</b></td><td>Retries, timeouts, circuit breaking</td></tr>
+      <tr><td><b>Observability</b></td><td>Golden metrics, distributed tracing, service graph</td></tr>
+    </table>
+    <div class="grid">
+      <div class="card c1"><b>Istio</b>Feature-rich, powerful, more complex</div>
+      <div class="card c2"><b>Linkerd</b>Lightweight, simple, fast</div>
+      <div class="card c4"><b>Cilium</b>eBPF-based networking + mesh</div>
+    </div>
+    <div class="callout warn"><b>⚠️ Don't add a mesh too early.</b> It's powerful but adds real complexity and latency. Adopt it when you genuinely need mTLS everywhere, advanced traffic shifting, or deep cross-service observability.</div>
+  </section>
+
+  <!-- 19 -->
+  <section id="monitoring">
+    <h2><span class="ic">📊</span> 19. Monitoring (Prometheus + Grafana)</h2>
+    <div class="divider"></div>
+    <p><span class="badge b2">Tool</span> The de-facto stack: <b>Prometheus</b> scrapes metrics, <b>Grafana</b> visualizes, <b>Alertmanager</b> notifies.</p>
+    <div class="mermaid">
+flowchart LR
+    PODS[📦 Pods /metrics] --> PR[Prometheus<br/>scrape + store TSDB]
+    NODE[node-exporter] --> PR
+    KSM[kube-state-metrics] --> PR
+    PR --> GR[📈 Grafana dashboards]
+    PR --> AM[🔔 Alertmanager] --> SLACK[Slack/PagerDuty]
+    </div>
+    <table>
+      <tr><th>Component</th><th>Role</th></tr>
+      <tr><td><b>Prometheus</b></td><td>Pull-based metrics collection &amp; storage</td></tr>
+      <tr><td><b>Grafana</b></td><td>Dashboards &amp; visualization</td></tr>
+      <tr><td><b>Alertmanager</b></td><td>Routes alerts to Slack/email/PagerDuty</td></tr>
+      <tr><td><b>node-exporter / kube-state-metrics</b></td><td>Expose node &amp; cluster-object metrics</td></tr>
+    </table>
+<pre><span class="tok-cm"># install the whole stack in one shot</span>
+helm install kube-prom prometheus-community/kube-prometheus-stack</pre>
+    <div class="callout tip"><b>💡 The 4 golden signals to alert on:</b> latency, traffic, errors, saturation. Start there instead of drowning in metrics.</div>
+  </section>
+
+  <!-- 20 -->
+  <section id="logging">
+    <h2><span class="ic">📜</span> 20. Logging (EFK / Loki)</h2>
+    <div class="divider"></div>
+    <p><span class="badge b2">Tool</span> Pods are ephemeral, so logs must be shipped off-node to a central store. Two common stacks:</p>
+    <div class="grid">
+      <div class="card c1"><b>EFK / ELK</b>Elasticsearch + Fluentd/Fluent Bit + Kibana. Powerful full-text search.</div>
+      <div class="card c3"><b>Loki + Promtail + Grafana</b>Lightweight, label-based, cheaper, same Grafana UI as metrics.</div>
+    </div>
+    <div class="mermaid">
+flowchart LR
+    P[📦 Pod stdout] --> AG[Fluent Bit / Promtail<br/>DaemonSet on each node]
+    AG --> STORE[(Elasticsearch / Loki)]
+    STORE --> UI[Kibana / Grafana]
+    </div>
+    <div class="callout info"><b>ℹ️ Pattern:</b> a log agent runs as a <b>DaemonSet</b> (one per node), tails all container logs, and ships them centrally. Apps just write to <b>stdout/stderr</b> — never to files inside the container.</div>
+  </section>
+
+  <!-- 21 -->
+  <section id="gitops">
+    <h2><span class="ic">🔄</span> 21. GitOps (ArgoCD / Flux)</h2>
+    <div class="divider"></div>
+    <p><span class="badge b3">Advanced</span> GitOps makes <b>Git the single source of truth</b> for the cluster. A controller continuously syncs the cluster to match the repo — no manual <code>kubectl apply</code>.</p>
+    <div class="mermaid">
+flowchart LR
+    DEV[👨‍💻 git push manifests] --> REPO[(📁 Git repo)]
+    REPO --> ARGO[ArgoCD / Flux<br/>watches repo]
+    ARGO -->|auto-sync| K8S[☸️ Cluster]
+    K8S -.drift detected.-> ARGO
+    ARGO -->|self-heal| K8S
+    </div>
+    <table>
+      <tr><th>Benefit</th><th>Why it matters</th></tr>
+      <tr><td><b>Declarative &amp; auditable</b></td><td>Every change is a reviewed Git commit</td></tr>
+      <tr><td><b>Auto drift-correction</b></td><td>Manual cluster changes get reverted to Git state</td></tr>
+      <tr><td><b>Easy rollback</b></td><td><code>git revert</code> = cluster rollback</td></tr>
+      <tr><td><b>Multi-cluster</b></td><td>One repo drives many clusters consistently</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 CI vs CD split:</b> CI (GitHub Actions/Azure DevOps) builds &amp; pushes the image and updates the manifest tag in Git. <b>ArgoCD</b> handles CD — it notices the Git change and syncs it to the cluster. Clean separation of concerns.</div>
+    <p><span class="pill">ArgoCD</span><span class="pill">Flux</span><span class="pill">auto-sync</span><span class="pill">drift detection</span></p>
+  </section>
+
+  <!-- 22 -->
+  <section id="managed">
+    <h2><span class="ic">☁️</span> 22. Managed Kubernetes &amp; CI/CD</h2>
+    <div class="divider"></div>
+    <p>In production, let a cloud run the control plane for you.</p>
+    <table>
+      <tr><th>Service</th><th>Cloud</th><th>Notes</th></tr>
+      <tr><td><b>AKS</b></td><td>Azure</td><td>Free control plane, Entra ID integration</td></tr>
+      <tr><td><b>EKS</b></td><td>AWS</td><td>Deep IAM, Fargate serverless nodes</td></tr>
+      <tr><td><b>GKE</b></td><td>Google</td><td>Most mature; Autopilot fully-managed mode</td></tr>
+    </table>
+    <h4>🛠️ Create a cluster</h4>
+<pre><span class="tok-cm"># Azure</span>
+az aks create -g myRG -n myCluster --node-count 3 --enable-managed-identity
+az aks get-credentials -g myRG -n myCluster
+
+<span class="tok-cm"># AWS</span>
+eksctl create cluster --name myCluster --nodes 3
+
+<span class="tok-cm"># Google</span>
+gcloud container clusters create myCluster --num-nodes 3</pre>
+    <h4>CI/CD pipeline to K8s (GitHub Actions)</h4>
+<pre><span class="tok-key">jobs</span>:
+  <span class="tok-key">deploy</span>:
+    <span class="tok-key">runs-on</span>: ubuntu-latest
+    <span class="tok-key">steps</span>:
+      - <span class="tok-key">uses</span>: actions/checkout@v4
+      - <span class="tok-key">name</span>: Build &amp; push image
+        <span class="tok-key">run</span>: |
+          docker build -t $REG/app:${{ github.sha }} .
+          docker push $REG/app:${{ github.sha }}
+      - <span class="tok-key">name</span>: Deploy
+        <span class="tok-key">run</span>: |
+          kubectl set image deployment/web web=$REG/app:${{ github.sha }}
+          kubectl rollout status deployment/web</pre>
+    <div class="callout tip"><b>💡 Best of both:</b> use managed K8s (AKS/EKS/GKE) + GitOps (ArgoCD). CI builds the image and bumps the tag in Git; ArgoCD syncs it. You get a fully automated, auditable pipeline.</div>
+  </section>
+
+  <!-- 23 -->
+  <section id="usecases">
+    <h2><span class="ic">🎯</span> 23. Real-World Use Cases</h2>
+    <div class="divider"></div>
+    <table>
+      <tr><th>Use case</th><th>K8s objects &amp; tools</th></tr>
+      <tr><td><b>🌐 Scalable web app / API</b></td><td>Deployment + Service + Ingress + HPA + ConfigMap/Secret</td></tr>
+      <tr><td><b>🧩 Microservices platform</b></td><td>Many Deployments + Services + Ingress + Service Mesh + Prometheus</td></tr>
+      <tr><td><b>🗄️ Stateful database</b></td><td>StatefulSet + PVC + StorageClass + headless Service</td></tr>
+      <tr><td><b>⚙️ Batch / ML training</b></td><td>Jobs + CronJobs + node selectors (GPU nodes)</td></tr>
+      <tr><td><b>📡 Log/metrics collection</b></td><td>DaemonSet (Fluent Bit / node-exporter)</td></tr>
+      <tr><td><b>🔄 Event-driven autoscaling</b></td><td>KEDA scaling on queue length (scale to zero)</td></tr>
+      <tr><td><b>🚀 Zero-downtime releases</b></td><td>Deployment RollingUpdate / canary via mesh + Argo Rollouts</td></tr>
+      <tr><td><b>🏢 Multi-tenant cluster</b></td><td>Namespaces + ResourceQuota + RBAC + NetworkPolicy</td></tr>
+    </table>
+    <h4>Mini blueprint — production web app</h4>
+    <div class="mermaid">
+flowchart TB
+    U[🌍 Users] --> ING[Ingress + TLS]
+    ING --> SVC[Service ClusterIP]
+    SVC --> DEP[Deployment + HPA<br/>3-10 Pods]
+    DEP -.config.-> CM[ConfigMap/Secret]
+    DEP --> DB[(StatefulSet DB + PVC)]
+    DEP --> MON[Prometheus/Grafana]
+    ARG[ArgoCD] -.syncs from Git.-> DEP
+    </div>
+    <div class="callout tip"><b>🎓 Putting it together:</b> Deployment (stateless app) + HPA (scale) + Service + Ingress (expose) + ConfigMap/Secret (config) + StatefulSet (DB) + Prometheus (observe) + ArgoCD (deploy). That's a complete production platform.</div>
+  </section>
+
+  <!-- 24 -->
+  <section id="cheatsheet">
+    <h2><span class="ic">📋</span> 24. kubectl Cheat Sheet</h2>
+    <div class="divider"></div>
+    <h4>Viewing resources</h4>
+<pre>kubectl get pods|svc|deploy|nodes|ns          <span class="tok-cm"># list</span>
+kubectl get pods -A                           <span class="tok-cm"># all namespaces</span>
+kubectl get pods -o wide                       <span class="tok-cm"># extra columns</span>
+kubectl get pod my-pod -o yaml                 <span class="tok-cm"># full manifest</span>
+kubectl describe pod my-pod                     <span class="tok-cm"># details + events</span>
+kubectl get events --sort-by=.lastTimestamp    <span class="tok-cm"># recent events</span></pre>
+    <h4>Creating &amp; updating</h4>
+<pre>kubectl apply -f file.yaml                     <span class="tok-cm"># declarative create/update</span>
+kubectl apply -k overlay/                       <span class="tok-cm"># kustomize</span>
+kubectl create deployment web --image=nginx     <span class="tok-cm"># quick imperative</span>
+kubectl scale deploy web --replicas=5
+kubectl set image deploy/web web=nginx:1.28
+kubectl edit deploy web                         <span class="tok-cm"># live edit</span></pre>
+    <h4>Debugging</h4>
+<pre>kubectl logs my-pod -f                          <span class="tok-cm"># stream logs</span>
+kubectl logs my-pod -c sidecar --previous       <span class="tok-cm"># crashed container's logs</span>
+kubectl exec -it my-pod -- sh                    <span class="tok-cm"># shell in</span>
+kubectl port-forward svc/web 8080:80            <span class="tok-cm"># tunnel locally</span>
+kubectl top pods                                 <span class="tok-cm"># live CPU/mem (needs metrics-server)</span>
+kubectl get pod my-pod -o jsonpath='{.status.phase}'</pre>
+    <h4>Rollouts</h4>
+<pre>kubectl rollout status deploy/web
+kubectl rollout undo deploy/web                  <span class="tok-cm"># rollback</span>
+kubectl rollout restart deploy/web               <span class="tok-cm"># restart all Pods</span>
+kubectl rollout history deploy/web</pre>
+    <h4>Context &amp; namespaces</h4>
+<pre>kubectl config get-contexts
+kubectl config use-context my-cluster
+kubectl config set-context --current --namespace=dev
+kubectl delete -f file.yaml                      <span class="tok-cm"># remove</span></pre>
+    <h4>Quick reference table</h4>
+    <table>
+      <tr><th>Task</th><th>Command</th></tr>
+      <tr><td>List everything</td><td><code>kubectl get all -A</code></td></tr>
+      <tr><td>Why is a Pod failing?</td><td><code>kubectl describe pod X</code> → check Events</td></tr>
+      <tr><td>Dry-run a manifest</td><td><code>kubectl apply -f x.yaml --dry-run=client</code></td></tr>
+      <tr><td>Explain any field</td><td><code>kubectl explain deployment.spec.strategy</code></td></tr>
+      <tr><td>Force delete stuck Pod</td><td><code>kubectl delete pod X --grace-period=0 --force</code></td></tr>
+      <tr><td>Copy files</td><td><code>kubectl cp my-pod:/path ./local</code></td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Debug workflow:</b> <kbd>get</kbd> → <kbd>describe</kbd> (read the Events!) → <kbd>logs</kbd> → <kbd>exec</kbd>. 90% of issues (ImagePullBackOff, CrashLoopBackOff, Pending) are explained in <code>describe</code>'s Events section.</div>
+  </section>
+
+  <!-- 25 -->
+  <section id="qa">
+    <h2><span class="ic">🎤</span> 25. Interview Q&amp;A</h2>
+    <div class="divider"></div>
+    <h4>Fundamentals</h4>
+    <p><b>Q1. Pod vs Container?</b> A container runs one process image; a Pod wraps one or more containers that share network (localhost) and storage — the smallest schedulable unit.</p>
+    <p><b>Q2. Deployment vs StatefulSet?</b> Deployment = interchangeable, randomly-named stateless Pods. StatefulSet = stable ordered identities (db-0, db-1) with per-Pod persistent storage — for databases/clustered apps.</p>
+    <p><b>Q3. What are the Service types?</b> ClusterIP (internal), NodePort (node port), LoadBalancer (cloud external), plus ExternalName (DNS alias). Ingress adds HTTP host/path routing.</p>
+    <p><b>Q4. ConfigMap vs Secret?</b> Both externalize config; Secret is for sensitive data (base64, ideally encrypted at rest + RBAC-restricted). ConfigMap is plain settings.</p>
+    <h4>Operations</h4>
+    <p><b>Q5. How does a rolling update stay zero-downtime?</b> New ReplicaSet scales up while old scales down under <code>maxSurge/maxUnavailable</code>; readiness probes gate traffic; old ReplicaSet kept for instant <code>rollout undo</code>.</p>
+    <p><b>Q6. Liveness vs readiness probe?</b> Liveness failing → restart the container. Readiness failing → remove from Service endpoints (no restart). Use both.</p>
+    <p><b>Q7. How does autoscaling work?</b> HPA scales Pod count on CPU/custom metrics; Cluster Autoscaler adds nodes when Pods can't schedule; KEDA scales on events (even to zero).</p>
+    <p><b>Q8. A Pod is CrashLoopBackOff — how do you debug?</b> <code>kubectl describe pod</code> (Events), <code>kubectl logs --previous</code>, check probes/resources/config, then <code>exec</code> in if it stays up.</p>
+    <h4>Architecture &amp; ecosystem</h4>
+    <p><b>Q9. What's in the control plane?</b> api-server (front door), etcd (state), scheduler (placement), controller-manager (reconciliation loops), cloud-controller-manager.</p>
+    <p><b>Q10. What is etcd and why protect it?</b> The key-value store holding all cluster state — the source of truth. Back it up; losing it loses the cluster.</p>
+    <p><b>Q11. Helm vs Kustomize?</b> Helm = templating + packaging + release lifecycle. Kustomize = template-free base+overlay patches. Often used together.</p>
+    <p><b>Q12. What is GitOps?</b> Git as the single source of truth; a controller (ArgoCD/Flux) continuously syncs the cluster to the repo and corrects drift.</p>
+    <p><b>Q13. How do you secure a cluster?</b> RBAC least-privilege, NetworkPolicies, non-root containers, Pod Security Standards, image scanning, secrets in a vault, encrypted etcd.</p>
+    <p><b>Q14. Requests vs limits?</b> Requests = guaranteed reserved resources (used for scheduling). Limits = hard ceiling (throttle CPU / OOM-kill memory). Always set both.</p>
+    <div class="callout tip"><b>🧠 Interview tip:</b> whenever asked "how would you run X on K8s", answer with the object chain: <b>Deployment/StatefulSet → Service → Ingress → Config/Secret → probes → HPA → monitoring</b>. It shows end-to-end thinking.</div>
+  </section>
+
+  <!-- 26 -->
+  <section id="glossary">
+    <h2><span class="ic">📖</span> 26. Glossary</h2>
+    <div class="divider"></div>
+    <table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><b>Cluster</b></td><td>Control plane + worker nodes working as one</td></tr>
+      <tr><td><b>Node</b></td><td>A worker machine (VM/physical) running Pods</td></tr>
+      <tr><td><b>Pod</b></td><td>Smallest unit; one+ containers sharing net/storage</td></tr>
+      <tr><td><b>ReplicaSet</b></td><td>Keeps N identical Pods running</td></tr>
+      <tr><td><b>Deployment</b></td><td>Manages ReplicaSets; rolling updates &amp; rollbacks</td></tr>
+      <tr><td><b>StatefulSet</b></td><td>Stable identity + storage for stateful apps</td></tr>
+      <tr><td><b>DaemonSet</b></td><td>One Pod on every node</td></tr>
+      <tr><td><b>Job / CronJob</b></td><td>Run-to-completion / scheduled tasks</td></tr>
+      <tr><td><b>Service</b></td><td>Stable endpoint load-balancing across Pods</td></tr>
+      <tr><td><b>Ingress</b></td><td>HTTP(S) router at the cluster edge</td></tr>
+      <tr><td><b>ConfigMap / Secret</b></td><td>Externalized plain / sensitive config</td></tr>
+      <tr><td><b>PV / PVC</b></td><td>Storage resource / a Pod's claim on it</td></tr>
+      <tr><td><b>StorageClass</b></td><td>Dynamic storage provisioner</td></tr>
+      <tr><td><b>Namespace</b></td><td>Virtual cluster partition</td></tr>
+      <tr><td><b>Label / Selector</b></td><td>Key-value tags / how objects find each other</td></tr>
+      <tr><td><b>kubelet</b></td><td>Node agent running containers</td></tr>
+      <tr><td><b>etcd</b></td><td>Cluster state database</td></tr>
+      <tr><td><b>HPA</b></td><td>Horizontal Pod Autoscaler</td></tr>
+      <tr><td><b>RBAC</b></td><td>Role-Based Access Control</td></tr>
+      <tr><td><b>Helm</b></td><td>K8s package manager (Charts)</td></tr>
+      <tr><td><b>Kustomize</b></td><td>Template-free config overlays</td></tr>
+      <tr><td><b>Service Mesh</b></td><td>Sidecar layer for mTLS/traffic/observability</td></tr>
+      <tr><td><b>GitOps</b></td><td>Git as source of truth; auto-sync (ArgoCD/Flux)</td></tr>
+      <tr><td><b>CRD</b></td><td>Custom Resource Definition — extend the K8s API</td></tr>
+      <tr><td><b>Operator</b></td><td>Custom controller automating an app's lifecycle</td></tr>
+    </table>
+    <div class="callout tip"><b>🎓 You made it — Zero to Hero!</b> Next: spin up minikube, deploy a Deployment + Service + Ingress, add an HPA, then install Prometheus with Helm. Build it hands-on, break it, fix it — that's how it sticks. ☸️🚀</div>
+  </section>
+
+  </main>
+</div>
+</body>
+</html>

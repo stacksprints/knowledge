@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 · YAML / Scripted Pipelines — Azure DevOps Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">AZ</div>
+      <div><b>Azure DevOps</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Modules</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Setup</a>
+      <a href="02-boards-work-management.html"><span class="num">02</span>Boards &amp; Work Management</a>
+      <a href="03-repos.html"><span class="num">03</span>Repos &amp; Branching</a>
+      <a href="04-classic-pipelines.html"><span class="num">04</span>Classic Pipelines</a>
+      <a href="05-yaml-pipelines.html"><span class="num">05</span>YAML / Scripted Pipelines</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="06-scenarios.html"><span class="num">06</span>Use Cases &amp; Scenarios</a>
+      <a href="07-interview-qa.html"><span class="num">07</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>05 · YAML / Scripted Pipelines</b>
+    </div>
+
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 05 · YAML / Scripted Pipelines</div>
+      <h1>05 · YAML / Scripted Pipelines</h1>
+      <p class="lead">Pipeline-as-code. Your CI/CD is defined in <code>azure-pipelines.yml</code>
+      inside the repo — version-controlled, reviewed via PR, and reusable through templates.
+      This is where you go from user to pro.</p>
+
+      <!-- ============ HIERARCHY ============ -->
+      <h2>The YAML Pipeline Hierarchy</h2>
+      <p>Everything is built from four nested concepts. Memorize this pyramid — every YAML file
+      is just these pieces arranged.</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    PIPE["🧱 Pipeline (the whole file)"]
+    STAGE["📚 Stage — a major phase (Build, Deploy_QA, Deploy_Prod)"]
+    JOB["⚙️ Job — runs on one agent; unit of parallelism"]
+    STEP["▶️ Step — a single task or script"]
+    PIPE --> STAGE --> JOB --> STEP
+        </div>
+        <div class="cap">Figure 5.1 — Pipeline → Stages → Jobs → Steps. Stages run in order (by default); jobs in a stage can run in parallel; steps run sequentially on the agent.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Element</th><th>Definition</th><th>Runs</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Stage</strong></td><td>A logical phase (Build / Test / Deploy). Boundary for approvals &amp; environments.</td><td>Sequentially by default (can depend/parallelize)</td></tr>
+            <tr><td><strong>Job</strong></td><td>A set of steps that run together on one agent.</td><td>Jobs in a stage run in parallel by default</td></tr>
+            <tr><td><strong>Step</strong></td><td>A single action: a <code>task:</code> or a <code>script:</code>.</td><td>Sequentially within a job</td></tr>
+            <tr><td><strong>Task</strong></td><td>A packaged, reusable step (e.g. <code>DotNetCoreCLI@2</code>).</td><td>As one step</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ FIRST PIPELINE ============ -->
+      <h2>Your First YAML Pipeline</h2>
+      <p>Create a file named <code>azure-pipelines.yml</code> at the repo root. Here's a minimal
+      CI pipeline for a .NET app:</p>
+
+      <div class="code-head"><span>azure-pipelines.yml — minimal CI</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">trigger:
+  branches:
+    include:
+      - main            # CI: build on every push to main
+
+pool:
+  vmImage: 'ubuntu-latest'   # Microsoft-hosted agent
+
+variables:
+  buildConfiguration: 'Release'
+
+steps:
+  - task: DotNetCoreCLI@2
+    displayName: 'Restore'
+    inputs:
+      command: 'restore'
+      projects: '**/*.csproj'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Build'
+    inputs:
+      command: 'build'
+      arguments: '--configuration $(buildConfiguration)'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Test'
+    inputs:
+      command: 'test'
+      arguments: '--configuration $(buildConfiguration)'
+
+  - task: PublishBuildArtifacts@1
+    displayName: 'Publish artifact'
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+      ArtifactName: 'drop'</code></pre>
+
+      <div class="callout tip"><div class="h">💡 How to onboard it</div><p><strong>Pipelines → New pipeline → Azure Repos Git → your repo → Existing YAML file</strong>, point it at <code>/azure-pipelines.yml</code>, and run. From then on it lives in Git and every edit goes through a PR.</p></div>
+
+      <!-- ============ TRIGGERS ============ -->
+      <h2>Triggers</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Trigger</th><th>Fires when</th></tr></thead>
+          <tbody>
+            <tr><td><strong>CI (<code>trigger:</code>)</strong></td><td>Code is pushed to matching branches/paths.</td></tr>
+            <tr><td><strong>PR (<code>pr:</code>)</strong></td><td>A pull request targets matching branches (validation).</td></tr>
+            <tr><td><strong>Scheduled (<code>schedules:</code>)</strong></td><td>On a cron schedule (e.g. nightly).</td></tr>
+            <tr><td><strong>Pipeline resource</strong></td><td>Another pipeline completes (chaining).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="code-head"><span>Triggers with path &amp; branch filters + a nightly schedule</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">trigger:
+  branches:
+    include: [ main, releases/* ]
+    exclude: [ docs/* ]
+  paths:
+    include: [ src/* ]
+    exclude: [ README.md ]
+
+pr:
+  branches:
+    include: [ main ]        # validate PRs into main
+
+schedules:
+  - cron: "0 2 * * *"        # 02:00 UTC daily
+    displayName: Nightly build
+    branches:
+      include: [ main ]
+    always: true             # run even if no code changed</code></pre>
+
+      <!-- ============ VARIABLES ============ -->
+      <h2>Variables, Parameters &amp; Secrets</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kind</th><th>Set at</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Inline variables</strong></td><td>Runtime</td><td>Reference with <code>$(name)</code>.</td></tr>
+            <tr><td><strong>Variable groups</strong></td><td>Library, shared</td><td>Reusable across pipelines; can be Key Vault-backed.</td></tr>
+            <tr><td><strong>Secret variables</strong></td><td>UI / Key Vault</td><td>Masked in logs; not passed to fork PRs.</td></tr>
+            <tr><td><strong>Parameters</strong></td><td>Compile time</td><td>Typed inputs that shape the YAML itself (<code>${{ parameters.x }}</code>).</td></tr>
+            <tr><td><strong>Runtime expressions</strong></td><td>Runtime</td><td><code>$[ ... ]</code> for values known only when running.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>Variables + a Key Vault-backed group + parameters</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">parameters:
+  - name: deployEnv
+    type: string
+    default: dev
+    values: [ dev, qa, prod ]
+
+variables:
+  - group: 'shop-shared-secrets'   # variable group from the Library (Key Vault linked)
+  - name: buildConfiguration
+    value: 'Release'
+
+steps:
+  - script: echo "Deploying to ${{ parameters.deployEnv }} as $(buildConfiguration)"
+  - script: echo "The DB password is masked $(dbPassword)"   # secret from the group</code></pre>
+
+      <div class="callout warn"><div class="h">⚠️ Compile-time vs runtime</div>
+      <p><code>${{ }}</code> is <strong>template/compile-time</strong> (evaluated before the run
+      starts — used for parameters and structural logic). <code>$( )</code> is a
+      <strong>runtime macro</strong>. <code>$[ ]</code> is a <strong>runtime expression</strong>.
+      Mixing them up is the #1 YAML bug — know which phase you're in.</p></div>
+
+      <!-- ============ MULTI-STAGE ============ -->
+      <h2>Multi-Stage CI/CD Pipeline</h2>
+      <p>This is the modern replacement for classic build + release. One file handles build and
+      deployment across environments, with <code>dependsOn</code> ordering and
+      <code>deployment</code> jobs targeting <strong>Environments</strong> (which carry approvals).</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    B["Stage: Build<br/>compile · test · publish"] --> Q["Stage: Deploy_QA<br/>environment: QA"]
+    Q -->|env approval| P["Stage: Deploy_Prod<br/>environment: Prod"]
+        </div>
+        <div class="cap">Figure 5.2 — Multi-stage YAML: Build → Deploy_QA → Deploy_Prod, gated by environment approvals.</div>
+      </div>
+
+      <div class="code-head"><span>azure-pipelines.yml — full multi-stage CI/CD</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">trigger:
+  branches: { include: [ main ] }
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+# ---------- 1. BUILD ----------
+- stage: Build
+  displayName: 'Build & Test'
+  jobs:
+    - job: build
+      steps:
+        - task: DotNetCoreCLI@2
+          inputs: { command: 'build', arguments: '-c $(buildConfiguration)' }
+        - task: DotNetCoreCLI@2
+          inputs: { command: 'test' }
+        - task: PublishPipelineArtifact@1
+          inputs:
+            targetPath: '$(Build.ArtifactStagingDirectory)'
+            artifact: 'drop'
+
+# ---------- 2. DEPLOY TO QA ----------
+- stage: Deploy_QA
+  displayName: 'Deploy to QA'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+    - deployment: deployQA
+      environment: 'QA'          # Environment 'QA' can require approvals
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+              - task: AzureWebApp@1
+                inputs:
+                  azureSubscription: 'contoso-azure-svc'   # service connection
+                  appName: 'contoso-shop-qa'
+                  package: '$(Pipeline.Workspace)/drop/**/*.zip'
+
+# ---------- 3. DEPLOY TO PROD ----------
+- stage: Deploy_Prod
+  displayName: 'Deploy to Production'
+  dependsOn: Deploy_QA
+  condition: succeeded()
+  jobs:
+    - deployment: deployProd
+      environment: 'Prod'        # Prod environment holds the manager approval
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+              - task: AzureWebApp@1
+                inputs:
+                  azureSubscription: 'contoso-azure-svc'
+                  appName: 'contoso-shop-prod'
+                  package: '$(Pipeline.Workspace)/drop/**/*.zip'</code></pre>
+
+      <div class="callout note"><div class="h">📌 Environments = where approvals live in YAML</div>
+      <p>In YAML you don't put approvals in the file. You create an <strong>Environment</strong>
+      (Pipelines → Environments → e.g. "Prod") and add <em>Approvals and checks</em> there. A
+      <code>deployment</code> job that targets that environment then waits for the approval.
+      This keeps the pipeline code free of environment-specific governance.</p></div>
+
+      <!-- ============ DEPLOYMENT STRATEGIES ============ -->
+      <h2>Deployment Strategies</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Strategy</th><th>How it works</th><th>Best for</th></tr></thead>
+          <tbody>
+            <tr><td><strong>runOnce</strong></td><td>Straightforward deploy, once.</td><td>Simple apps.</td></tr>
+            <tr><td><strong>rolling</strong></td><td>Update instances in batches.</td><td>Fleets of VMs; limit downtime.</td></tr>
+            <tr><td><strong>canary</strong></td><td>Release to a small % first, then expand.</td><td>Risk reduction; validate with real traffic.</td></tr>
+            <tr><td><strong>blue-green</strong></td><td>Deploy to an idle "green" env, then swap.</td><td>Zero-downtime, instant rollback.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ MATRIX & PARALLEL ============ -->
+      <h2>Matrix, Parallelism &amp; Conditions</h2>
+      <p>Run the same job across many configurations with a <strong>matrix</strong>, and control
+      flow with <strong>conditions</strong> and <strong>dependsOn</strong>.</p>
+
+      <div class="code-head"><span>Matrix build across OS + versions, with a condition</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">jobs:
+  - job: test
+    strategy:
+      matrix:
+        linux_node18:  { imageName: 'ubuntu-latest',  nodeVer: '18.x' }
+        windows_node20:{ imageName: 'windows-latest', nodeVer: '20.x' }
+        mac_node20:    { imageName: 'macOS-latest',   nodeVer: '20.x' }
+      maxParallel: 3
+    pool:
+      vmImage: $(imageName)
+    steps:
+      - task: NodeTool@0
+        inputs: { versionSpec: $(nodeVer) }
+      - script: npm ci && npm test
+
+  - job: deployDocs
+    dependsOn: test
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    steps:
+      - script: echo "Only deploys docs from main after tests pass"</code></pre>
+
+      <!-- ============ TEMPLATES ============ -->
+      <h2>Templates — DRY Pipelines <span class="tag">pro move</span></h2>
+      <p>Templates let you factor out reusable YAML and share it across many pipelines/repos —
+      the key to maintainable CI/CD at scale.</p>
+
+      <div class="code-head"><span>templates/build.yml — a reusable step template</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml"># templates/build.yml
+parameters:
+  - name: config
+    type: string
+    default: 'Release'
+
+steps:
+  - task: DotNetCoreCLI@2
+    inputs: { command: 'build', arguments: '-c ${{ parameters.config }}' }
+  - task: DotNetCoreCLI@2
+    inputs: { command: 'test' }</code></pre>
+
+      <div class="code-head"><span>azure-pipelines.yml — consuming the template</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">trigger: [ main ]
+pool: { vmImage: 'ubuntu-latest' }
+
+steps:
+  - template: templates/build.yml     # reuse
+    parameters:
+      config: 'Release'</code></pre>
+
+      <div class="callout tip"><div class="h">💡 Template types</div>
+      <p>You can template <strong>steps</strong>, <strong>jobs</strong>, <strong>stages</strong>
+      and <strong>variables</strong>. Store them in a shared repo and reference across projects
+      with a <code>resources: repositories:</code> block — one source of truth for every team's
+      build logic.</p></div>
+
+      <!-- ============ SCRIPTS & TASKS ============ -->
+      <h2>Scripts vs Tasks</h2>
+      <div class="code-head"><span>Three ways to run commands</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+      <pre><code class="lang-yaml">steps:
+  - script: echo "Cross-platform shell (bash on Linux/mac, cmd on Windows)"
+  - bash: |
+      echo "Explicit bash, multi-line"
+      ./build.sh
+  - pwsh: |
+      Write-Host "Explicit PowerShell Core"
+  - task: PowerShell@2          # a full task with inputs/retry/conditions
+    inputs:
+      targetType: 'inline'
+      script: 'Write-Host "Task-wrapped script"'</code></pre>
+
+      <!-- ============ PREDEFINED VARS ============ -->
+      <h2>Useful Predefined Variables</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variable</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td><code>$(Build.SourceBranch)</code></td><td>e.g. <code>refs/heads/main</code></td></tr>
+            <tr><td><code>$(Build.BuildId)</code> / <code>$(Build.BuildNumber)</code></td><td>Unique run id / friendly build number</td></tr>
+            <tr><td><code>$(Build.ArtifactStagingDirectory)</code></td><td>Folder to stage artifacts before publishing</td></tr>
+            <tr><td><code>$(Pipeline.Workspace)</code></td><td>Root where artifacts are downloaded in deploy jobs</td></tr>
+            <tr><td><code>$(Build.SourcesDirectory)</code></td><td>Where the repo is checked out</td></tr>
+            <tr><td><code>$(System.AccessToken)</code></td><td>OAuth token to call Azure DevOps REST APIs from a job</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============ SCENARIO ============ -->
+      <div class="scenario">
+        <div class="head"><b>Scenario 5.1 — Build once, deploy many, with a canary to Prod</b><span>Real production pattern</span></div>
+        <div class="body">
+          <p><strong>Goal:</strong> Build the app once, run it through QA automatically, then do a
+          <em>canary</em> to Prod behind a manual approval.</p>
+          <ul>
+            <li><strong>Build stage</strong> publishes a single immutable artifact — the same bits deploy everywhere ("build once, deploy many").</li>
+            <li><strong>Deploy_QA</strong> uses a <code>deployment</code> job → environment <em>QA</em>, auto-runs on green build.</li>
+            <li><strong>Deploy_Prod</strong> targets environment <em>Prod</em> (which has a manager <em>approval check</em>) and uses a <code>canary</code> strategy: 10% → validate → 100%.</li>
+            <li>A <strong>gate</strong>/check on the Prod environment queries Azure Monitor and blocks if error rates spike.</li>
+          </ul>
+          <p><strong>Why this is "pro":</strong> immutable artifacts prevent "works in QA, breaks in Prod", environments centralize governance, and canary limits blast radius.</p>
+        </div>
+      </div>
+
+      <!-- ============ Q&A ============ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Explain the stage → job → step hierarchy. <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A <strong>pipeline</strong> contains <strong>stages</strong> (major phases like Build
+          and Deploy, run in order by default). Each stage has <strong>jobs</strong> (each runs on
+          one agent; jobs in a stage run in parallel by default). Each job has
+          <strong>steps</strong> (tasks or scripts, run sequentially on that agent). Stages are
+          where approvals/environments attach; jobs are the unit of parallelism.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Difference between <code>${{ }}</code>, <code>$( )</code> and <code>$[ ]</code>? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><code>${{ }}</code> = <strong>compile-time</strong> template expression, evaluated
+          before the run (parameters, conditional YAML structure). <code>$( )</code> =
+          <strong>macro</strong>, expanded at runtime as text (most variable use).
+          <code>$[ ]</code> = <strong>runtime expression</strong>, evaluated when the job runs
+          (values not known at compile time, e.g. output variables from a prior job). Choosing
+          the wrong one is a very common bug.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do approvals work in YAML pipelines? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>They're not in the YAML. You define an <strong>Environment</strong> (e.g. "Prod")
+          under Pipelines → Environments and attach <strong>Approvals and checks</strong> to it
+          (manual approvers, business hours, gates, Azure Policy, etc.). A <code>deployment</code>
+          job that targets that environment then pauses for the approval. This separates pipeline
+          logic from environment governance.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why use templates? <span class="level inter">intermediate</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p><strong>DRY and governance.</strong> Templates let many pipelines reuse the same
+          steps/jobs/stages, so build logic is defined once and updated in one place. Stored in a
+          shared repo and referenced via <code>resources: repositories</code>, they enforce
+          organizational standards (mandatory security scans, approved tasks) across every team's
+          pipeline.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What is a service connection and why is it safer than storing credentials? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A <strong>service connection</strong> is a stored, access-controlled credential
+          (often a service principal or workload identity) that lets a pipeline authenticate to
+          Azure, Docker, Kubernetes, AWS, etc. Secrets never appear in YAML or logs; access is
+          governed by pipeline permissions and can require approval to use. Prefer
+          <strong>workload identity federation</strong> (OIDC) so there's no long-lived secret at
+          all.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What does "build once, deploy many" mean and why does it matter? <span class="level adv">advanced</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Produce a single immutable artifact in the Build stage and deploy that exact same
+          artifact to QA, staging and Prod. It guarantees the bits tested in QA are the bits that
+          reach Prod — eliminating "it worked in QA" drift caused by rebuilding per environment.
+          Environment differences are handled via variables/config, not by rebuilding.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="04-classic-pipelines.html"><small>← Previous</small><b>04 · Classic Pipelines</b></a>
+        <a class="next" href="06-scenarios.html"><small>Next →</small><b>06 · Scenarios</b></a>
+      </div>
+      <p class="foot">Module 05 of 07 · Azure DevOps Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

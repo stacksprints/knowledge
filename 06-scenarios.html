@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 · Use Cases &amp; Scenarios — Azure DevOps Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">AZ</div>
+      <div><b>Azure DevOps</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Modules</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Setup</a>
+      <a href="02-boards-work-management.html"><span class="num">02</span>Boards &amp; Work Management</a>
+      <a href="03-repos.html"><span class="num">03</span>Repos &amp; Branching</a>
+      <a href="04-classic-pipelines.html"><span class="num">04</span>Classic Pipelines</a>
+      <a href="05-yaml-pipelines.html"><span class="num">05</span>YAML / Scripted Pipelines</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="06-scenarios.html"><span class="num">06</span>Use Cases &amp; Scenarios</a>
+      <a href="07-interview-qa.html"><span class="num">07</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>06 · Use Cases &amp; Scenarios</b>
+    </div>
+
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 06 · Use Cases &amp; Scenarios</div>
+      <h1>06 · Use Cases &amp; Scenarios</h1>
+      <p class="lead">Now we stitch every module together into realistic, end-to-end situations —
+      the kind you'll face on the job and be asked about in interviews. Each scenario names the
+      services, the decisions, and the "why".</p>
+
+      <!-- ============ MASTER FLOW ============ -->
+      <h2>The Full DevOps Loop in Azure DevOps</h2>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    subgraph Plan["Azure Boards"]
+      S["User Story #123"]
+    end
+    subgraph Code["Azure Repos"]
+      BR["feature/123 branch"] --> PR["Pull Request + policies"]
+    end
+    subgraph Build["Azure Pipelines (CI)"]
+      CI["Build · Test · Publish artifact"]
+    end
+    subgraph Release["Azure Pipelines (CD)"]
+      QA["Deploy QA"] --> PROD["Deploy Prod"]
+    end
+    S --> BR
+    PR --> CI --> QA
+    PROD --> MON["Monitor → new Bug/Story"]
+    MON -.feedback.-> S
+        </div>
+        <div class="cap">Figure 6.1 — One story flowing from Boards → Repos → Pipelines → Production and back as feedback.</div>
+      </div>
+
+      <!-- ============ SCENARIO 1 ============ -->
+      <div class="scenario">
+        <div class="head"><b>Use Case 1 — Greenfield SaaS web app (end to end)</b>
+          <span>Startup building a new product from scratch</span></div>
+        <div class="body">
+          <p><strong>Context:</strong> 6 developers, one product, needs to ship daily.</p>
+          <h4>Design</h4>
+          <ul>
+            <li><strong>Structure:</strong> 1 org, 1 project (<em>Agile</em> process), 1 team, Area Paths per component.</li>
+            <li><strong>Branching:</strong> Trunk-based / GitHub Flow — short feature branches, squash-merge to <code>main</code>.</li>
+            <li><strong>Policies:</strong> <code>main</code> requires build validation + 1 reviewer + linked work item.</li>
+            <li><strong>Pipeline:</strong> single <em>multi-stage YAML</em> — Build → Deploy_QA (auto) → Deploy_Prod (approval on Prod environment).</li>
+          </ul>
+          <h4>Day in the life</h4>
+          <ol>
+            <li>Dev picks Story #123 off the sprint board → creates <code>feature/123</code> directly from the work item.</li>
+            <li>Commits with <code>#123</code>, opens a PR. Build validation + review pass.</li>
+            <li>Squash-merge to <code>main</code> triggers CI → artifact → auto-deploy to QA.</li>
+            <li>Product Owner approves the Prod environment check → canary to Prod.</li>
+            <li>Board card auto-moves toward Done via links; burndown updates.</li>
+          </ol>
+          <p class="pill g">Services: Boards + Repos + Pipelines (YAML) + Environments</p>
+        </div>
+      </div>
+
+      <!-- ============ SCENARIO 2 ============ -->
+      <div class="scenario">
+        <div class="head"><b>Use Case 2 — Enterprise with compliance &amp; multiple environments</b>
+          <span>Regulated bank, audited releases</span></div>
+        <div class="body">
+          <p><strong>Context:</strong> Strict change control, segregation of duties, four
+          environments (Dev/Test/Staging/Prod), audit trail required.</p>
+          <h4>Design</h4>
+          <ul>
+            <li><strong>Process:</strong> <em>CMMI</em> or <em>Agile</em> with mandatory Change Request work items linked to every deployment.</li>
+            <li><strong>Branching:</strong> GitFlow with <code>release/*</code> and <code>hotfix/*</code>; protected <code>main</code> &amp; <code>develop</code>.</li>
+            <li><strong>Policies:</strong> 2 reviewers, mandatory linked work item, comment resolution, SonarQube quality gate (status check), auto-included security reviewers for <code>/auth</code>.</li>
+            <li><strong>Governance:</strong> Prod <em>Environment</em> requires manager approval + a gate that checks the change window and open Sev-1 incidents. Secrets in Azure Key Vault via variable groups.</li>
+            <li><strong>Segregation of duties:</strong> the deployer can't be the approver (approval check config).</li>
+          </ul>
+          <p><strong>Why:</strong> Full traceability (Boards ↔ Repos ↔ Pipelines), automated policy enforcement, and human sign-off where regulators require it.</p>
+          <p class="pill p">Services: Boards + Repos + Pipelines + Environments + Key Vault + Artifacts</p>
+        </div>
+      </div>
+
+      <!-- ============ SCENARIO 3 ============ -->
+      <div class="scenario">
+        <div class="head"><b>Use Case 3 — Microservices &amp; containers to Kubernetes</b>
+          <span>Platform team, 20 services</span></div>
+        <div class="body">
+          <p><strong>Context:</strong> Many small services, each in its own repo, deploying to AKS.</p>
+          <h4>Design</h4>
+          <ul>
+            <li><strong>Repos:</strong> multi-repo (one per service) + a shared <em>pipeline-templates</em> repo.</li>
+            <li><strong>Templates:</strong> each service's <code>azure-pipelines.yml</code> is ~15 lines calling a shared stage template (build image → scan → push to ACR → deploy manifest).</li>
+            <li><strong>Registry:</strong> images pushed to Azure Container Registry; Helm charts versioned.</li>
+            <li><strong>Deploy:</strong> <code>deployment</code> jobs to a Kubernetes <em>Environment</em> with <code>canary</code> strategy; approvals per namespace.</li>
+            <li><strong>Artifacts:</strong> shared internal npm/NuGet packages in Azure Artifacts feeds.</li>
+          </ul>
+          <p><strong>Why templates matter here:</strong> 20 services × identical logic = maintain once, roll out everywhere; enforce the security scan on all of them centrally.</p>
+          <p class="pill">Services: Repos (multi) + Pipelines (templates) + Artifacts + Environments (K8s)</p>
+        </div>
+      </div>
+
+      <!-- ============ SCENARIO 4 ============ -->
+      <div class="scenario">
+        <div class="head"><b>Use Case 4 — Migrating a legacy classic pipeline to YAML</b>
+          <span>Modernizing an existing team</span></div>
+        <div class="body">
+          <p><strong>Context:</strong> A team runs a classic build + classic release; leadership
+          wants pipeline-as-code and PR review of pipeline changes.</p>
+          <h4>Migration plan</h4>
+          <ol class="steps">
+            <li>Open the classic build → <strong>View YAML</strong> to export the build steps as a starting point.</li>
+            <li>Create <code>azure-pipelines.yml</code> from that; add a <code>Build</code> stage.</li>
+            <li>Re-create each release stage as a YAML <code>stage</code> with <code>deployment</code> jobs.</li>
+            <li>Move approvals/gates to <strong>Environments</strong> (QA, Prod) as <em>Approvals and checks</em>.</li>
+            <li>Move variables to <strong>variable groups</strong> (Key Vault-linked) and reference them.</li>
+            <li>Run classic and YAML <em>in parallel</em> on a test branch; compare outputs.</li>
+            <li>Cut over: set the YAML pipeline as the PR build-validation policy; retire the classic ones.</li>
+          </ol>
+          <p><strong>Why:</strong> pipeline changes now go through PR review, are versioned with the code, and are reusable via templates.</p>
+        </div>
+      </div>
+
+      <!-- ============ SCENARIO 5 ============ -->
+      <div class="scenario">
+        <div class="head"><b>Use Case 5 — Incident to fix, fully traceable</b>
+          <span>Production is down at 2 AM</span></div>
+        <div class="body">
+          <ol>
+            <li>Monitoring alert → create a <strong>Bug</strong> (Sev-1) on the board, linked to the affected Feature.</li>
+            <li>On-call dev branches <code>hotfix/checkout-500</code> off <code>main</code>, fixes, commits with <code>#987</code>.</li>
+            <li>Expedited PR: 1 reviewer (hotfix policy) + build validation must still pass.</li>
+            <li>Merge → CD deploys to Prod (approval bypassed for the "hotfix" path via environment check config, or fast-approved).</li>
+            <li>Post-incident, the Bug shows the exact commit, PR and release that fixed it — full audit trail.</li>
+            <li>A <strong>Retro</strong> creates follow-up Stories to prevent recurrence (add a test, a gate).</li>
+          </ol>
+          <p><strong>Takeaway:</strong> Because Boards, Repos and Pipelines are linked, the whole
+          incident is reconstructable from the Bug work item alone.</p>
+        </div>
+      </div>
+
+      <!-- ============ DECISION TABLE ============ -->
+      <h2>Quick Decision Guide</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>If you need to…</th><th>Use</th></tr></thead>
+          <tbody>
+            <tr><td>Track features &amp; sprints</td><td>Azure Boards (Epics/Features/Stories, sprints, dashboards)</td></tr>
+            <tr><td>Protect <code>main</code></td><td>Branch policies (build validation + reviewers + linked WI)</td></tr>
+            <tr><td>Learn CI/CD visually / maintain legacy</td><td>Classic pipelines</td></tr>
+            <tr><td>Version-controlled, reusable CI/CD</td><td>YAML multi-stage pipelines + templates</td></tr>
+            <tr><td>Governance &amp; approvals for deploys</td><td>Environments + Approvals and checks</td></tr>
+            <tr><td>Store secrets</td><td>Variable group linked to Azure Key Vault</td></tr>
+            <tr><td>Share internal packages</td><td>Azure Artifacts feeds</td></tr>
+            <tr><td>Reach on-prem / custom tooling in builds</td><td>Self-hosted agents</td></tr>
+            <tr><td>Reduce deploy risk</td><td>Canary or blue-green strategy</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">🏁 Capstone exercise</div>
+        <p>Build Use Case 1 yourself in a free org: create the project (Agile), add an Epic →
+        Feature → 3 Stories, protect <code>main</code> with policies, add a multi-stage YAML
+        pipeline deploying to a QA and Prod environment (use free Azure App Service), and open a
+        PR from a work item. When your card auto-moves to Done after a Prod deploy, you've done
+        end-to-end Azure DevOps.</p>
+      </div>
+
+      <div class="pager">
+        <a class="prev" href="05-yaml-pipelines.html"><small>← Previous</small><b>05 · YAML Pipelines</b></a>
+        <a class="next" href="07-interview-qa.html"><small>Next →</small><b>07 · Technical Q&amp;A</b></a>
+      </div>
+      <p class="foot">Module 06 of 07 · Azure DevOps Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

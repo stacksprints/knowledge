@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 · Expressions &amp; Contexts — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>04 · Expressions &amp; Contexts</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 04 · Expressions &amp; Contexts</div>
+      <h1>04 · Expressions &amp; Contexts</h1>
+      <p class="lead">The <code>${{ }}</code> expression language — contexts, operators, functions, and exactly where expressions are allowed.</p>
+
+      <p>Everything dynamic in a workflow flows through the expression language: which job runs, what a cache key is, whether a step executes on failure. Expressions read data from <b>contexts</b>, combine it with <b>operators</b> and <b>functions</b>, and produce a value GitHub substitutes into your YAML before the runner sees it.</p>
+
+      <h2>1. Expression syntax <code>${{ }}</code></h2>
+      <p>Wrap an expression in <span class="objref">${{ }}</span>. You can use expressions in the values of most keys — <code>env</code>, <code>with</code>, <code>name</code>, <code>run</code> (interpolated), <code>if</code>, matrix values, and more. Keys like <code>on</code>, <code>jobs.&lt;id&gt;.runs-on</code> (statically) and structural keywords are the main exceptions.</p>
+
+      <div class="code-head"><span>syntax.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - name: Greet ${{ github.actor }}
+    run: echo "Building ${{ github.repository }} @ ${{ github.sha }}"
+    env:
+      MODE: ${{ github.ref_name == 'main' &amp;&amp; 'prod' || 'dev' }}</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 <code>if</code> can omit the braces</div>
+        <p>In an <code>if:</code> key the whole value is <i>already</i> an expression, so the <code>${{ }}</code> is optional: <code>if: github.ref == 'refs/heads/main'</code> and <code>if: ${{ github.ref == 'refs/heads/main' }}</code> are equivalent. Add braces when you need to avoid YAML parsing ambiguity (e.g. a value starting with <code>!</code>).</p>
+      </div>
+
+      <h3>How substitution actually works</h3>
+      <p>Expressions are evaluated by the <b>runner</b> (or the orchestrator) at the moment each key is needed — <i>not</i> when the YAML is first parsed. The engine replaces the entire <code>${{ … }}</code> token with the resulting value, then hands the plain string to the shell/action. Understanding the timing explains most "why is this empty?" bugs: a context that is not yet populated (e.g. <code>steps.*</code> before that step ran) evaluates to an empty string, not an error.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Result type</th><th>How it substitutes into a string</th><th>Example expression → output</th></tr></thead>
+          <tbody>
+            <tr><td>String</td><td>Inserted verbatim</td><td><code>${{ github.ref_name }}</code> → <code>main</code></td></tr>
+            <tr><td>Number</td><td>Rendered without quotes</td><td><code>${{ github.run_number }}</code> → <code>128</code></td></tr>
+            <tr><td>Boolean</td><td>Lowercased literal</td><td><code>${{ true }}</code> → <code>true</code></td></tr>
+            <tr><td>Null</td><td>Empty string</td><td><code>${{ github.head_ref }}</code> (on push) → <i>(empty)</i></td></tr>
+            <tr><td>Array / Object</td><td>Empty string unless wrapped in <code>toJSON()</code></td><td><code>${{ toJSON(matrix) }}</code> → <code>{ "os": "ubuntu-latest" }</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 Where expressions are <i>not</i> allowed</div>
+        <p>A few keys are read <b>before</b> any context exists, so they cannot contain <code>${{ }}</code>: the top-level <code>on:</code> trigger definition, workflow/job/step structural keys themselves (you can't template a key <i>name</i>), <code>concurrency.group</code> is allowed but reusable-workflow <code>uses:</code> paths must be static string literals, and <code>strategy.matrix</code> may use expressions for its <i>values</i> but the matrix must resolve to concrete data. When in doubt: values usually template; structural keywords do not.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ One expression, no concatenation operator</div>
+        <p>There is no <code>+</code> for strings. To build a value from parts either place multiple <code>${{ }}</code> tokens back-to-back in the string (<code>img-${{ github.sha }}-${{ runner.os }}</code>) or use <code>format()</code>. Nesting braces (<code>${{ ${{ … }} }}</code>) is invalid.</p>
+      </div>
+
+      <h2>2. Contexts — the full catalog</h2>
+      <p>A <b>context</b> is an object of runtime data. Access properties with dot or index notation: <code>github.sha</code> or <code>github['sha']</code>. Availability depends on where you are in the run (some contexts are empty during certain phases).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Context</th><th>Holds</th><th>Key example properties</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">github</span></td><td>Event, repo, and run metadata</td><td><code>github.sha</code>, <code>github.ref</code>, <code>github.actor</code>, <code>github.event_name</code>, <code>github.repository</code>, <code>github.run_id</code>, <code>github.workspace</code></td></tr>
+            <tr><td><span class="objref">env</span></td><td>Environment variables set in the workflow</td><td><code>env.NODE_ENV</code>, <code>env.MY_FLAG</code></td></tr>
+            <tr><td><span class="objref">vars</span></td><td>Configuration variables (repo/org/env)</td><td><code>vars.REGION</code>, <code>vars.IMAGE_NAME</code></td></tr>
+            <tr><td><span class="objref">job</span></td><td>Info about the currently running job</td><td><code>job.status</code>, <code>job.container.id</code>, <code>job.services</code></td></tr>
+            <tr><td><span class="objref">jobs</span></td><td>Outputs of a reusable workflow (in <code>on: workflow_call</code>)</td><td><code>jobs.&lt;job_id&gt;.outputs.&lt;name&gt;</code>, <code>jobs.&lt;job_id&gt;.result</code></td></tr>
+            <tr><td><span class="objref">steps</span></td><td>Outputs &amp; results of prior steps (by id)</td><td><code>steps.&lt;id&gt;.outputs.&lt;x&gt;</code>, <code>steps.&lt;id&gt;.outcome</code>, <code>steps.&lt;id&gt;.conclusion</code></td></tr>
+            <tr><td><span class="objref">runner</span></td><td>The runner executing the job</td><td><code>runner.os</code>, <code>runner.arch</code>, <code>runner.temp</code>, <code>runner.tool_cache</code></td></tr>
+            <tr><td><span class="objref">secrets</span></td><td>Secrets available to the job</td><td><code>secrets.GITHUB_TOKEN</code>, <code>secrets.NPM_TOKEN</code></td></tr>
+            <tr><td><span class="objref">strategy</span></td><td>Matrix strategy metadata</td><td><code>strategy.job-index</code>, <code>strategy.job-total</code>, <code>strategy.fail-fast</code></td></tr>
+            <tr><td><span class="objref">matrix</span></td><td>Current matrix combination values</td><td><code>matrix.os</code>, <code>matrix.node</code></td></tr>
+            <tr><td><span class="objref">needs</span></td><td>Outputs &amp; results of dependency jobs</td><td><code>needs.&lt;id&gt;.outputs.&lt;x&gt;</code>, <code>needs.&lt;id&gt;.result</code></td></tr>
+            <tr><td><span class="objref">inputs</span></td><td>Inputs to <code>workflow_dispatch</code> / <code>workflow_call</code></td><td><code>inputs.version</code>, <code>inputs.dry_run</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Which context is available where</h3>
+      <p>A context that exists is not automatically usable everywhere. Some are populated only after certain phases, and a handful are forbidden in specific keys because GitHub evaluates those keys too early or in a security-sensitive position.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Context</th><th>Usable in job-level <code>if</code> / <code>env</code></th><th>Usable in <code>steps.*.with</code> / <code>run</code></th><th>Notes on timing</th></tr></thead>
+          <tbody>
+            <tr><td><span class="objref">github</span></td><td>Yes</td><td>Yes</td><td>Available everywhere from the start of the run.</td></tr>
+            <tr><td><span class="objref">env</span></td><td>Partly</td><td>Yes</td><td>Not usable in <code>jobs.&lt;id&gt;.if</code> at job level; step <code>env</code> is fine.</td></tr>
+            <tr><td><span class="objref">vars</span></td><td>Yes</td><td>Yes</td><td>Configuration variables; resolved at run start.</td></tr>
+            <tr><td><span class="objref">secrets</span></td><td>Yes (job <code>if</code> partial)</td><td>Yes</td><td>Not available in the top-level workflow <code>run-name</code> / early keys.</td></tr>
+            <tr><td><span class="objref">needs</span></td><td>Yes</td><td>Yes</td><td>Populated only after all <code>needs:</code> jobs finish.</td></tr>
+            <tr><td><span class="objref">steps</span></td><td>No (job level)</td><td>Yes</td><td>Only inside the same job, and only for steps that already ran.</td></tr>
+            <tr><td><span class="objref">job</span></td><td>Yes</td><td>Yes</td><td>Describes the current job; <code>job.status</code> updates as steps run.</td></tr>
+            <tr><td><span class="objref">jobs</span></td><td>Reusable only</td><td>Reusable only</td><td>Exists only in a reusable workflow's <code>on: workflow_call</code> outputs mapping.</td></tr>
+            <tr><td><span class="objref">runner</span></td><td>No (job level)</td><td>Yes</td><td>The runner is assigned per job; unavailable in <code>jobs.&lt;id&gt;.if</code>.</td></tr>
+            <tr><td><span class="objref">strategy</span> / <span class="objref">matrix</span></td><td>Yes (within a matrixed job)</td><td>Yes</td><td>Empty when the job has no <code>strategy.matrix</code>.</td></tr>
+            <tr><td><span class="objref">inputs</span></td><td>Yes</td><td>Yes</td><td>Only for <code>workflow_dispatch</code> / <code>workflow_call</code> triggered runs.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 Debug any context with <code>toJSON</code></div>
+        <p>When you are unsure what a context holds, dump it to the log: <code>run: echo '${{ toJSON(steps) }}'</code> or add it to the summary. This is the fastest way to discover the exact property names for the event that triggered your run — payloads differ per <code>event_name</code>.</p>
+      </div>
+
+      <h2>3. The <code>github</code> context deep-dive</h2>
+      <p>The single most-used context. Memorize these — they drive branch logic, tagging, provenance, and API calls.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Property</th><th>What it is</th><th>Example value</th></tr></thead>
+          <tbody>
+            <tr><td><code>github.sha</code></td><td>Commit SHA that triggered the run</td><td><code>a1b2c3d…</code></td></tr>
+            <tr><td><code>github.ref</code></td><td>Full ref that triggered the run</td><td><code>refs/heads/main</code></td></tr>
+            <tr><td><code>github.ref_name</code></td><td>Short branch/tag name</td><td><code>main</code></td></tr>
+            <tr><td><code>github.ref_type</code></td><td>Ref kind</td><td><code>branch</code> or <code>tag</code></td></tr>
+            <tr><td><code>github.head_ref</code></td><td>Source branch of a PR (PR events only)</td><td><code>feature/login</code></td></tr>
+            <tr><td><code>github.base_ref</code></td><td>Target branch of a PR (PR events only)</td><td><code>main</code></td></tr>
+            <tr><td><code>github.event_name</code></td><td>Event that started the run</td><td><code>push</code>, <code>pull_request</code></td></tr>
+            <tr><td><code>github.repository</code></td><td>Owner/name slug</td><td><code>acme/web</code></td></tr>
+            <tr><td><code>github.repository_owner</code></td><td>Owner login</td><td><code>acme</code></td></tr>
+            <tr><td><code>github.actor</code></td><td>User/app that triggered the run</td><td><code>octocat</code></td></tr>
+            <tr><td><code>github.run_id</code></td><td>Unique run identifier</td><td><code>7654321012</code></td></tr>
+            <tr><td><code>github.run_number</code></td><td>Per-workflow incrementing count</td><td><code>128</code></td></tr>
+            <tr><td><code>github.run_attempt</code></td><td>Re-run attempt number</td><td><code>1</code></td></tr>
+            <tr><td><code>github.workflow</code></td><td>Name of the running workflow</td><td><code>CI</code></td></tr>
+            <tr><td><code>github.job</code></td><td>Current job id</td><td><code>build</code></td></tr>
+            <tr><td><code>github.workspace</code></td><td>Default checkout directory</td><td><code>/home/runner/work/web/web</code></td></tr>
+            <tr><td><code>github.token</code></td><td>The installation <code>GITHUB_TOKEN</code></td><td><i>(masked)</i></td></tr>
+            <tr><td><code>github.event</code></td><td>Full webhook payload object</td><td><code>github.event.pull_request.number</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 <code>github.event</code> shape depends on the trigger</div>
+        <p>The <code>github.event</code> object <b>is</b> the raw webhook payload for whatever event fired. On <code>pull_request</code> you get <code>github.event.pull_request.*</code>; on <code>push</code> you get <code>github.event.head_commit.*</code> and <code>github.event.commits</code>; on <code>release</code> you get <code>github.event.release.tag_name</code>. There is no universal schema — always confirm with <code>toJSON(github.event)</code> for the specific event.</p>
+      </div>
+
+      <h3>Object filters — the <code>*</code> operator</h3>
+      <p>Appending <code>.*</code> to an array or object collects the same property from every element into a new array. This is how you pull, say, every changed file or every commit message out of a payload without indexing each item.</p>
+
+      <div class="code-head"><span>object-filter.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  # github.event.commits is an array of commit objects.
+  # commits.*.message → an array of just the messages.
+  - name: List commit messages
+    run: echo '${{ toJSON(github.event.commits.*.message) }}'
+
+  # Combine with join() to flatten into one line
+  - name: Changed labels
+    run: echo "Labels: ${{ join(github.event.pull_request.labels.*.name, ', ') }}"</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Filters compose with functions</div>
+        <p>An object filter yields an array, so it pairs naturally with <code>contains()</code>, <code>join()</code>, and <code>toJSON()</code>. Example guard: <code>if: contains(github.event.pull_request.labels.*.name, 'deploy')</code> runs a step only when the PR carries a <code>deploy</code> label.</p>
+      </div>
+
+      <h2>4. Operators</h2>
+      <p>Expressions support comparison, logical, and grouping operators.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Category</th><th>Operators</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Comparison</td><td><code>==</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>Loose equality with type coercion (see below)</td></tr>
+            <tr><td>Logical</td><td><code>&amp;&amp;</code> <code>||</code> <code>!</code></td><td>Short-circuit; <code>&amp;&amp;</code>/<code>||</code> return an operand, not just a boolean</td></tr>
+            <tr><td>Grouping</td><td><code>( )</code></td><td>Control precedence</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📌 Type coercion &amp; loose equality</div>
+        <p>GitHub compares values by coercing to a common type: booleans and numbers convert to numbers (<code>true → 1</code>, <code>false → 0</code>), <code>null</code> becomes an empty string, and strings compare case-insensitively. This is why <code>github.ref_name == 'MAIN'</code> can match <code>main</code>. The <code>A &amp;&amp; B || C</code> idiom is the workflow language's ternary — if <code>A</code> is truthy it yields <code>B</code>, otherwise <code>C</code>.</p>
+      </div>
+
+      <h3>Operator precedence</h3>
+      <p>When you mix operators without parentheses, they bind in this order (highest first). Grouping with <code>( )</code> always wins, so add parentheses whenever the intent is not obvious to a reader.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Precedence</th><th>Operator(s)</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>1 (highest)</td><td><code>( )</code> <code>[ ]</code> <code>.</code></td><td>Grouping, index, and property access</td></tr>
+            <tr><td>2</td><td><code>!</code></td><td>Logical NOT (unary)</td></tr>
+            <tr><td>3</td><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>Relational comparison</td></tr>
+            <tr><td>4</td><td><code>==</code> <code>!=</code></td><td>Equality (with coercion)</td></tr>
+            <tr><td>5</td><td><code>&amp;&amp;</code></td><td>Logical AND</td></tr>
+            <tr><td>6 (lowest)</td><td><code>||</code></td><td>Logical OR</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 The ternary substitute: <code>A &amp;&amp; 'x' || 'y'</code></div>
+        <p>There is no <code>? :</code> operator. Because <code>&amp;&amp;</code> and <code>||</code> return an <i>operand</i> (not a bare boolean) and bind tighter for <code>&amp;&amp;</code> than <code>||</code>, the pattern <code>&lt;cond&gt; &amp;&amp; &lt;whenTrue&gt; || &lt;whenFalse&gt;</code> works like a ternary: <code>${{ github.ref_name == 'main' &amp;&amp; 'prod' || 'dev' }}</code>. One caveat: if <code>whenTrue</code> can itself be falsey (empty string, <code>0</code>, <code>false</code>), the expression falls through to <code>whenFalse</code> — so never use a value that could be empty as the "true" branch.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Comparison</th><th>Coercion applied</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td><code>true == 1</code></td><td>bool → number</td><td><code>true</code></td></tr>
+            <tr><td><code>'' == null</code></td><td>null → empty string</td><td><code>true</code></td></tr>
+            <tr><td><code>'MAIN' == 'main'</code></td><td>case-insensitive string</td><td><code>true</code></td></tr>
+            <tr><td><code>'0' == 0</code></td><td>string → number</td><td><code>true</code></td></tr>
+            <tr><td><code>'' == 0</code></td><td>empty string → <code>NaN</code></td><td><code>false</code></td></tr>
+            <tr><td><code>'abc' &lt; 'abd'</code></td><td>non-numeric strings → <code>NaN</code></td><td><code>false</code> (NaN compares false)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Truthiness has surprises</div>
+        <p>An empty string, <code>0</code>, <code>false</code>, and <code>null</code> are all falsey; every non-empty string (including <code>'false'</code>!) and any non-zero number is truthy. This is why job outputs — always strings — are compared explicitly to <code>'true'</code> rather than used bare in an <code>if:</code>.</p>
+      </div>
+
+      <h2>5. Built-in functions</h2>
+      <p>Functions transform and inspect values. Status check functions are special — they read the job's success/failure state and are used in <code>if:</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Function</th><th>Purpose</th><th>One-line example</th></tr></thead>
+          <tbody>
+            <tr><td><code>contains(a, b)</code></td><td>Substring / array membership</td><td><code>contains(github.ref, 'release')</code></td></tr>
+            <tr><td><code>startsWith(s, p)</code></td><td>Prefix test</td><td><code>startsWith(github.ref, 'refs/tags/')</code></td></tr>
+            <tr><td><code>endsWith(s, p)</code></td><td>Suffix test</td><td><code>endsWith(github.ref, '/main')</code></td></tr>
+            <tr><td><code>format(f, ...)</code></td><td>Template with <code>{0}</code> placeholders</td><td><code>format('img:{0}', github.sha)</code></td></tr>
+            <tr><td><code>join(arr, sep)</code></td><td>Join array into string</td><td><code>join(matrix.tags, ',')</code></td></tr>
+            <tr><td><code>toJSON(v)</code></td><td>Serialize value to JSON (great for debug)</td><td><code>toJSON(github.event)</code></td></tr>
+            <tr><td><code>fromJSON(s)</code></td><td>Parse JSON to object/array/number</td><td><code>fromJSON('[1,2,3]')</code></td></tr>
+            <tr><td><code>hashFiles(...)</code></td><td>SHA-256 over matched files</td><td><code>hashFiles('**/package-lock.json')</code></td></tr>
+            <tr><td><code>success()</code></td><td>True if all prior steps succeeded</td><td><code>if: success()</code></td></tr>
+            <tr><td><code>failure()</code></td><td>True if any prior step failed</td><td><code>if: failure()</code></td></tr>
+            <tr><td><code>cancelled()</code></td><td>True if the workflow was cancelled</td><td><code>if: cancelled()</code></td></tr>
+            <tr><td><code>always()</code></td><td>Always run, even after failure/cancel</td><td><code>if: always()</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code>hashFiles()</code> is the backbone of dependency caching — a lockfile change invalidates the key:</p>
+      <div class="code-head"><span>cache-key.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - uses: actions/checkout@v4
+  - uses: actions/cache@v4
+    with:
+      path: ~/.npm
+      key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+      restore-keys: |
+        npm-${{ runner.os }}-</code></pre>
+
+      <p><code>fromJSON()</code> turns a JSON string into a real array so you can drive a matrix dynamically:</p>
+      <div class="code-head"><span>dynamic-matrix.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    strategy:
+      matrix:
+        node: ${{ fromJSON('["18", "20", "22"]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}</code></pre>
+
+      <p><code>format()</code> builds strings cleanly without brittle concatenation:</p>
+      <div class="code-head"><span>format.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - run: echo "${{ format('ghcr.io/{0}:{1}', github.repository, github.sha) }}"</code></pre>
+
+      <h3>Function argument &amp; behavior notes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Function</th><th>Gotcha / detail worth knowing</th></tr></thead>
+          <tbody>
+            <tr><td><code>contains(search, item)</code></td><td>Works on both strings (substring) and arrays (membership). Comparison is case-insensitive for strings.</td></tr>
+            <tr><td><code>format(str, a, b, …)</code></td><td>Placeholders are zero-indexed <code>{0}</code>, <code>{1}</code>. Emit a literal brace by doubling it: <code>{{</code> and <code>}}</code>.</td></tr>
+            <tr><td><code>join(array, sep)</code></td><td><code>sep</code> defaults to <code>,</code> if omitted. Non-string elements are coerced to strings first.</td></tr>
+            <tr><td><code>hashFiles(p1, p2, …)</code></td><td>Accepts multiple glob patterns, is evaluated relative to <code>GITHUB_WORKSPACE</code>, and returns an empty string if nothing matches.</td></tr>
+            <tr><td><code>fromJSON(str)</code></td><td>Can return a number/boolean too — handy to coerce a string output back into a real type for arithmetic or a real boolean.</td></tr>
+            <tr><td><code>toJSON(value)</code></td><td>Pretty-prints with newlines; safe to embed in <code>run</code> for debugging whole contexts.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Status check functions in detail</h3>
+      <p>These four evaluate the job's cumulative state and are only meaningful inside <code>if:</code>. Exactly one common point of confusion: an <code>if:</code> that omits a status function still carries an <i>implicit</i> <code>success()</code>.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Function</th><th>Returns true when…</th><th>Typical use</th></tr></thead>
+          <tbody>
+            <tr><td><code>success()</code></td><td>No prior step/job in scope has failed or been cancelled</td><td>The default guard — publish/deploy steps</td></tr>
+            <tr><td><code>failure()</code></td><td>Any prior step/job has failed</td><td>Alerting, uploading failure logs</td></tr>
+            <tr><td><code>cancelled()</code></td><td>The workflow was cancelled (manually or by concurrency)</td><td>Distinguishing a cancel from a real failure</td></tr>
+            <tr><td><code>always()</code></td><td>Unconditionally — even after failure or cancel</td><td>Cleanup, teardown, artifact collection</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Prefer <code>!cancelled()</code> over <code>always()</code> for "run on success or failure"</div>
+        <p><code>always()</code> also runs during cancellation, which can leave zombie work or mask a cancel. If you want a step to run on both success and failure but stop when the user cancels, use <code>if: ${{ !cancelled() }}</code>.</p>
+      </div>
+
+      <p>A round-trip with <code>toJSON</code> then <code>fromJSON</code> — one job serializes a structured object, the next parses it back into a real array to drive a matrix:</p>
+      <div class="code-head"><span>tojson-fromjson.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      # toJSON serializes the array to a single string output.
+      regions: ${{ steps.gen.outputs.regions }}
+    steps:
+      - id: gen
+        run: |
+          echo 'regions=["us-east-1","eu-west-1","ap-south-1"]' &gt;&gt; "$GITHUB_OUTPUT"
+
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # fromJSON parses it back into a real array of 3 elements.
+        region: ${{ fromJSON(needs.plan.outputs.regions) }}
+    steps:
+      - run: echo "Applying to ${{ matrix.region }}"</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 <code>fromJSON</code> can restore real types, not just arrays</div>
+        <p>Because every step/job output is a string, a numeric or boolean value loses its type when passed through <code>outputs</code>. Wrap it on read: <code>${{ fromJSON(needs.plan.outputs.count) }}</code> gives you a real number for comparison, and <code>fromJSON('true')</code> gives a real boolean instead of the truthy string <code>'true'</code>.</p>
+      </div>
+
+      <h2>6. Conditional execution with <code>if:</code></h2>
+      <p>Every job and step accepts an <code>if:</code>. If it evaluates falsey, that unit is skipped. Combine contexts, operators, and status functions.</p>
+
+      <div class="code-head"><span>conditions.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - name: Only on main
+    if: github.ref == 'refs/heads/main'
+    run: ./deploy.sh
+
+  - name: Only on pull requests
+    if: github.event_name == 'pull_request'
+    run: ./pr-checks.sh
+
+  - name: Run only if previous step succeeded
+    if: success()
+    run: ./publish.sh
+
+  - name: Notify on failure
+    if: failure()
+    run: ./alert-slack.sh
+
+  - name: Always clean up
+    if: always()
+    run: ./cleanup.sh
+
+  - name: Combined condition
+    if: github.event_name == 'push' &amp;&amp; startsWith(github.ref, 'refs/tags/v')
+    run: ./release.sh</code></pre>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Quote carefully in <code>if:</code></div>
+        <p>Expressions in <code>if:</code> evaluate to strings/booleans, and YAML has its own parsing rules. A value beginning with <code>!</code> (e.g. <code>if: !cancelled()</code>) is invalid YAML — wrap it: <code>if: ${{ !cancelled() }}</code>. Also note that adding any <code>if:</code> other than <code>always()</code>/<code>failure()</code> implicitly requires previous steps to have succeeded; use <code>always()</code> when you truly want a step to run regardless of prior outcome.</p>
+      </div>
+
+      <h2>7. Default environment variables &amp; <code>GITHUB_*</code> files</h2>
+      <p>GitHub injects default environment variables into every step's shell (mirroring many <code>github.*</code> / <code>runner.*</code> values). It also exposes special <b>files</b> whose paths live in env vars — you append to them to pass data between steps.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>GITHUB_SHA</code></td><td>Commit SHA (= <code>github.sha</code>)</td></tr>
+            <tr><td><code>GITHUB_REF</code></td><td>Full ref (= <code>github.ref</code>)</td></tr>
+            <tr><td><code>GITHUB_REF_NAME</code></td><td>Short ref name</td></tr>
+            <tr><td><code>GITHUB_WORKSPACE</code></td><td>Checkout directory</td></tr>
+            <tr><td><code>GITHUB_REPOSITORY</code></td><td>owner/name slug</td></tr>
+            <tr><td><code>GITHUB_ACTOR</code></td><td>Triggering user</td></tr>
+            <tr><td><code>GITHUB_RUN_ID</code></td><td>Unique run id</td></tr>
+            <tr><td><code>GITHUB_RUN_NUMBER</code></td><td>Per-workflow run count</td></tr>
+            <tr><td><code>RUNNER_OS</code></td><td>OS (<code>Linux</code>/<code>Windows</code>/<code>macOS</code>)</td></tr>
+            <tr><td><code>RUNNER_TEMP</code></td><td>Temp directory path</td></tr>
+            <tr><td><code>CI</code></td><td>Always <code>true</code> on Actions</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Special file</th><th>Append to it to…</th></tr></thead>
+          <tbody>
+            <tr><td><code>$GITHUB_OUTPUT</code></td><td>Set a step output readable via <code>steps.&lt;id&gt;.outputs.*</code></td></tr>
+            <tr><td><code>$GITHUB_ENV</code></td><td>Set an env var for <b>later steps</b> in the job</td></tr>
+            <tr><td><code>$GITHUB_PATH</code></td><td>Prepend a directory to <code>PATH</code> for later steps</td></tr>
+            <tr><td><code>$GITHUB_STEP_SUMMARY</code></td><td>Write Markdown shown on the run summary page</td></tr>
+            <tr><td><code>$GITHUB_STATE</code></td><td>Persist state from a JavaScript action's main step to its <code>post:</code> step (read back as <code>STATE_&lt;name&gt;</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>write-files.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - name: Compute and export
+    id: meta
+    run: |
+      echo "BUILD_ENV=production" &gt;&gt; "$GITHUB_ENV"
+      echo "version=1.4.2" &gt;&gt; "$GITHUB_OUTPUT"
+      echo "## Build Report" &gt;&gt; "$GITHUB_STEP_SUMMARY"
+      echo "- Version: 1.4.2" &gt;&gt; "$GITHUB_STEP_SUMMARY"
+
+  - name: Use them
+    run: |
+      echo "env var from prior step: $BUILD_ENV"
+      echo "output: ${{ steps.meta.outputs.version }}"</code></pre>
+
+      <div class="callout tip">
+        <div class="h">💡 Multiline values need a heredoc delimiter</div>
+        <p>For multiline outputs/env, use the delimiter form to avoid injection: <code>{ echo "name&lt;&lt;EOF"; cat file; echo "EOF"; } &gt;&gt; "$GITHUB_OUTPUT"</code>. The legacy <code>::set-output</code> command is deprecated — always use <code>$GITHUB_OUTPUT</code>.</p>
+      </div>
+
+      <h3>Fuller default <code>GITHUB_*</code> / <code>RUNNER_*</code> reference</h3>
+      <p>Beyond the common set above, GitHub injects many more variables. These are always present and are the shell-visible mirror of the <code>github.*</code> and <code>runner.*</code> contexts.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variable</th><th>Meaning</th><th>Context equivalent</th></tr></thead>
+          <tbody>
+            <tr><td><code>GITHUB_REF_NAME</code></td><td>Short branch/tag name</td><td><code>github.ref_name</code></td></tr>
+            <tr><td><code>GITHUB_REF_TYPE</code></td><td><code>branch</code> or <code>tag</code></td><td><code>github.ref_type</code></td></tr>
+            <tr><td><code>GITHUB_HEAD_REF</code></td><td>PR source branch (PR events only)</td><td><code>github.head_ref</code></td></tr>
+            <tr><td><code>GITHUB_BASE_REF</code></td><td>PR target branch (PR events only)</td><td><code>github.base_ref</code></td></tr>
+            <tr><td><code>GITHUB_EVENT_NAME</code></td><td>Triggering event</td><td><code>github.event_name</code></td></tr>
+            <tr><td><code>GITHUB_EVENT_PATH</code></td><td>Path to the JSON file holding the full webhook payload</td><td><code>github.event_path</code></td></tr>
+            <tr><td><code>GITHUB_REPOSITORY_OWNER</code></td><td>Owner login</td><td><code>github.repository_owner</code></td></tr>
+            <tr><td><code>GITHUB_RUN_ATTEMPT</code></td><td>Re-run attempt number</td><td><code>github.run_attempt</code></td></tr>
+            <tr><td><code>GITHUB_JOB</code></td><td>Current job id</td><td><code>github.job</code></td></tr>
+            <tr><td><code>GITHUB_ACTION</code></td><td>Internal id of the currently running action</td><td><code>github.action</code></td></tr>
+            <tr><td><code>GITHUB_API_URL</code></td><td>REST API base URL</td><td><code>github.api_url</code></td></tr>
+            <tr><td><code>GITHUB_SERVER_URL</code></td><td>Base URL of the GitHub host</td><td><code>github.server_url</code></td></tr>
+            <tr><td><code>GITHUB_GRAPHQL_URL</code></td><td>GraphQL API endpoint</td><td><code>github.graphql_url</code></td></tr>
+            <tr><td><code>RUNNER_ARCH</code></td><td>CPU architecture (<code>X64</code>, <code>ARM64</code>…)</td><td><code>runner.arch</code></td></tr>
+            <tr><td><code>RUNNER_NAME</code></td><td>Display name of the runner</td><td><code>runner.name</code></td></tr>
+            <tr><td><code>RUNNER_TOOL_CACHE</code></td><td>Directory of pre-installed tool versions</td><td><code>runner.tool_cache</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="h">🚫 Never define your own <code>GITHUB_*</code> variables</div>
+        <p>The <code>GITHUB_</code> and <code>RUNNER_</code> prefixes are reserved. Setting one via <code>env:</code> or <code>$GITHUB_ENV</code> is unsupported and can break the runner. Also note the file paths (<code>$GITHUB_OUTPUT</code>, <code>$GITHUB_ENV</code>…) are unique per step — never cache the path and write to it from a later step.</p>
+      </div>
+
+      <h3>Outcome vs. conclusion</h3>
+      <p>Both properties describe how a step finished, but they capture different moments relative to <code>continue-on-error</code>. Knowing which to test is essential for correct failure handling.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Property</th><th>Captured…</th><th>Possible values</th><th>Use it when</th></tr></thead>
+          <tbody>
+            <tr><td><code>steps.&lt;id&gt;.outcome</code></td><td><b>Before</b> <code>continue-on-error</code> is applied</td><td><code>success</code>, <code>failure</code>, <code>cancelled</code>, <code>skipped</code></td><td>You want to know whether the command <i>really</i> failed even though the job continued.</td></tr>
+            <tr><td><code>steps.&lt;id&gt;.conclusion</code></td><td><b>After</b> <code>continue-on-error</code> is applied</td><td><code>success</code>, <code>failure</code>, <code>cancelled</code>, <code>skipped</code></td><td>You want the step's <i>effective</i> result as GitHub records it for the job's status.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code-head"><span>outcome-vs-conclusion.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - name: Optional lint
+    id: lint
+    continue-on-error: true
+    run: npm run lint        # suppose this fails
+
+  - name: React to the real result
+    if: ${{ steps.lint.outcome == 'failure' }}
+    run: echo "Lint failed (outcome), but the job kept going because conclusion=success"</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 The same distinction exists for jobs</div>
+        <p>At the job level, <code>needs.&lt;id&gt;.result</code> is the analog of a conclusion — it is <code>success</code>, <code>failure</code>, <code>cancelled</code>, or <code>skipped</code> after any job-level <code>continue-on-error</code>. Downstream jobs branch on it: <code>if: ${{ needs.build.result == 'success' }}</code>.</p>
+      </div>
+
+      <h2>8. Putting it together</h2>
+      <p>A realistic two-job pipeline: the first job computes a version and a JSON list of targets, writes them as outputs, and the second job consumes them via <code>needs</code> — using <code>fromJSON</code> to expand the matrix and an <code>if</code> guard.</p>
+
+      <div class="code-head"><span>versioned-pipeline.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      targets: ${{ steps.ver.outputs.targets }}
+      should_deploy: ${{ steps.ver.outputs.should_deploy }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute version
+        id: ver
+        run: |
+          VERSION="1.$(date -u +%Y%m%d).${{ github.run_number }}"
+          echo "version=$VERSION" &gt;&gt; "$GITHUB_OUTPUT"
+          echo 'targets=["api","web","worker"]' &gt;&gt; "$GITHUB_OUTPUT"
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "should_deploy=true" &gt;&gt; "$GITHUB_OUTPUT"
+          else
+            echo "should_deploy=false" &gt;&gt; "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.should_deploy == 'true' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.prepare.outputs.targets) }}
+    steps:
+      - run: |
+          echo "Deploying ${{ matrix.service }} version ${{ needs.prepare.outputs.version }}"</code></pre>
+
+      <div class="callout note">
+        <div class="h">📌 Job outputs are always strings</div>
+        <p>Values passed through <code>outputs</code> and <code>needs.*.outputs.*</code> are strings. That is why <code>should_deploy</code> is compared to the string <code>'true'</code>, and why the JSON list must be re-parsed with <code>fromJSON()</code> before it can drive a matrix.</p>
+      </div>
+
+      <h2>9. Check Yourself — Q&amp;A</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you run a step only when a previous step failed? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Add <code>if: failure()</code> to the step. <code>failure()</code> returns true when any earlier step in the job has failed. For cleanup that must run no matter what, use <code>if: always()</code>; for cancellations specifically, <code>if: cancelled()</code>.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you read a step's output in a later step? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Give the producing step an <code>id</code>, write <code>echo "name=value" &gt;&gt; "$GITHUB_OUTPUT"</code>, then reference it as <span class="objref">steps.&lt;id&gt;.outputs.name</span> in a later step. Across jobs, promote it to a job <code>outputs</code> map and read it via <span class="objref">needs.&lt;id&gt;.outputs.name</span>.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> What does <code>fromJSON</code> do in a matrix? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>It parses a JSON string into a real array (or object) so the matrix can be built dynamically — for example from a prior job's output. <code>matrix.service: ${{ fromJSON(needs.prepare.outputs.targets) }}</code> expands <code>'["api","web"]'</code> into two parallel jobs. Without <code>fromJSON</code> you would have a single string, not a list.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between <code>outcome</code> and <code>conclusion</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Both live under <code>steps.&lt;id&gt;</code>. <span class="objref">steps.&lt;id&gt;.outcome</span> is the raw result <b>before</b> <code>continue-on-error</code> is applied; <span class="objref">steps.&lt;id&gt;.conclusion</span> is the result <b>after</b> it. So a step that fails but has <code>continue-on-error: true</code> has <code>outcome: failure</code> but <code>conclusion: success</code>. Values are <code>success</code>, <code>failure</code>, <code>cancelled</code>, or <code>skipped</code>.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you set an environment variable for later steps? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Append to the special file: <code>echo "MY_VAR=value" &gt;&gt; "$GITHUB_ENV"</code>. It becomes available as <code>$MY_VAR</code> (and <code>env.MY_VAR</code>) in all <b>subsequent</b> steps of the same job — but not the step that set it. For a single step, use a normal shell <code>export</code> or the step-level <code>env:</code> block instead.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you write a ternary (if/else) in an expression when there is no <code>? :</code> operator? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use the short-circuit idiom <code>&lt;cond&gt; &amp;&amp; &lt;whenTrue&gt; || &lt;whenFalse&gt;</code>. Because <code>&amp;&amp;</code> and <code>||</code> return an operand rather than a plain boolean, <code>${{ github.ref_name == 'main' &amp;&amp; 'prod' || 'dev' }}</code> yields <code>prod</code> on main and <code>dev</code> elsewhere. Caveat: never put a value that could be empty/<code>0</code>/<code>false</code> in the true branch, or it falls through to the false branch.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why does <code>if: needs.build.outputs.ready</code> run even when <code>ready</code> is the string <code>'false'</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Because job/step outputs are always <b>strings</b>, and any non-empty string is truthy — including <code>'false'</code>. The expression sees a non-empty string, not a boolean. Compare explicitly (<code>if: ${{ needs.build.outputs.ready == 'true' }}</code>) or convert with <code>fromJSON</code> (<code>if: ${{ fromJSON(needs.build.outputs.ready) }}</code>) to get a real boolean.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> When would you choose <code>!cancelled()</code> instead of <code>always()</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use <code>if: ${{ !cancelled() }}</code> when a step should run on both success and failure but must stop if a user cancels the run. <code>always()</code> runs unconditionally — including during cancellation — which can leave teardown work running after the operator asked to stop. Reserve <code>always()</code> for cleanup that truly must happen no matter what.</p></div>
+      </details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you extract one field from every item of an event array in a single expression? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span><p>Use the object-filter <code>*</code> operator: <code>github.event.commits.*.message</code> collects the <code>message</code> of every commit into an array, and <code>github.event.pull_request.labels.*.name</code> collects all label names. Combine with <code>join()</code> to flatten, or <code>contains()</code> to test membership — e.g. <code>contains(github.event.pull_request.labels.*.name, 'deploy')</code>.</p></div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="03-events-triggers.html"><small>← Previous</small><b>03 · Events &amp; Triggers</b></a>
+        <a class="next" href="05-actions.html"><small>Next →</small><b>05 · Actions &amp; Marketplace</b></a>
+      </div>
+      <p class="foot">Module 04 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

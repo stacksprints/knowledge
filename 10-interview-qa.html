@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 · Technical Q&amp;A — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>10 · Technical Q&amp;A</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 10 · Technical Q&amp;A</div>
+      <h1>10 · Technical Q&amp;A</h1>
+      <p class="lead">A graded question bank to prove your mastery of GitHub Actions — from fundamentals through advanced architecture and security. Questions are grouped by theme and tagged with a difficulty badge (<span class="level basic">basic</span> <span class="level inter">inter</span> <span class="level adv">adv</span>). Treat each item as a mock-interview prompt: read the question, answer it aloud, then expand to check yourself. If an answer surprises you, jump back to the linked module and re-read it before moving on.</p>
+
+      <h2>1 · Fundamentals</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between a workflow, a job, a step, and an action? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A <b>workflow</b> is the top-level automation defined by a YAML file — it is triggered by events and contains one or more jobs. A <b>job</b> is a set of steps that run on a single runner; jobs are the unit of parallelism and isolation. A <b>step</b> is an individual task inside a job — either a shell command (<code>run</code>) or a call to an action (<code>uses</code>). An <b>action</b> is a reusable, packaged unit of code (composite, JavaScript, or Docker) that a step invokes.</p>
+        <p>Mental model: workflow → contains jobs → contains steps → a step may call an action.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Where do workflow files live, and what determines that they run? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Workflow files are YAML files stored in the <code>.github/workflows/</code> directory at the root of your repository. GitHub discovers every <code>.yml</code>/<code>.yaml</code> file there automatically. A file becomes active when its <code>on:</code> block matches an event that occurs (a push, a pull request, a schedule, a manual dispatch, etc.). The file must generally exist on the branch/ref associated with the event for that event to pick it up.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Do jobs share a filesystem or in-memory state by default? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>No. Each job runs on a <b>fresh, isolated runner</b> with its own filesystem and environment, so nothing on disk or in memory carries over between jobs automatically. To move data between jobs you must be explicit: use <b>job outputs</b> (small values) or upload/download <b>artifacts</b> (files). Steps <i>within</i> a single job, by contrast, do share the same filesystem and workspace.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> When do you use <code>run</code> versus <code>uses</code> in a step? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>run</code> executes shell commands directly on the runner (bash by default on Linux/macOS, PowerShell on Windows, overridable with <code>shell:</code>). <code>uses</code> invokes a packaged action by reference — from the same repo, a public repo, or a Docker image. A single step uses one or the other, never both.</p>
+        <div class="code-head"><span>step-types.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - uses: actions/checkout@v4        # calls an action
+  - name: Build
+    run: npm ci &amp;&amp; npm run build     # runs shell commands</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What exactly is a runner? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A runner is the machine (or container) that executes a job. It runs the GitHub Actions runner agent, which polls GitHub for assigned jobs, checks out code, executes each step, and streams logs back. GitHub offers <b>hosted runners</b> (ephemeral VMs it provisions and destroys per job) and <b>self-hosted runners</b> (machines you own and register). One job maps to exactly one runner.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Are jobs parallel or sequential by default? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Jobs run <b>in parallel by default</b>. You create ordering by declaring dependencies with <code>needs:</code>, which forces a job to wait for its dependencies to finish successfully before starting. Steps, on the other hand, always run <b>sequentially</b> in the order written within a job.</p>
+        <div class="code-head"><span>needs.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:   { runs-on: ubuntu-latest, steps: [ ... ] }
+  test:    { runs-on: ubuntu-latest, steps: [ ... ] }   # parallel with build
+  deploy:
+    needs: [build, test]                                # waits for both
+    runs-on: ubuntu-latest
+    steps: [ ... ]</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What can trigger a workflow? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Workflows are triggered by the events listed in the <code>on:</code> key. Common triggers include repository activity (<code>push</code>, <code>pull_request</code>, <code>issues</code>, <code>release</code>), scheduled runs (<code>schedule</code> with cron), manual runs (<code>workflow_dispatch</code>), API/external events (<code>repository_dispatch</code>), completion of another workflow (<code>workflow_run</code>), and being called by another workflow (<code>workflow_call</code>).</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the <code>GITHUB_TOKEN</code> and where does it come from at the fundamentals level? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>It is a credential GitHub creates <b>automatically</b> for every workflow run — you never define it. It authenticates API calls and git operations back to the repository, is scoped to that repo, and is revoked when the run ends. You reference it as <code>secrets.GITHUB_TOKEN</code> (or <code>github.token</code>). The takeaway for fundamentals: authentication to your own repo is already handled; you only add secrets for <i>external</i> systems.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the YAML anatomy of a minimal workflow? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Three keys carry the essentials: a <code>name</code> (optional label), an <code>on</code> block (the trigger), and a <code>jobs</code> map. Each job needs a <code>runs-on</code> (the runner) and a <code>steps</code> list. Everything else — matrices, permissions, environments — layers on top of this skeleton.</p>
+        <div class="code-head"><span>minimal.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: ci
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "hello"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Can one repository have multiple workflow files, and do they run independently? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Yes. Every <code>.yml</code>/<code>.yaml</code> file in <code>.github/workflows/</code> is an independent workflow with its own triggers, and multiple workflows can respond to the <b>same</b> event simultaneously. This is how teams separate concerns — e.g. a fast <code>lint.yml</code> on every push, a heavier <code>e2e.yml</code> only on PRs to <code>main</code>, and a <code>release.yml</code> on tags — without cramming everything into one file.</p>
+      </div></details>
+
+      <h2>2 · Workflow Syntax &amp; Data Flow</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you pass data between steps in the same job? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Write <code>name=value</code> pairs to the file referenced by the <code>$GITHUB_OUTPUT</code> environment variable, give the producing step an <code>id</code>, then read it via the <code>steps</code> context. This replaced the deprecated <code>::set-output</code> workflow command.</p>
+        <div class="code-head"><span>step-output.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - id: ver
+    run: echo "version=1.4.2" &gt;&gt; "$GITHUB_OUTPUT"
+  - run: echo "Building ${{ steps.ver.outputs.version }}"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you pass data between jobs? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Declare <code>outputs:</code> at the job level, mapping them to a step's output, and have the downstream job depend on it via <code>needs</code>. The consumer reads <code>needs.&lt;job&gt;.outputs.&lt;name&gt;</code>. Only string values pass this way; for files, use artifacts.</p>
+        <div class="code-head"><span>job-outputs.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - id: meta
+        run: echo "image=ghcr.io/acme/app:1.4.2" &gt;&gt; "$GITHUB_OUTPUT"
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Deploying ${{ needs.build.outputs.image }}"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the precedence order for environment variables? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>env</code> can be set at workflow, job, and step levels. The most specific scope wins: <b>step-level</b> overrides <b>job-level</b>, which overrides <b>workflow-level</b>. Values written to <code>$GITHUB_ENV</code> take effect in <i>subsequent</i> steps and behave like job-scoped variables for those steps. Note that a step-level <code>env</code> does not override a variable that a later step reads from <code>$GITHUB_ENV</code> — scope and timing both matter.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you set an environment variable for later steps? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Append <code>name=value</code> to the file in <code>$GITHUB_ENV</code>. Unlike <code>export</code> in a <code>run</code> block (which is lost when the step ends), this persists the variable to all following steps in the job.</p>
+        <div class="code-head"><span>github-env.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - run: echo "BUILD_ID=$(date +%s)" &gt;&gt; "$GITHUB_ENV"
+  - run: echo "Build is $BUILD_ID"   # available here</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are service containers and when do you use them? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Service containers are Docker containers that GitHub starts alongside your job — typically databases or caches (Postgres, Redis, etc.) needed for integration tests. They are defined under <code>services:</code>, share a network with the job, and are reachable by service name. Ports can be mapped and health-checked before steps run.</p>
+        <div class="code-head"><span>services.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: pass }
+        ports: ["5432:5432"]
+        options: &gt;-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is a container job, and how does it differ from a service container? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A container job runs <i>all of the job's steps inside</i> a specified Docker image via the job-level <code>container:</code> key — useful when you need an exact toolchain or OS. A service container, by contrast, runs <i>beside</i> the job to provide a dependency (like a database) that steps connect to. One hosts your steps; the other supports them.</p>
+        <div class="code-head"><span>container-job.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: node:20-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --version</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you bound run time for a job or step? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Use <code>timeout-minutes</code>. At the job level it caps the whole job (default 360 minutes); at the step level it caps an individual step. When the limit is hit the job/step is cancelled, which protects against hung processes consuming minutes.</p>
+        <div class="code-head"><span>timeouts.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: ./slow-suite.sh
+        timeout-minutes: 5</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you pass a multiline value or a masked value through <code>$GITHUB_OUTPUT</code>/<code>$GITHUB_ENV</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Because these files are parsed line-by-line as <code>name=value</code>, a multiline value needs the <b>heredoc delimiter</b> syntax with a random, unguessable marker. To protect a sensitive computed value from appearing in logs, register it with the <code>add-mask</code> workflow command before writing it anywhere.</p>
+        <div class="code-head"><span>multiline-output.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- id: notes
+  run: |
+    {
+      echo "changelog&lt;&lt;EOF"
+      git log -3 --pretty=format:'- %s'
+      echo ""
+      echo "EOF"
+    } &gt;&gt; "$GITHUB_OUTPUT"
+- run: echo "::add-mask::$MY_TOKEN"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are default values for <code>shell</code>, and how do you change error behavior? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>On Linux/macOS the default is <code>bash</code> (invoked with <code>-e</code> so the step fails on the first error); on Windows it is PowerShell. You can override per step with <code>shell:</code> (e.g. <code>bash</code>, <code>pwsh</code>, <code>python</code>) or set <code>defaults.run.shell</code> for the whole job/workflow. GitHub adds fail-fast flags (<code>set -e</code> style) automatically, which is why an unhandled non-zero exit mid-script aborts the step.</p>
+        <div class="code-head"><span>shell-default.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">defaults:
+  run:
+    shell: bash
+    working-directory: ./app</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you define workflow-level and job-level <code>outputs</code> from a reusable workflow? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A reusable workflow surfaces values to its caller via <code>on.workflow_call.outputs</code>, each mapped to a job output inside it. The caller then reads <code>needs.&lt;job&gt;.outputs.&lt;name&gt;</code> where <code>&lt;job&gt;</code> is the job that used the reusable workflow. This is the only way data flows <i>out</i> of a called workflow — its internal jobs are otherwise invisible to the caller.</p>
+        <div class="code-head"><span>reusable-outputs.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  workflow_call:
+    outputs:
+      image:
+        description: Built image reference
+        value: ${{ jobs.build.outputs.image }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.m.outputs.image }}
+    steps:
+      - id: m
+        run: echo "image=ghcr.io/acme/app:1.0" &gt;&gt; "$GITHUB_OUTPUT"</code></pre>
+      </div></details>
+
+      <h2>3 · Events &amp; Triggers</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the security difference between <code>pull_request</code> and <code>pull_request_target</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>pull_request</code> runs in the context of the <b>merge/PR head</b> with a read-only token and <b>no access to secrets</b> for fork PRs — safe for untrusted contributor code. <code>pull_request_target</code> runs in the context of the <b>base repository</b>, with a read/write token and access to secrets, but it checks out the base ref by default. It is dangerous because if you explicitly check out and execute the PR's untrusted code, that code gains access to your secrets and write token.</p>
+        <div class="callout note"><b>Rule of thumb:</b> use <code>pull_request_target</code> only for tasks that don't run fork code (e.g. labeling), and never check out + build untrusted PR code with it.</div>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you enable manual runs with typed inputs? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Use the <code>workflow_dispatch</code> event and define <code>inputs:</code>. Inputs support types <code>string</code>, <code>boolean</code>, <code>choice</code>, and <code>environment</code>, and are read from the <code>inputs</code> (or <code>github.event.inputs</code>) context. This adds a "Run workflow" button in the Actions UI.</p>
+        <div class="code-head"><span>dispatch.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+      dry_run:
+        type: boolean
+        default: true</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are the key limitations of <code>schedule</code> (cron) triggers? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Scheduled workflows only run from the <b>default branch</b>, and the cron uses <b>UTC</b>. The shortest interval is every 5 minutes. Scheduling is best-effort — runs can be delayed (sometimes significantly) during high load — so don't rely on exact timing. Schedules on repos with no activity for ~60 days may be automatically disabled.</p>
+        <div class="code-head"><span>cron.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  schedule:
+    - cron: "0 2 * * *"   # 02:00 UTC daily</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do path and branch filters work? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>On <code>push</code> and <code>pull_request</code> you can constrain runs with <code>branches</code>/<code>branches-ignore</code> and <code>paths</code>/<code>paths-ignore</code> globs. A workflow triggers only if the ref matches the branch filter <b>and</b> at least one changed file matches the path filter. You cannot use the include and ignore variants of the same filter together. <code>paths-ignore</code> is handy to skip CI for docs-only changes.</p>
+        <div class="code-head"><span>filters.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  push:
+    branches: [main, "release/**"]
+    paths-ignore: ["docs/**", "**.md"]</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between <code>workflow_run</code> and <code>workflow_call</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>workflow_call</code> makes a workflow <b>reusable</b> — another workflow invokes it synchronously as a job with <code>uses:</code>, passing inputs and secrets. <code>workflow_run</code> is an <b>event trigger</b> that fires a separate workflow <i>after</i> another named workflow completes (e.g. run a deploy after "CI" succeeds), decoupled and asynchronous. In short: <code>workflow_call</code> = "call me as a building block"; <code>workflow_run</code> = "react to another workflow finishing."</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you cancel superseded runs with <code>concurrency</code>? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Define a <code>concurrency</code> group (usually keyed by workflow + branch/PR) and set <code>cancel-in-progress: true</code>. When a new run starts in the same group, the in-flight run is cancelled — ideal for PR CI where only the latest commit matters, saving minutes.</p>
+        <div class="code-head"><span>concurrency.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are activity <code>types</code> on an event, and when do you filter them? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Many webhook events fire on several sub-activities; <code>types</code> narrows which ones trigger you. By default <code>pull_request</code> runs on <code>opened</code>, <code>synchronize</code>, and <code>reopened</code>, but you might add <code>labeled</code> or restrict to <code>closed</code> to run cleanup only when a PR merges. Filtering types avoids wasted runs and enables event-specific logic.</p>
+        <div class="code-head"><span>types.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issues:
+    types: [labeled]</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do <code>repository_dispatch</code> and <code>workflow_dispatch</code> differ? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Both start a workflow on demand, but <code>workflow_dispatch</code> is a <b>human</b> action (the "Run workflow" button / <code>gh workflow run</code>) with typed UI inputs, while <code>repository_dispatch</code> is a <b>programmatic</b> trigger fired by an external system via a <code>POST</code> to the REST API with a custom <code>event_type</code> and JSON payload. Use dispatch for manual ops runs; use repository_dispatch to let another service (or another repo) kick off your pipeline.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why doesn't a workflow re-trigger itself when a step pushes a commit, and how do you intentionally chain? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Events caused by the default <code>GITHUB_TOKEN</code> (a push, a tag, a comment) <b>do not</b> trigger further workflow runs — a deliberate safeguard against infinite loops. If you genuinely need a downstream workflow to fire, either use a <b>Personal Access Token</b> / GitHub App token for the push (so the event is attributed to a real identity), or decouple with <code>workflow_run</code> / <code>repository_dispatch</code>. Know the trade-off: bypassing the guard reintroduces loop risk, so add path or branch conditions.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is <code>merge_group</code> and how does it relate to merge queues? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>When a repo uses a <b>merge queue</b>, GitHub builds a temporary candidate branch combining queued PRs and fires the <code>merge_group</code> event. Your required checks run against that <i>combined</i> result, so PRs are validated together in the exact state they will land — catching semantic conflicts that pass individually but break when merged. You opt in by adding <code>on: merge_group</code> to the workflow that provides the required status checks.</p>
+      </div></details>
+
+      <h2>4 · Expressions, Contexts &amp; Functions</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What essentials does the <code>github</code> context provide? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>The <code>github</code> context exposes metadata about the run: <code>github.event_name</code>, <code>github.ref</code> and <code>github.ref_name</code>, <code>github.sha</code>, <code>github.actor</code>, <code>github.repository</code>, <code>github.run_id</code>/<code>run_number</code>, and the full webhook payload under <code>github.event</code>. It is the primary source for conditional logic and dynamic values in expressions <code>${{ }}</code>.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between <code>steps.&lt;id&gt;.outcome</code> and <code>conclusion</code>? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>outcome</code> is the raw result of a step <i>before</i> <code>continue-on-error</code> is applied; <code>conclusion</code> is the result <i>after</i> it is applied. So a step that fails but has <code>continue-on-error: true</code> reports <code>outcome == 'failure'</code> yet <code>conclusion == 'success'</code>. Use <code>outcome</code> when you need to know what really happened regardless of error tolerance.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do <code>success()</code>, <code>failure()</code>, <code>always()</code>, and <code>cancelled()</code> behave? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>These status-check functions control conditional execution. <code>success()</code> is true when all prior steps/needs succeeded (the implicit default). <code>failure()</code> is true if any previous step failed. <code>cancelled()</code> is true if the run was cancelled. <code>always()</code> forces a step to run regardless of prior status — useful for cleanup or publishing test reports. Note that a bare <code>if:</code> without a status function implicitly wraps in <code>success()</code>.</p>
+        <div class="code-head"><span>status.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  - run: ./tests.sh
+  - name: Upload report
+    if: always()
+    uses: actions/upload-artifact@v4
+    with: { name: report, path: report/ }</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How is <code>hashFiles()</code> used for cache keys? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>hashFiles()</code> returns a SHA-256 hash of the matched files. It is the canonical way to build a cache key that changes only when your dependency manifests change — so the cache invalidates precisely when needed.</p>
+        <div class="code-head"><span>cache-key.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- uses: actions/cache@v4
+  with:
+    path: ~/.npm
+    key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
+    restore-keys: npm-${{ runner.os }}-</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How does <code>fromJSON()</code> enable a dynamic matrix? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>fromJSON()</code> parses a JSON string into an object/array that expressions can consume. A common pattern: one job computes a JSON list (e.g. changed services) and exposes it as an output; a downstream matrix job feeds it through <code>fromJSON()</code> to fan out dynamically.</p>
+        <div class="code-head"><span>dynamic-matrix.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: echo 'matrix=["api","web","worker"]' &gt;&gt; "$GITHUB_OUTPUT"
+  build:
+    needs: discover
+    strategy:
+      matrix:
+        service: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Building ${{ matrix.service }}"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do <code>if:</code> conditionals and helpers like <code>contains</code>, <code>startsWith</code>, and <code>format</code> work? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>if:</code> gates whether a job or step runs; its expression must evaluate to truthy. <code>contains(a, b)</code> checks membership in a string or array, <code>startsWith(s, prefix)</code> tests a prefix, and <code>format('{0}-{1}', x, y)</code> interpolates positional args. Inside an <code>if:</code>, wrapping in <code>${{ }}</code> is optional.</p>
+        <div class="code-head"><span>conditionals.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- name: Deploy tag
+  if: startsWith(github.ref, 'refs/tags/v')
+  run: ./deploy.sh
+- name: Only on labeled PR
+  if: contains(github.event.pull_request.labels.*.name, 'deploy')
+  run: ./preview.sh</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between the <code>env</code>, <code>vars</code>, and <code>secrets</code> contexts? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>env</code> holds environment variables you set in the workflow (workflow/job/step <code>env:</code> blocks). <code>vars</code> exposes <b>configuration variables</b> defined at repo/org/environment level (non-sensitive, visible in logs). <code>secrets</code> exposes <b>encrypted secrets</b> (masked, restricted on fork PRs). Rule of thumb: <code>vars</code> for non-secret config like a region or feature flag, <code>secrets</code> for anything sensitive.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How does the ternary-style <code>&amp;&amp;</code>/<code>||</code> idiom work in expressions? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Actions has no real ternary, but you emulate one with <code>condition &amp;&amp; valueIfTrue || valueIfFalse</code>. Because <code>&amp;&amp;</code> returns the right operand when the left is truthy and <code>||</code> returns the first truthy operand, the idiom picks a value. The one trap: <code>valueIfTrue</code> must itself be truthy, or evaluation falls through to the false branch.</p>
+        <div class="code-head"><span>ternary.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">env:
+  TARGET: ${{ github.ref == 'refs/heads/main' &amp;&amp; 'production' || 'staging' }}</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do <code>runner</code> and <code>job</code> contexts help, and what is <code>toJSON()</code> good for? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>The <code>runner</code> context describes the machine (<code>runner.os</code>, <code>runner.arch</code>, <code>runner.temp</code>) — handy for OS-specific paths and cache keys. The <code>job</code> context exposes <code>job.status</code> and service-container connection details. <code>toJSON()</code> serializes any context to a JSON string, which is the fastest way to <b>debug</b> what a context actually contains — dump <code>${{ toJSON(github.event) }}</code> to a step to inspect a webhook payload.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Where can you and can you <i>not</i> use <code>${{ }}</code> expressions? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Expressions evaluate in most value positions — <code>if:</code>, <code>env:</code>, <code>with:</code>, <code>name:</code>, matrix values, and <code>run:</code> bodies. They do <b>not</b> work everywhere: for example you cannot use run-time contexts to decide the <code>on:</code> triggers, and referencing <code>secrets</code> in an <code>if:</code> at the job level is restricted. A key gotcha is <b>timing</b>: expressions are evaluated when the workflow/job is <i>prepared</i>, so a value written to <code>$GITHUB_ENV</code> in one step is not visible to an <code>env:</code> expression that was already resolved — it becomes available as <code>$VAR</code> in later steps' shells instead.</p>
+      </div></details>
+
+      <h2>5 · Actions</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What are the three custom action types, and when do you use each? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><b>Composite</b> actions bundle multiple steps (shell + other actions) in YAML — great for sharing a sequence without publishing code. <b>JavaScript</b> actions run Node directly on the runner — fast startup, cross-platform, good for API/logic-heavy tasks. <b>Docker container</b> actions package a full environment — maximum control over tools and OS, but Linux-only on hosted runners and slower to start. Choose composite for step reuse, JS for portable logic, Docker when you need a specific toolchain.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why should you pin third-party actions to a full commit SHA? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Tags and branches are mutable — an attacker (or a compromised maintainer) can move <code>v3</code> to point at malicious code, and your workflow would silently pull it. A full 40-character commit SHA is immutable, so pinning to it guarantees you run exactly the code you reviewed. This is a supply-chain hardening best practice; pair it with Dependabot to get controlled update PRs.</p>
+        <div class="code-head"><span>pin-sha.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">- uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you declare and consume action inputs and outputs? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>An action declares <code>inputs</code> and <code>outputs</code> in its <code>action.yml</code>. Callers pass inputs via <code>with:</code>, and the action reads them from the <code>inputs</code> context (composite) or arguments/env. The action writes outputs to <code>$GITHUB_OUTPUT</code> and maps them under <code>outputs:</code>; callers then read <code>steps.&lt;id&gt;.outputs.&lt;name&gt;</code>.</p>
+        <div class="code-head"><span>action.yml (composite)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: greet
+inputs:
+  who: { required: true }
+outputs:
+  message: { value: ${{ steps.g.outputs.message }} }
+runs:
+  using: composite
+  steps:
+    - id: g
+      shell: bash
+      run: echo "message=Hello ${{ inputs.who }}" &gt;&gt; "$GITHUB_OUTPUT"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between a local action and a Marketplace action? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A <b>local</b> action lives in the same repository and is referenced by a relative path (<code>./.github/actions/build</code>) — no version tag, always the code on the current ref. A <b>Marketplace/published</b> action lives in another repo and is referenced as <code>owner/repo@ref</code>. Local actions are ideal for repo-specific logic; published actions are for reuse across many repos and require checkout only if local.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How does Dependabot help with actions? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Configure Dependabot with the <code>github-actions</code> ecosystem and it opens automated PRs to bump the versions (and SHAs) of the actions your workflows use. This keeps you current with security fixes while still routing every change through review and CI, rather than silently tracking a mutable tag.</p>
+        <div class="code-head"><span>.github/dependabot.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you version an action you publish so consumers get safe updates? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Follow the community convention: cut immutable release tags like <code>v1.2.3</code>, and also maintain a <b>moving major tag</b> (<code>v1</code>) that you force-update to point at the latest compatible release. Consumers who want convenience pin <code>@v1</code> and get non-breaking updates; consumers who want maximum safety pin the full commit SHA. Reserve a new major tag (<code>v2</code>) for breaking changes so <code>@v1</code> users never break silently.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are the gotchas specific to composite actions? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Several catch people out: every <code>run</code> step inside a composite <b>must</b> specify <code>shell:</code> (there is no default); inputs are referenced as <code>${{ inputs.x }}</code>, not env vars, unless you map them; <code>if:</code> on composite steps is supported but the composite itself can't be conditionally skipped mid-sequence the way you'd expect; and secrets are <b>not</b> passed automatically — you must forward them explicitly as inputs. Outputs must be declared at the action level and mapped from a step's <code>$GITHUB_OUTPUT</code>.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How does an action's <code>runs.using</code> value determine its type? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>The <code>runs.using</code> field in <code>action.yml</code> declares the execution model: <code>composite</code> for a bundle of steps, <code>node20</code> (or <code>node16</code>) for a JavaScript action pointing at a <code>main</code> entry file, and <code>docker</code> for a container action referencing an <code>image</code> or <code>Dockerfile</code>. Reading this one field tells you immediately how the action runs and what its portability and startup cost will be.</p>
+      </div></details>
+
+      <h2>6 · Runners &amp; Environments</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you decide between hosted and self-hosted runners? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Use <b>GitHub-hosted</b> runners for the common case: they are ephemeral, patched, and require no maintenance, with a clean environment per job. Choose <b>self-hosted</b> when you need special hardware (GPUs, more RAM), specific OS/software, access to a private network, or lower cost at very high volume. The trade-off is that you own patching, security, scaling, and isolation.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why are self-hosted runners risky on public repositories? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Fork pull requests can run workflow code on your runner. Because hosted runners are ephemeral this is contained, but a self-hosted runner is a persistent machine — untrusted code could tamper with the environment, exfiltrate data, or persist between jobs to attack later runs. GitHub explicitly warns against using self-hosted runners with public repos; if you must, isolate them heavily and require approval for fork PRs.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What does the <code>environment:</code> key provide? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A deployment <b>environment</b> (e.g. <code>staging</code>, <code>production</code>) attaches protection rules and scoped secrets/variables to a job. Referencing it with <code>environment:</code> makes the job subject to those rules — required reviewers, wait timers, branch restrictions — and exposes the environment's secrets only to that job. It also surfaces deployment history and the current version in the repo UI.</p>
+        <div class="code-head"><span>environment.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://app.acme.com
+    steps: [ ... ]</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What protection rules can an environment enforce? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Three main gates: <b>required reviewers</b> (up to a set of users/teams must manually approve before the job proceeds — a hard pause), <b>wait timer</b> (a mandatory delay before deploy, allowing a bake or abort window), and <b>deployment branch policies</b> (only listed branches/tags may deploy to the environment). Together they turn a plain job into a governed release gate.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do environment, repository, and organization secrets differ, and what is the precedence? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Secrets can be defined at three scopes. <b>Organization</b> secrets are shared across selected repos, <b>repository</b> secrets are scoped to one repo, and <b>environment</b> secrets are scoped to a specific environment (and only available to jobs referencing it). When names collide, the most specific scope wins: <b>environment</b> overrides <b>repository</b>, which overrides <b>organization</b>. Environment secrets also gain the protection-rule gating.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do runner <code>labels</code> and runner groups route jobs to the right machine? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>runs-on</code> matches a runner by its <b>labels</b>. Hosted runners have labels like <code>ubuntu-latest</code>; self-hosted runners carry <code>self-hosted</code> plus any custom labels you assign (e.g. <code>gpu</code>, <code>arm64</code>). Passing an <b>array</b> requires <i>all</i> labels to match, letting you target precisely. <b>Runner groups</b> add an access-control layer, controlling which repos/orgs may use a given pool.</p>
+        <div class="code-head"><span>labels.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">runs-on: [self-hosted, linux, gpu]   # must satisfy ALL labels</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are ephemeral self-hosted runners and why prefer them? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>An ephemeral runner registers, executes exactly <b>one</b> job, then de-registers and is destroyed — mirroring the clean-slate guarantee of hosted runners. This eliminates state bleed between jobs (a real security risk on persistent self-hosted runners) and pairs naturally with autoscaling controllers like <b>Actions Runner Controller (ARC)</b> on Kubernetes, which spin runners up per queued job. Prefer ephemeral for any untrusted or multi-tenant workload.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do deployment branch policies interact with the environment gate? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>An environment can restrict <i>which refs</i> may deploy to it via <b>deployment branch policies</b> — either "protected branches only" or a custom name/tag pattern list. A job that references the environment from a non-matching ref is refused <b>before</b> any step runs, independent of required reviewers. So you get two orthogonal controls: the branch policy decides <i>whether this ref is even allowed</i>, and required reviewers decide <i>whether a human approves this specific run</i>.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Do environment protection rules apply to the whole job or just the deploy step? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>They apply at the <b>job</b> level. The moment a job declaring <code>environment:</code> is about to start, GitHub evaluates the gates — the entire job (all its steps) waits for approval/timer/branch checks, and its environment secrets only become available once the gate passes. You cannot gate an individual step; if you need step-level separation, split the work into two jobs.</p>
+      </div></details>
+
+      <h2>7 · Security &amp; OIDC</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the <code>GITHUB_TOKEN</code>, and what is its lifetime? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>GITHUB_TOKEN</code> is an installation access token that GitHub automatically creates for each workflow run so steps can authenticate to the GitHub API and the repo (e.g. push commits, comment on PRs). It is <b>ephemeral</b> — issued at the start of the run and revoked when the run finishes or after ~24 hours — and its permissions are scoped to the current repository. You never store it; it is injected as <code>secrets.GITHUB_TOKEN</code>.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you apply least privilege to the token with <code>permissions</code>? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Set <code>permissions</code> at the workflow or job level to restrict what the <code>GITHUB_TOKEN</code> can do. A strong default is to declare <code>permissions: {}</code> or <code>contents: read</code> at the top and grant only the specific scopes a job needs (e.g. <code>packages: write</code> for publishing). This limits blast radius if a step is compromised.</p>
+        <div class="code-head"><span>least-privilege.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">permissions:
+  contents: read
+jobs:
+  publish:
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps: [ ... ]</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What problem does OIDC solve, and how does the trust work? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>OIDC removes the need to store long-lived cloud credentials as secrets. GitHub issues a short-lived, signed <b>JSON Web Token</b> describing the run (repo, branch, environment, etc.). The cloud provider is configured to trust GitHub's OIDC issuer and to accept tokens whose <code>sub</code>/claims match a specific repo and ref; it then returns temporary credentials. The result is keyless auth with per-run, scoped, expiring access.</p>
+        <div class="code-head"><span>oidc-aws.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">permissions:
+  id-token: write   # required to request the OIDC token
+  contents: read
+steps:
+  - uses: aws-actions/configure-aws-credentials@v4
+    with:
+      role-to-assume: arn:aws:iam::111122223333:role/gha-deploy
+      aws-region: us-east-1</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you prevent script injection from untrusted input? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Never interpolate untrusted values (like <code>github.event.issue.title</code> or a PR body) directly into a <code>run:</code> block — an attacker can embed shell to execute on your runner. Instead, pass the value through an <code>env:</code> variable and reference it as a quoted shell variable, so it is treated as data, not code.</p>
+        <div class="code-head"><span>safe-input.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># Unsafe:  run: echo "${{ github.event.issue.title }}"
+- name: Safe
+  env:
+    TITLE: ${{ github.event.issue.title }}
+  run: echo "$TITLE"</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How does secret masking work, and why aren't secrets shared to fork PRs? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>GitHub scans log output and replaces any exact match of a secret's value with <code>***</code>, so secrets don't leak into logs (though transformations like base64 can defeat this — never print secrets deliberately). Secrets are <b>not passed to workflows triggered by <code>pull_request</code> from a fork</b>, because the fork's untrusted code could exfiltrate them. This is why fork CI runs with a read-only token and no secrets.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What OIDC claims can you condition on, and how do you scope to an environment? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>GitHub's OIDC JWT carries claims like <code>sub</code>, <code>repository</code>, <code>ref</code>, <code>environment</code>, <code>job_workflow_ref</code>, and <code>actor</code>. The cloud trust condition usually matches <code>sub</code>, whose shape varies with context: <code>repo:acme/app:ref:refs/heads/main</code>, <code>repo:acme/app:pull_request</code>, or <code>repo:acme/app:environment:production</code>. Scoping to an environment is the tightest common pattern — the credential can only be assumed by a job that references that protected environment, so the OIDC condition compounds with required-reviewer approval.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the risk of the "pwn request" pattern and how do you avoid it? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A "pwn request" is the classic <code>pull_request_target</code> exploit: the workflow runs with the base repo's secrets and write token, then <b>checks out and executes</b> the fork's untrusted code (build scripts, test deps) — handing an attacker your credentials. Avoid it by not checking out PR head code under <code>pull_request_target</code>; if you must build fork code, do it under <code>pull_request</code> (no secrets) or split into a privileged job that consumes only sanitized artifacts from an unprivileged one. Treat any <code>*_target</code> trigger as high-risk by default.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Why cache poisoning and artifact trust matter across the fork boundary? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Caches and artifacts are shared state, and a malicious fork PR can write a poisoned cache entry or upload a tampered artifact that a later privileged run consumes. GitHub isolates caches by branch scope to limit this, but the defensive posture is: never <b>trust</b> a cache/artifact produced by untrusted code in a privileged context, verify checksums where it matters, and keep the build of untrusted code fully separated from any job holding secrets or a write token.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you keep secrets out of logs beyond automatic masking? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Automatic masking only catches the <i>exact</i> string of a registered secret, so pair it with hygiene: register any <b>computed</b> sensitive value via <code>::add-mask::</code>; never <code>echo</code> secrets or pass them as command-line args (they can appear in process listings or error traces); avoid transforming secrets (base64, URL-encoding) into un-masked forms; and prefer files or env vars over interpolation. Assume anything printed could leak and design so secrets are simply never printed.</p>
+      </div></details>
+
+      <h2>8 · Advanced &amp; Architecture</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> How do matrix <code>include</code>/<code>exclude</code> and <code>fail-fast</code> behave? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A matrix expands into one job per combination of its dimensions. <code>exclude</code> removes specific combinations; <code>include</code> adds extra combinations or extends existing ones with additional properties. <code>fail-fast: true</code> (the default) cancels all remaining matrix jobs when one fails; set it to <code>false</code> to let every combination finish so you see all failures. <code>max-parallel</code> caps concurrency.</p>
+        <div class="code-head"><span>matrix.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">strategy:
+  fail-fast: false
+  matrix:
+    os: [ubuntu-latest, windows-latest]
+    node: [18, 20]
+    exclude:
+      - { os: windows-latest, node: 18 }
+    include:
+      - { os: ubuntu-latest, node: 22, experimental: true }</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> When do you choose a reusable workflow versus a composite action? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A <b>reusable workflow</b> (<code>workflow_call</code>) packages one or more <i>whole jobs</i> — it can define its own runners, multiple jobs, environments, and secrets, and appears as separate jobs in the run. A <b>composite action</b> packages a sequence of <i>steps</i> that run inside a single job of the caller. Use a reusable workflow to standardize an entire pipeline stage across repos; use a composite action to share a step sequence within a job.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is the difference between caching and artifacts? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><b>Caching</b> (<code>actions/cache</code>) is a best-effort store for regenerable data — dependencies, build layers — keyed to speed up future runs; a cache miss just means rebuilding. <b>Artifacts</b> (<code>upload/download-artifact</code>) are durable outputs of a run you intend to keep or hand to another job — test reports, binaries, coverage. Rule of thumb: cache what you can recreate to save time; upload what you must preserve or pass along.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What does "build once, deploy many" mean and why does it matter? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Build a single immutable artifact (typically a container image tagged by commit SHA) exactly once, then promote that <i>same</i> artifact through staging and production. This guarantees the tested bits are the deployed bits — no environment-specific rebuild can introduce drift. Environment-specific behavior comes from config/secrets injected at deploy time, not from a new build.</p>
+        <div class="code-head"><span>promote.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    outputs: { tag: ${{ steps.b.outputs.tag }} }
+    steps:
+      - id: b
+        run: echo "tag=ghcr.io/acme/app:${{ github.sha }}" &gt;&gt; "$GITHUB_OUTPUT"
+  staging:
+    needs: build
+    environment: staging
+    steps: [ { run: "deploy ${{ needs.build.outputs.tag }}" } ]
+  production:
+    needs: [build, staging]
+    environment: production
+    steps: [ { run: "deploy ${{ needs.build.outputs.tag }}" } ]</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you use concurrency to serialize production deploys? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>For deployments you generally want <i>queueing</i>, not cancellation, so runs don't clobber each other. Use a stable concurrency group (e.g. per environment) with <code>cancel-in-progress: false</code>; new deploys then wait for the current one to finish. Contrast this with PR CI, where <code>cancel-in-progress: true</code> is preferred.</p>
+        <div class="code-head"><span>prod-queue.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">concurrency:
+  group: deploy-production
+  cancel-in-progress: false</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What strategies build only changed services in a monorepo? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Two common approaches: (1) per-workflow <b>path filters</b> so a service's pipeline only triggers when its directory changes; and (2) a <b>change-detection</b> job that diffs the commit range (e.g. with <code>dorny/paths-filter</code> or <code>git diff</code>), emits a JSON list of affected services as an output, and drives a dynamic <code>fromJSON()</code> matrix. The second scales better for cross-cutting build/test logic and avoids rebuilding untouched services.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Design a secure multi-environment CD pipeline. <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A solid design combines several patterns covered above:</p>
+        <ul>
+          <li><b>Trigger &amp; gate:</b> run CI on every PR with a least-privilege token; deploy from <code>main</code> or tags only.</li>
+          <li><b>Build once:</b> produce one immutable image tagged by SHA and push it to a registry.</li>
+          <li><b>Promote through environments:</b> chain <code>staging → production</code> jobs with <code>needs</code>, each referencing an <code>environment:</code> with scoped secrets.</li>
+          <li><b>Governance:</b> put required reviewers, a wait timer, and branch policies on <code>production</code>; serialize prod with a queueing <code>concurrency</code> group.</li>
+          <li><b>Keyless auth:</b> use OIDC (<code>id-token: write</code>) to assume short-lived cloud roles instead of storing static credentials.</li>
+          <li><b>Supply chain:</b> pin actions to SHAs, run Dependabot, and never build untrusted fork code with elevated tokens.</li>
+        </ul>
+        <p>The through-line is separation of duties: untrusted input is isolated, credentials are short-lived and scoped, the artifact is immutable, and production is explicitly gated.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are the nesting and fan-out limits on reusable workflows and matrices? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Reusable workflows can be nested, but only to a bounded depth (a called workflow may call others up to a documented limit of a few levels), and a single caller can reference a capped number of unique reusable workflows. Matrices are limited to <b>256 jobs</b> per workflow run, and <code>max-parallel</code> throttles how many run at once. Knowing these ceilings matters when a dynamic <code>fromJSON()</code> matrix could otherwise explode past the cap — filter the list upstream.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you share a build artifact across separate workflows, not just jobs? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p><code>upload/download-artifact</code> is scoped to a <b>single run</b>, so cross-workflow handoff needs another channel. Options: trigger the consumer with <code>workflow_run</code> and use the Artifacts REST API (or <code>actions/download-artifact</code> with a <code>run-id</code> and GitHub token) to pull the producer's artifact; publish to a durable store (a registry, a release asset, or cloud storage); or fold both stages into one workflow. The registry/release path is preferred when the artifact must outlive the run.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What is a canary or blue-green rollout, and how does GitHub Actions orchestrate one? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Both reduce blast radius at cutover. <b>Blue-green</b> keeps two identical environments and flips traffic all at once (the App Service slot swap is a blue-green cutover). <b>Canary</b> shifts a small percentage of traffic to the new version, watches metrics, then ramps up. Actions is the <i>orchestrator</i>, not the traffic router: a job deploys the new version, a smoke/metrics-check step (or a wait timer + manual approval) validates it, and a final step promotes or rolls back by calling the platform's traffic API (ALB weights, slot swap, service mesh, or <code>kubectl</code>).</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you keep a large fleet of workflows consistent and governed across an org? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Centralize and constrain. Publish <b>reusable workflows</b> and <b>composite actions</b> from a shared repo so every team inherits the same hardened deploy path. Use <b>organization rulesets</b> and <b>required workflows</b> to enforce checks repo-wide, restrict which actions are allowed (allow-list GitHub-authored + verified + pinned SHAs), and set default <code>permissions</code> to read-only at the org level. <b>Starter workflows</b> seed new repos with the blessed template, and Dependabot keeps the shared pieces patched.</p>
+      </div></details>
+
+      <h2>9 · Troubleshooting &amp; Best Practices</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> A workflow isn't triggering — what are the common causes? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Check the usual suspects: the file must be on the branch where the event happens (and <code>schedule</code>/<code>workflow_dispatch</code> only run from the <b>default branch</b>); YAML/syntax errors disable the workflow; <code>branches</code>/<code>paths</code> filters may be excluding the change; the workflow or repo Actions may be disabled; and pushes made by <code>GITHUB_TOKEN</code> do not trigger further workflows (to prevent loops). Also verify the exact event name matches.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> A job is stuck "waiting" — how do you diagnose it? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Most commonly it is blocked on an <b>environment protection rule</b> — a required reviewer hasn't approved, or a wait timer is counting down. It can also be queued behind a <b>concurrency</b> group with <code>cancel-in-progress: false</code>, or waiting for an available <b>self-hosted runner</b> with a matching label. The run UI shows which gate is pending.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> A value in the log shows as <code>***</code> — what happened? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>That is <b>secret masking</b> working as intended: GitHub replaced a value that exactly matches a registered secret with <code>***</code> in the logs. It is not an error. If you legitimately need to inspect a derived value, avoid printing secrets; and remember that encoding/transforming a secret can bypass masking, so never echo secrets on purpose.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you enable step debugging and re-run failed jobs? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Set the repository/org secret (or variable) <code>ACTIONS_STEP_DEBUG</code> to <code>true</code> for verbose per-step diagnostic logging, and <code>ACTIONS_RUNNER_DEBUG</code> for runner-level detail. From the run page you can <b>re-run all jobs</b> or <b>re-run only failed jobs</b>, optionally with debug logging enabled — useful for flaky failures or transient infrastructure issues.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you produce step summaries and status badges? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Write Markdown to <code>$GITHUB_STEP_SUMMARY</code> to render a rich summary on the run page (tables, links, results). For a repo-level indicator, embed a <b>status badge</b> in your README using the workflow's badge URL, which reflects the latest run status on a branch.</p>
+        <div class="code-head"><span>summary-and-badge</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml"># In a step:
+- run: echo "### Tests passed ✅" &gt;&gt; "$GITHUB_STEP_SUMMARY"
+
+# In README.md:
+# ![CI](https://github.com/acme/app/actions/workflows/ci.yml/badge.svg)</code></pre>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> A run fails with "Resource not accessible by integration" — what is it and how do you fix it? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>That error means the <code>GITHUB_TOKEN</code> lacks the <b>permission scope</b> the step needs — e.g. a step tries to comment on a PR or push, but the token is read-only (the modern default, and the default for fork PRs). Fix it by granting the specific scope with a <code>permissions:</code> block (e.g. <code>pull-requests: write</code> or <code>contents: write</code>) at the job/workflow level. If it happens on a fork PR, the restriction is intentional and cannot be widened for untrusted contributors.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Tests pass locally but fail on the runner — what do you check first? <span class="level inter">inter</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Look for <b>environment differences</b>: a different OS/arch or tool version (pin them with <code>setup-*</code> actions), missing environment variables or secrets, a case-sensitive filesystem on Linux vs. case-insensitive locally, wall-clock/timezone (runners are UTC), reliance on services not started in CI, or hidden state from an uncached clean checkout. Reproduce by matching versions in a matrix, add <code>ACTIONS_STEP_DEBUG</code>, and if needed run the job's image locally (or use a container job) to get parity.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> How do you debug a hard-to-reproduce runner failure interactively? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Beyond <code>ACTIONS_STEP_DEBUG</code>/<code>ACTIONS_RUNNER_DEBUG</code> and re-running with debug logging, add a temporary diagnostic step that dumps context (<code>echo "${{ toJSON(github) }}"</code>), prints tool versions and <code>env</code>, and lists the workspace. For truly interactive access, community actions like <code>mxschmitt/action-tmate</code> open an SSH/tmux session into the live runner — powerful, but gate it behind a manual dispatch input and never leave it on a workflow that handles secrets.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> What are the highest-value best practices to state in an interview? <span class="level basic">basic</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>A crisp checklist: least-privilege <code>permissions</code> (read-only default), <b>pin actions to SHAs</b> + Dependabot, use <b>OIDC</b> instead of stored cloud keys, <b>build once / deploy many</b>, gate prod with <b>environments</b> (reviewers + branch policies), <b>cancel-in-progress</b> on PR CI but <b>queue</b> prod deploys, cache dependencies, isolate untrusted fork code from secrets, add <b>smoke tests</b> after deploy, and keep deploy logic <b>DRY</b> in reusable workflows. Naming these signals you have run real pipelines.</p>
+      </div></details>
+
+      <h2>10 · Scenario Design</h2>
+
+      <details class="qa"><summary><span class="q">Q</span> Design a monorepo CI that builds and deploys only the services that changed. <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Use a two-stage shape. A <b>detect</b> job diffs the push/PR range (via <code>dorny/paths-filter</code> or <code>git diff --name-only</code>) and emits a JSON array of affected services as an <b>output</b>. A downstream <b>build</b> job consumes it through a dynamic matrix — <code>matrix: { service: ${{ fromJSON(needs.detect.outputs.services) }} }</code> — so untouched services never build. Guard the matrix against the empty case (skip the job when the list is empty), cap size against the 256-job limit, and reuse one <b>composite action</b> for the per-service build so every service is built identically. Deploy the same way: promote each changed service's immutable artifact through gated environments.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> A contributor's fork PR needs to run integration tests that require a secret. How do you do it safely? <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Never expose the secret to untrusted fork code. Split responsibilities: the <code>pull_request</code> workflow builds and unit-tests the fork code with <b>no secrets</b> and a read-only token, uploading a sanitized artifact. Then a separate <b>privileged</b> workflow — triggered by <code>workflow_run</code> (or a maintainer applying a trusted label, checked against <code>github.actor</code>) — runs the secret-requiring integration tests against that artifact, ideally behind an <b>environment</b> whose required reviewer must approve. This keeps the credential on the base-repo side and puts a human between untrusted code and the secret.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Design a release pipeline that publishes signed artifacts with provenance. <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>Trigger on a <code>v*.*.*</code> tag. <b>Build once</b> into an immutable image/artifact, then in a job with <code>id-token: write</code> generate <b>keyless signatures and attestations</b>: sign the artifact with <b>Sigstore/cosign</b> (OIDC-based, no stored keys) and emit <b>build provenance</b> via <code>actions/attest-build-provenance</code> so consumers can verify what built it and from which commit. Push to the registry with <code>packages: write</code>, publish a GitHub Release with the checksums, and gate the actual production rollout behind a protected environment. The result is a tamper-evident supply chain: every released bit is signed, attested, and traceable to a reviewed commit.</p>
+      </div></details>
+
+      <details class="qa"><summary><span class="q">Q</span> Your production deploy job intermittently races another and corrupts state. Redesign it. <span class="level adv">adv</span><span class="chev">›</span></summary>
+      <div class="answer"><span class="a-badge">A</span>
+        <p>The fix is <b>serialization plus idempotency</b>. Put the deploy in a stable <code>concurrency</code> group (e.g. <code>deploy-production</code>) with <code>cancel-in-progress: false</code> so overlapping runs <b>queue</b> instead of clobbering each other — never cancel an in-flight prod deploy. Make the deploy itself idempotent (declarative apply, same-image re-deploy is a no-op) so a re-run is safe, add <code>wait-for-service-stability</code> or a smoke test so the job only completes when the rollout is truly healthy, and keep a rollback path (prior tag / slot swap-back). Together these turn a racy deploy into an ordered, verifiable, recoverable one.</p>
+      </div></details>
+
+      <div class="callout tip"><b>How to use this bank:</b> Try answering each question aloud <i>before</i> expanding it — recall under pressure is what an interview tests. Mark any you miss and revisit the linked module (the sidebar numbers match the themes here) until you can explain it cleanly without the notes. Aim to move each answer from "recognize" to "reproduce."</div>
+
+      <div class="pager">
+        <a class="prev" href="09-usecases.html"><small>← Previous</small><b>09 · Use Cases</b></a>
+        <a class="next" href="index.html"><small>Back to →</small><b>00 · Home</b></a>
+      </div>
+      <p class="foot">Module 10 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

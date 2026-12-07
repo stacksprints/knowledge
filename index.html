@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GitHub Actions — Zero to Hero · Enterprise CI/CD Handbook</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>GitHub Actions · Zero to Hero</b>
+    </div>
+
+    <main class="content">
+      <div class="hero">
+        <span class="kicker">Enterprise CI/CD Preparation Guide</span>
+        <h1>GitHub Actions — Zero to Hero</h1>
+        <p>The complete, single-source handbook that takes any engineer from "what is a workflow?"
+        to designing production-grade, secure, multi-environment CI/CD pipelines on GitHub Actions.
+        Every object, context, and keyword — explained, diagrammed, and demonstrated.</p>
+      </div>
+
+      <p class="lead">This handbook is deliberately structured like a curriculum: read it in order to
+      go zero → hero, or jump to any module as a reference. It covers <strong>100% of the workflow
+      syntax</strong>, every useful GitHub Actions object, and finishes with <strong>two full
+      enterprise pipeline walkthroughs</strong> you can adapt on day one.</p>
+
+      <!-- ============ WHAT & WHY ============ -->
+      <h2>What is GitHub Actions?</h2>
+      <p><strong>GitHub Actions</strong> is GitHub's native automation and CI/CD platform. It lets you
+      run automated <em>workflows</em> — build, test, package, deploy, or any repository automation —
+      directly in response to events in your repo (a push, a pull request, a release, a schedule, or a
+      manual trigger). Workflows are defined as <strong>YAML files</strong> stored in
+      <code>.github/workflows/</code>, so your automation is version-controlled, reviewed via pull
+      request, and travels with your code.</p>
+
+      <div class="grid cols-3">
+        <div class="feature">
+          <div class="ico">⚙️</div>
+          <h3>Event-driven</h3>
+          <p>Workflows run in response to 40+ event types — push, pull_request, schedule, release,
+          issues, or a manual/API dispatch.</p>
+        </div>
+        <div class="feature">
+          <div class="ico">📦</div>
+          <h3>Reusable Actions</h3>
+          <p>Compose pipelines from thousands of Marketplace actions, or build your own composite,
+          JavaScript, or Docker actions.</p>
+        </div>
+        <div class="feature">
+          <div class="ico">☁️</div>
+          <h3>Managed &amp; self-hosted runners</h3>
+          <p>Run on GitHub-hosted Linux/Windows/macOS VMs, or bring your own self-hosted runners for
+          private networks and custom hardware.</p>
+        </div>
+        <div class="feature">
+          <div class="ico">🔐</div>
+          <h3>Secure by design</h3>
+          <p>Encrypted secrets, granular <code>GITHUB_TOKEN</code> permissions, environment
+          protection rules, and keyless OIDC cloud auth.</p>
+        </div>
+        <div class="feature">
+          <div class="ico">🧩</div>
+          <h3>Scalable patterns</h3>
+          <p>Matrix builds, reusable workflows, composite actions, caching, and concurrency for
+          enterprise-scale monorepos.</p>
+        </div>
+        <div class="feature">
+          <div class="ico">🚀</div>
+          <h3>End-to-end CD</h3>
+          <p>Deployment environments with approvals, wait timers, and branch protection make full
+          continuous delivery first-class.</p>
+        </div>
+      </div>
+
+      <h3>How a workflow run flows, end to end</h3>
+      <p>Every run follows the same predictable path. Knowing these stages up front makes the rest of
+      the handbook click into place:</p>
+      <ol class="steps">
+        <li><b>An event fires.</b> Someone pushes a commit, opens a pull request, a cron schedule
+        elapses, or a person/API triggers a manual dispatch.</li>
+        <li><b>GitHub matches triggers.</b> It scans every file in <code>.github/workflows/</code> and
+        checks each <code>on:</code> block — plus any branch, tag, or path filters — against the event.</li>
+        <li><b>A run is created.</b> For each matching workflow, GitHub creates one <em>workflow run</em>
+        and freezes the workflow definition from the relevant commit.</li>
+        <li><b>Jobs are scheduled.</b> Every job is queued to a runner. Independent jobs start in
+        parallel; jobs with <code>needs:</code> wait for their dependencies.</li>
+        <li><b>Steps execute.</b> On each runner, steps run top-to-bottom, sharing one filesystem and
+        environment for the life of that job.</li>
+        <li><b>Statuses aggregate.</b> Step results roll up into a job conclusion, and job conclusions
+        roll up into the run's overall status shown on the commit and in the Actions tab.</li>
+      </ol>
+
+      <div class="callout tip"><div class="h">💡 Everything is version-controlled automation</div>
+      <p>Because workflows live as YAML <em>inside the repo</em>, they are reviewed in pull requests,
+      diffed like any code, branched, and rolled back. The automation that ships your code travels with
+      your code — there is no separate CI server to configure out-of-band.</p></div>
+
+      <h3>Why teams adopt it</h3>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🏠</div><h3>Native to GitHub</h3><p>No third-party
+        server to host or authenticate. Runs live next to your code, issues, and pull requests under a
+        single permission model.</p></div>
+        <div class="feature"><div class="ico">💸</div><h3>Free tier + per-minute billing</h3><p>Public
+        repositories run for free; private repos get a monthly minute allowance, then pay-as-you-go on
+        GitHub-hosted runners.</p></div>
+        <div class="feature"><div class="ico">🌐</div><h3>Huge ecosystem</h3><p>Thousands of
+        Marketplace actions cover checkout, language setup, cloud deploys, scanning, and notifications —
+        so most pipelines are assembly, not authoring.</p></div>
+      </div>
+
+      <!-- ============ MENTAL MODEL ============ -->
+      <h2>The 30-second mental model</h2>
+      <div class="diagram">
+        <div class="mermaid">
+flowchart LR
+    EV["🔔 Event<br/>(push / PR / schedule)"] --> WF["📄 Workflow<br/>(.github/workflows/*.yml)"]
+    WF --> J1["Job A<br/>(runs on a runner)"]
+    WF --> J2["Job B<br/>(needs: Job A)"]
+    subgraph J1G["Job A"]
+      S1["Step 1: uses: actions/checkout"] --> S2["Step 2: run: npm ci"] --> S3["Step 3: run: npm test"]
+    end
+    J1 -.-> J1G
+        </div>
+        <div class="cap">Figure 0.1 — An <b>event</b> triggers a <b>workflow</b>; a workflow contains
+        <b>jobs</b>; each job runs on a <b>runner</b> and executes ordered <b>steps</b> that either
+        <code>run</code> shell commands or <code>use</code> reusable actions.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Term</th><th>One-line definition</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Workflow</strong></td><td>A configurable automated process defined in a YAML file; contains one or more jobs.</td></tr>
+            <tr><td><strong>Event</strong></td><td>A specific activity (e.g. a <code>push</code>) that triggers a workflow run.</td></tr>
+            <tr><td><strong>Job</strong></td><td>A set of steps that execute on the same runner. Jobs run in parallel by default.</td></tr>
+            <tr><td><strong>Step</strong></td><td>An individual task — either a shell command (<code>run</code>) or an action (<code>uses</code>).</td></tr>
+            <tr><td><strong>Action</strong></td><td>A reusable, packaged unit of work you pull into a step with <code>uses</code>.</td></tr>
+            <tr><td><strong>Runner</strong></td><td>The server (GitHub-hosted or self-hosted) that executes a job.</td></tr>
+            <tr><td><strong>Artifact</strong></td><td>Files a job uploads to persist beyond the runner's lifetime — build outputs, logs, or test reports downloadable by later jobs or humans.</td></tr>
+            <tr><td><strong>Cache</strong></td><td>Dependency/data storage keyed by a hash and restored across runs to avoid re-downloading or re-building unchanged inputs.</td></tr>
+            <tr><td><strong>Secret</strong></td><td>An encrypted value (token, key, password) stored at repo/org/environment scope and injected into a run without being printed in logs.</td></tr>
+            <tr><td><strong>Environment</strong></td><td>A named deployment target (e.g. <code>staging</code>, <code>production</code>) that can require approvals, wait timers, and scoped secrets.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout note"><div class="h">🧭 GitHub Actions vs Azure DevOps (quick bridge)</div>
+      <p>If you know Azure Pipelines: a GitHub <strong>workflow</strong> ≈ a <strong>pipeline</strong>,
+      a <strong>job</strong> ≈ a <strong>job</strong>, a <strong>step</strong> ≈ a <strong>task/step</strong>,
+      an <strong>action</strong> ≈ a <strong>task</strong>, and an <strong>environment</strong> ≈ an
+      Azure DevOps <strong>environment</strong> with approvals. The biggest difference: everything in
+      Actions is YAML-in-repo — there is no "classic" visual designer.</p></div>
+
+      <div class="callout note"><div class="h">🔀 How it differs from a standalone CI server</div>
+      <p>Compared with a self-managed Jenkins or a separate CI SaaS, Actions removes the server you would
+      otherwise operate: runners are provisioned on demand, credentials are minted per run, and the
+      trigger graph is driven by the same repository events you already use. The trade-off is that
+      complex, long-lived build farms and highly custom agents can still be better served by dedicated
+      infrastructure — which is exactly why self-hosted runners exist.</p></div>
+
+      <!-- ============ LEARNING PATH ============ -->
+      <h2>Your learning path</h2>
+      <div class="path">
+        <div class="stage"><h4>01 · Fundamentals &amp; Architecture</h4><p>The complete object model — workflows, jobs, steps, actions, runners, and how a run executes end to end.</p></div>
+        <div class="stage"><h4>02 · Workflow Syntax Reference</h4><p>Every top-level, job-level, and step-level key in the YAML schema, with examples for each.</p></div>
+        <div class="stage"><h4>03 · Events &amp; Triggers</h4><p>All the ways a workflow starts: <code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code>, <code>workflow_call</code>, and filters.</p></div>
+        <div class="stage"><h4>04 · Expressions &amp; Contexts</h4><p>The <code>${{ }}</code> expression language, all contexts (<code>github</code>, <code>env</code>, <code>secrets</code>…), operators, and built-in functions.</p></div>
+        <div class="stage"><h4>05 · Actions &amp; Marketplace</h4><p>Consuming Marketplace actions safely, and authoring composite, JavaScript, and Docker actions.</p></div>
+        <div class="stage"><h4>06 · Runners &amp; Environments</h4><p>GitHub-hosted vs self-hosted runners, runner groups, and deployment environments with protection rules.</p></div>
+        <div class="stage"><h4>07 · Security, Secrets &amp; OIDC</h4><p>Encrypted secrets, <code>GITHUB_TOKEN</code> permissions, supply-chain hardening, and keyless OIDC cloud auth.</p></div>
+        <div class="stage"><h4>08 · Advanced Patterns</h4><p>Matrix strategies, reusable workflows, caching, artifacts, concurrency, and job dependencies at scale.</p></div>
+        <div class="stage"><h4>09 · Enterprise Pipeline Use Cases</h4><p>Two complete, production-ready walkthroughs: a Node microservice CI/CD to AWS, and a .NET multi-env deploy to Azure.</p></div>
+        <div class="stage"><h4>10 · Technical Q&amp;A</h4><p>Interview-grade questions from basic to advanced to prove your mastery.</p></div>
+      </div>
+
+      <div class="callout tip"><div class="h">💡 How to use this handbook</div><p>Open it locally in any browser — no build step, no internet required (except the Mermaid CDN for diagrams). Each module ends with a self-check Q&amp;A. The final module is a dedicated interview bank. Every code block has a copy button.</p></div>
+
+      <div class="pager">
+        <a class="prev" href="index.html" style="visibility:hidden"><small>← Previous</small><b>—</b></a>
+        <a class="next" href="01-fundamentals.html"><small>Next →</small><b>01 · Fundamentals &amp; Architecture</b></a>
+      </div>
+      <p class="foot">Module 00 of 10 · GitHub Actions Zero to Hero · Enterprise CI/CD Handbook</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

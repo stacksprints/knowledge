@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hadolint — Zero to Hero | Complete Technical Guide</title>
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#1e293b; --panel:#111c34;
+    --ink:#e2e8f0; --muted:#94a3b8;
+    --brand:#38bdf8; --brand2:#818cf8; --accent:#f472b6;
+    --green:#34d399; --amber:#fbbf24; --red:#f87171; --purple:#c084fc;
+    --code-bg:#0b1220; --border:#243049;
+    --shadow:0 10px 30px rgba(2,6,23,.55);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,#0b1120 0%,#0f172a 45%,#111827 100%);
+    color:var(--ink); line-height:1.65; font-size:16px;
+  }
+  a{color:var(--brand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code,kbd{font-family:"JetBrains Mono","Fira Code",Consolas,monospace}
+
+  /* ---------- Layout ---------- */
+  .wrap{display:flex; max-width:1400px; margin:0 auto; gap:0}
+  .sidebar{
+    position:sticky; top:0; align-self:flex-start; height:100vh; overflow-y:auto;
+    width:290px; min-width:290px; padding:24px 16px;
+    background:rgba(10,16,32,.85); border-right:1px solid var(--border);
+    backdrop-filter:blur(6px);
+  }
+  .sidebar h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;color:var(--brand2);margin:18px 0 8px}
+  .sidebar a{display:block;color:var(--muted);padding:6px 10px;border-radius:8px;font-size:.9rem;border-left:2px solid transparent}
+  .sidebar a:hover{background:rgba(56,189,248,.08);color:var(--ink);text-decoration:none;border-left:2px solid var(--brand)}
+  .content{flex:1;min-width:0;padding:0 40px 120px}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    margin:30px 0 44px; padding:48px 40px; border-radius:20px; position:relative; overflow:hidden;
+    background:radial-gradient(1200px 400px at 10% -10%,rgba(129,140,248,.35),transparent),
+               radial-gradient(900px 500px at 110% 10%,rgba(244,114,182,.25),transparent),
+               linear-gradient(135deg,#1e293b,#0f172a);
+    border:1px solid var(--border); box-shadow:var(--shadow);
+  }
+  .hero h1{margin:0;font-size:2.6rem;line-height:1.1;
+    background:linear-gradient(90deg,#38bdf8,#818cf8,#f472b6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  .hero p{color:var(--muted);font-size:1.12rem;max-width:760px}
+  .hero .whale{position:absolute;right:36px;top:30px;font-size:5.5rem;opacity:.25;filter:drop-shadow(0 6px 20px rgba(56,189,248,.5))}
+  .badges{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+  .badge{padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--border)}
+  .b-blue{background:rgba(56,189,248,.14);color:#7dd3fc;border-color:rgba(56,189,248,.4)}
+  .b-green{background:rgba(52,211,153,.14);color:#6ee7b7;border-color:rgba(52,211,153,.4)}
+  .b-pink{background:rgba(244,114,182,.14);color:#f9a8d4;border-color:rgba(244,114,182,.4)}
+  .b-amber{background:rgba(251,191,36,.14);color:#fcd34d;border-color:rgba(251,191,36,.4)}
+  .b-purple{background:rgba(192,132,252,.14);color:#d8b4fe;border-color:rgba(192,132,252,.4)}
+
+  /* ---------- Sections ---------- */
+  section{margin:0 0 52px;scroll-margin-top:20px}
+  h2.sec{font-size:1.75rem;margin:0 0 6px;display:flex;align-items:center;gap:12px}
+  h2.sec .num{
+    font-size:.95rem;font-weight:700;color:#0b1220;background:linear-gradient(135deg,#38bdf8,#818cf8);
+    width:34px;height:34px;display:grid;place-items:center;border-radius:10px;flex:none}
+  h3{font-size:1.25rem;color:#e2e8f0;margin:28px 0 10px;border-left:4px solid var(--accent);padding-left:12px}
+  h4{font-size:1.05rem;color:var(--brand);margin:20px 0 8px}
+  .lead{color:var(--muted);margin:2px 0 20px;font-size:1.02rem}
+  hr.div{border:none;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:40px 0}
+
+  p{margin:12px 0}
+  ul,ol{margin:12px 0;padding-left:22px}
+  li{margin:6px 0}
+  li::marker{color:var(--brand2)}
+
+  /* ---------- Cards ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:18px 0}
+  .card{
+    background:linear-gradient(180deg,var(--panel),#0d1526);border:1px solid var(--border);
+    border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);transition:transform .15s,border-color .15s}
+  .card:hover{transform:translateY(-3px);border-color:var(--brand)}
+  .card .ico{font-size:1.6rem}
+  .card h4{margin:8px 0 6px;color:var(--ink)}
+  .card p{color:var(--muted);font-size:.92rem;margin:0}
+
+  /* ---------- Code blocks ---------- */
+  .code{
+    position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:12px;
+    margin:16px 0;overflow:hidden;box-shadow:var(--shadow)}
+  .code .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#0d1730;border-bottom:1px solid var(--border)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .d1{background:#ff5f56}.d2{background:#ffbd2e}.d3{background:#27c93f}
+  .code .lang{margin-left:auto;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font-size:.86rem;line-height:1.55}
+  pre code{color:#d6e2f5}
+  .c-cmt{color:#5b7089;font-style:italic}
+  .c-key{color:#c084fc;font-weight:600}
+  .c-str{color:#6ee7b7}
+  .c-num{color:#fcd34d}
+  .c-flag{color:#7dd3fc}
+  .c-var{color:#f9a8d4}
+  .c-inst{color:#fbbf24;font-weight:700}
+  code.inl{background:rgba(129,140,248,.14);color:#c7d2fe;padding:2px 7px;border-radius:6px;font-size:.85em;border:1px solid rgba(129,140,248,.25)}
+
+  /* ---------- Callouts ---------- */
+  .note{border-radius:12px;padding:14px 18px 14px 46px;margin:16px 0;position:relative;border:1px solid;font-size:.94rem}
+  .note::before{position:absolute;left:16px;top:13px;font-size:1.1rem}
+  .tip{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.4)}
+  .tip::before{content:"💡"}
+  .warn{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.4)}
+  .warn::before{content:"⚠️"}
+  .danger{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.4)}
+  .danger::before{content:"🚨"}
+  .info{background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.4)}
+  .info::before{content:"ℹ️"}
+
+  /* ---------- Tables ---------- */
+  .tbl{width:100%;border-collapse:collapse;margin:18px 0;font-size:.9rem;overflow:hidden;border-radius:12px;box-shadow:var(--shadow)}
+  .tbl th{background:linear-gradient(135deg,#1e293b,#111c34);color:var(--brand);text-align:left;padding:12px 14px;border-bottom:2px solid var(--border);font-size:.82rem;text-transform:uppercase;letter-spacing:.05em}
+  .tbl td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+  .tbl tr:nth-child(even){background:rgba(255,255,255,.02)}
+  .tbl tr:hover{background:rgba(56,189,248,.05)}
+  .pill{padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap}
+  .p-err{background:rgba(248,113,113,.18);color:#fca5a5}
+  .p-warn{background:rgba(251,191,36,.18);color:#fcd34d}
+  .p-info{background:rgba(56,189,248,.18);color:#7dd3fc}
+  .p-style{background:rgba(192,132,252,.18);color:#d8b4fe}
+
+  /* ---------- Compare (bad vs good) ---------- */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+  .compare .code{margin:0}
+  .cmp-label{display:inline-block;padding:3px 12px;border-radius:8px 8px 0 0;font-size:.78rem;font-weight:700}
+  .bad{background:rgba(248,113,113,.15);color:#fca5a5;border:1px solid rgba(248,113,113,.4);border-bottom:none}
+  .good{background:rgba(52,211,153,.15);color:#6ee7b7;border:1px solid rgba(52,211,153,.4);border-bottom:none}
+
+  /* ---------- Steps ---------- */
+  .steps{counter-reset:s;margin:20px 0;padding:0;list-style:none}
+  .steps li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;margin:10px 0;background:var(--panel);border:1px solid var(--border);border-radius:12px}
+  .steps li::before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0b1220;background:linear-gradient(135deg,#38bdf8,#818cf8)}
+
+  .footer{text-align:center;color:var(--muted);font-size:.85rem;padding:30px 0;border-top:1px solid var(--border);margin-top:40px}
+  .kbd{background:#1e293b;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:.82em}
+  .toc-top{background:linear-gradient(135deg,rgba(56,189,248,.1),rgba(129,140,248,.1));border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin:24px 0}
+
+  @media(max-width:980px){
+    .sidebar{display:none}
+    .content{padding:0 18px 80px}
+    .compare{grid-template-columns:1fr}
+    .hero h1{font-size:1.9rem}
+    .hero .whale{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ================= SIDEBAR ================= -->
+  <nav class="sidebar">
+    <div style="font-weight:800;font-size:1.1rem;color:#fff">🐳 Hadolint</div>
+    <div style="color:var(--muted);font-size:.78rem">Zero → Hero Guide</div>
+    <h2>Fundamentals</h2>
+    <a href="#intro">1. What is Hadolint</a>
+    <a href="#why">2. Why it matters</a>
+    <a href="#how">3. How it works</a>
+    <h2>Getting Started</h2>
+    <a href="#install">4. Installation & Setup</a>
+    <a href="#usage">5. Basic Usage (CLI)</a>
+    <a href="#rules">6. Rules Reference</a>
+    <h2>Configuration</h2>
+    <a href="#config">7. Config File</a>
+    <a href="#ignore">8. Ignoring Rules</a>
+    <a href="#output">9. Output Formats</a>
+    <h2>Practical</h2>
+    <a href="#usecases">10. Use Cases</a>
+    <a href="#testcases">11. Test Cases & Examples</a>
+    <a href="#precommit">12. Pre-commit & IDE</a>
+    <h2>Enterprise</h2>
+    <a href="#pipeline">13. GitHub Actions Pipeline</a>
+    <a href="#bestpractice">14. Best Practices</a>
+    <a href="#troubleshoot">15. Troubleshooting / FAQ</a>
+    <a href="#cheat">16. Cheat Sheet</a>
+  </nav>
+
+  <!-- ================= CONTENT ================= -->
+  <main class="content">
+    <header class="hero">
+      <div class="whale">🐳</div>
+      <h1>Hadolint — From Zero to Hero</h1>
+      <p>The complete technical handbook for the <strong>Dockerfile linter</strong>. Learn the concepts, install it, configure it, and wire it into an enterprise-grade GitHub Actions pipeline — everything a fresher needs to own this workflow confidently.</p>
+      <div class="badges">
+        <span class="badge b-blue">Dockerfile Linting</span>
+        <span class="badge b-green">Shift-Left Security</span>
+        <span class="badge b-pink">CI/CD Ready</span>
+        <span class="badge b-amber">ShellCheck Integrated</span>
+        <span class="badge b-purple">Enterprise Grade</span>
+      </div>
+    </header>
+
+    <div class="toc-top">
+      <strong>📘 How to read this document:</strong> Follow the sidebar top-to-bottom. Sections 1–3 build the mental model, 4–9 make you productive, 10–12 cover real work, and 13–16 turn you into the person who owns Hadolint in a production pipeline. Every concept ships with a copy-ready example.
+    </div>
+
+    <!-- ============ 1. INTRO ============ -->
+    <section id="intro">
+      <h2 class="sec"><span class="num">1</span>What is Hadolint?</h2>
+      <p class="lead">A smarter linter for your Dockerfiles.</p>
+      <p><strong>Hadolint</strong> (a portmanteau of <em>Haskell Dockerfile Linter</em>) is a static analysis tool that reads your <code class="inl">Dockerfile</code> and flags mistakes, anti-patterns, and bad practices <em>before</em> you ever build the image. It helps you produce images that are smaller, more secure, more reproducible, and aligned with the official <a href="https://docs.docker.com/develop/develop-images/dockerfile_best-practices/">Docker best practices</a>.</p>
+
+      <p>Think of it as an <strong>ESLint / SonarQube for Dockerfiles</strong>. You write a Dockerfile; Hadolint tells you where you went wrong and how to fix it.</p>
+
+      <div class="grid">
+        <div class="card"><div class="ico">🔍</div><h4>Static Analysis</h4><p>Parses the Dockerfile into an AST — no build or Docker daemon required. Fast and safe.</p></div>
+        <div class="card"><div class="ico">🐚</div><h4>ShellCheck Inside</h4><p>Every <code class="inl">RUN</code> command is passed to ShellCheck to catch shell scripting bugs.</p></div>
+        <div class="card"><div class="ico">⚡</div><h4>Blazing Fast</h4><p>Written in Haskell, ships as a single static binary. Millisecond-level linting.</p></div>
+        <div class="card"><div class="ico">🔧</div><h4>Configurable</h4><p>Ignore rules, set severity thresholds, enforce trusted registries — all via one YAML file.</p></div>
+      </div>
+
+      <div class="note info">Hadolint is free, open-source (LGPL-3.0), and maintained on GitHub at <a href="https://github.com/hadolint/hadolint">hadolint/hadolint</a>. It is the de-facto industry standard for Dockerfile linting.</div>
+    </section>
+
+    <!-- ============ 2. WHY ============ -->
+    <section id="why">
+      <h2 class="sec"><span class="num">2</span>Why It Matters</h2>
+      <p class="lead">Small Dockerfile mistakes become big production problems.</p>
+      <p>A Dockerfile that "works on my machine" can still bloat your image by hundreds of MB, leak secrets, break caching, or introduce security vulnerabilities. Hadolint catches these <strong>at the earliest possible moment</strong> — this is the "shift-left" philosophy: fix problems where they are cheapest to fix.</p>
+
+      <table class="tbl">
+        <thead><tr><th>Problem in the wild</th><th>What Hadolint prevents</th></tr></thead>
+        <tbody>
+          <tr><td>Image is 1.2 GB instead of 150 MB</td><td>Flags missing <code class="inl">--no-install-recommends</code>, uncleaned apt caches, multiple <code class="inl">RUN</code> layers</td></tr>
+          <tr><td>Container runs as root</td><td>Encourages a non-root <code class="inl">USER</code></td></tr>
+          <tr><td>Non-reproducible builds ("latest" surprises)</td><td>Enforces pinned base image tags &amp; package versions</td></tr>
+          <tr><td>Broken build caching → slow CI</td><td>Detects <code class="inl">apt-get update</code> without <code class="inl">install</code> in same layer</td></tr>
+          <tr><td>Shell bugs inside <code class="inl">RUN</code></td><td>ShellCheck flags unquoted variables, bad redirects, etc.</td></tr>
+          <tr><td>Secrets baked into layers</td><td>Guides you toward build-args / multi-stage patterns</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note tip"><strong>Business value in one line:</strong> Hadolint turns tribal Docker knowledge into an automated, enforceable standard — so every engineer, from fresher to principal, ships consistent images.</div>
+    </section>
+
+    <!-- ============ 3. HOW ============ -->
+    <section id="how">
+      <h2 class="sec"><span class="num">3</span>How It Works (Architecture)</h2>
+      <p class="lead">Understanding the engine makes you effective at configuring it.</p>
+      <ol class="steps">
+        <li><strong>Parse:</strong> Hadolint reads the Dockerfile and builds an <em>Abstract Syntax Tree (AST)</em> — a structured representation of every instruction (<code class="inl">FROM</code>, <code class="inl">RUN</code>, <code class="inl">COPY</code>, …).</li>
+        <li><strong>Apply DL rules:</strong> It runs a catalog of built-in <strong>Dockerfile rules</strong> (prefixed <code class="inl">DL</code>) against the AST — e.g. "base image must be pinned", "don't use <code class="inl">sudo</code>".</li>
+        <li><strong>Hand shell to ShellCheck:</strong> The script inside every <code class="inl">RUN</code> instruction is extracted and passed to the embedded <strong>ShellCheck</strong> engine, producing <code class="inl">SC</code> rules.</li>
+        <li><strong>Filter &amp; format:</strong> Results are filtered by your config (ignored rules, severity overrides, thresholds) and printed in your chosen format (TTY, JSON, SARIF, etc.).</li>
+        <li><strong>Exit code:</strong> Hadolint exits <code class="inl">0</code> if clean, or <code class="inl">1</code> if any violation at/above the failure threshold is found — this is what makes CI pipelines pass or fail.</li>
+      </ol>
+
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">flow</span></div>
+<pre><code>Dockerfile ──► [ Parser ] ──► AST ──┬──► [ DL Rules Engine ]  ──► DLxxxx findings
+                                    │
+                                    └──► [ ShellCheck (RUN) ] ──► SCxxxx findings
+                                                                        │
+                              [ Config filter + severity ] ◄────────────┘
+                                        │
+                              Output (tty / json / sarif) + Exit code (0 or 1)</code></pre>
+      </div>
+
+      <div class="note info"><strong>Two rule families:</strong> <code class="inl">DL####</code> = Hadolint's own Dockerfile rules. <code class="inl">SC####</code> = ShellCheck rules for shell inside <code class="inl">RUN</code>. You'll reference both by ID when configuring.</div>
+    </section>
+
+    <hr class="div">
+
+    <!-- ============ 4. INSTALL ============ -->
+    <section id="install">
+      <h2 class="sec"><span class="num">4</span>Installation &amp; Setup</h2>
+      <p class="lead">Pick the method that matches your environment. Docker is the most portable.</p>
+
+      <h3>Option A — Run via Docker (no install, recommended for CI)</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code><span class="c-cmt"># Lint a Dockerfile by piping it into the official image</span>
+docker run <span class="c-flag">--rm</span> <span class="c-flag">-i</span> hadolint/hadolint <span class="c-str">&lt;</span> Dockerfile
+
+<span class="c-cmt"># Ultra-light Alpine-based variant (~5 MB)</span>
+docker run <span class="c-flag">--rm</span> <span class="c-flag">-i</span> hadolint/hadolint:latest-alpine <span class="c-str">&lt;</span> Dockerfile</code></pre>
+      </div>
+
+      <h3>Option B — Native binary (macOS / Linux / Windows)</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code><span class="c-cmt"># macOS (Homebrew)</span>
+brew install hadolint
+
+<span class="c-cmt"># Linux (download static binary)</span>
+sudo wget <span class="c-flag">-O</span> /usr/local/bin/hadolint \
+  https://github.com/hadolint/hadolint/releases/latest/download/hadolint-Linux-x86_64
+sudo chmod +x /usr/local/bin/hadolint
+
+<span class="c-cmt"># Verify</span>
+hadolint <span class="c-flag">--version</span></code></pre>
+      </div>
+
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">powershell</span></div>
+<pre><code><span class="c-cmt"># Windows (Chocolatey or Scoop)</span>
+choco install hadolint
+<span class="c-cmt"># or</span>
+scoop install hadolint
+
+<span class="c-cmt"># Manual: download hadolint-Windows-x86_64.exe from GitHub Releases,</span>
+<span class="c-cmt"># rename to hadolint.exe, and place it on your PATH.</span></code></pre>
+      </div>
+
+      <h3>Option C — VS Code Extension</h3>
+      <p>Install <strong>"hadolint"</strong> by ExiaSR from the VS Code Marketplace. It lints Dockerfiles live in the editor with red squiggles — the fastest feedback loop for freshers.</p>
+
+      <div class="note warn">The VS Code extension needs the <code class="inl">hadolint</code> binary on your PATH (Option B) or a Docker fallback. Point it via the <code class="inl">hadolint.hadolintPath</code> setting if needed.</div>
+    </section>
+
+    <!-- ============ 5. USAGE ============ -->
+    <section id="usage">
+      <h2 class="sec"><span class="num">5</span>Basic Usage (CLI)</h2>
+      <p class="lead">One command, then progressively richer flags.</p>
+
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code><span class="c-cmt"># Simplest form — lint a file in the current directory</span>
+hadolint Dockerfile
+
+<span class="c-cmt"># Lint multiple files</span>
+hadolint Dockerfile.api Dockerfile.worker docker/*.Dockerfile
+
+<span class="c-cmt"># Read from stdin (great for pipes)</span>
+cat Dockerfile | hadolint -
+
+<span class="c-cmt"># Fail the run only on 'error' severity (perfect for gating a merge)</span>
+hadolint <span class="c-flag">--failure-threshold</span> error Dockerfile
+
+<span class="c-cmt"># Ignore specific rules ad-hoc</span>
+hadolint <span class="c-flag">--ignore</span> DL3008 <span class="c-flag">--ignore</span> DL3009 Dockerfile
+
+<span class="c-cmt"># Machine-readable output for tooling</span>
+hadolint <span class="c-flag">--format</span> json Dockerfile
+hadolint <span class="c-flag">--format</span> sarif Dockerfile <span class="c-str">&gt;</span> results.sarif
+
+<span class="c-cmt"># Use an explicit config file</span>
+hadolint <span class="c-flag">--config</span> .hadolint.yaml Dockerfile</code></pre>
+      </div>
+
+      <h3>Reading the output</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">output</span></div>
+<pre><code>Dockerfile:3 DL3006 warning: Always tag the version of an image explicitly
+Dockerfile:7 DL3008 warning: Pin versions in apt-get install. Instead of `apt-get install &lt;pkg&gt;` use `apt-get install &lt;pkg&gt;=&lt;version&gt;`
+Dockerfile:7 DL3009 info: Delete the apt-get lists after installing something
+Dockerfile:7 SC2086 info: Double quote to prevent globbing and word splitting</code></pre>
+      </div>
+      <p>Each line reads: <code class="inl">&lt;file&gt;:&lt;line&gt; &lt;RuleID&gt; &lt;severity&gt;: &lt;message&gt;</code>. The rule ID is your key to look up the fix (Section 6) or ignore it (Section 8).</p>
+
+      <h3>Key CLI flags</h3>
+      <table class="tbl">
+        <thead><tr><th>Flag</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inl">--config, -c</code></td><td>Path to a config file</td></tr>
+          <tr><td><code class="inl">--ignore</code></td><td>Ignore one rule (repeatable)</td></tr>
+          <tr><td><code class="inl">--failure-threshold, -t</code></td><td>Min severity that causes exit 1: <code class="inl">error|warning|info|style|none</code></td></tr>
+          <tr><td><code class="inl">--format, -f</code></td><td><code class="inl">tty</code> (default), <code class="inl">json</code>, <code class="inl">checkstyle</code>, <code class="inl">codeclimate</code>, <code class="inl">gitlab_codeclimate</code>, <code class="inl">sarif</code>, <code class="inl">sonarqube</code></td></tr>
+          <tr><td><code class="inl">--no-fail</code></td><td>Always exit 0 (report only, don't gate)</td></tr>
+          <tr><td><code class="inl">--no-color</code></td><td>Disable ANSI colors (cleaner CI logs)</td></tr>
+          <tr><td><code class="inl">--trusted-registry</code></td><td>Only allow base images from these registries</td></tr>
+          <tr><td><code class="inl">--require-label</code></td><td>Enforce presence of specified labels</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 6. RULES ============ -->
+    <section id="rules">
+      <h2 class="sec"><span class="num">6</span>Rules Reference (the essentials)</h2>
+      <p class="lead">You don't need to memorize all of them — know the high-frequency ones and how to look up the rest.</p>
+
+      <h3>Severity levels</h3>
+      <p>
+        <span class="pill p-err">error</span> serious, likely breaks best-practice/security &nbsp;
+        <span class="pill p-warn">warning</span> should fix &nbsp;
+        <span class="pill p-info">info</span> good to know &nbsp;
+        <span class="pill p-style">style</span> cosmetic / consistency
+      </p>
+
+      <h3>Most-encountered DL rules</h3>
+      <table class="tbl">
+        <thead><tr><th>Rule</th><th>Default</th><th>Meaning &amp; Fix</th></tr></thead>
+        <tbody>
+          <tr><td>DL3006</td><td><span class="pill p-warn">warning</span></td><td>Always tag the image version explicitly (avoid implicit <code class="inl">latest</code>).</td></tr>
+          <tr><td>DL3007</td><td><span class="pill p-warn">warning</span></td><td>Using <code class="inl">latest</code> is prone to errors — pin to a specific tag.</td></tr>
+          <tr><td>DL3008</td><td><span class="pill p-warn">warning</span></td><td>Pin versions in <code class="inl">apt-get install</code> (<code class="inl">pkg=version</code>).</td></tr>
+          <tr><td>DL3009</td><td><span class="pill p-info">info</span></td><td>Delete <code class="inl">apt-get</code> lists after install (<code class="inl">rm -rf /var/lib/apt/lists/*</code>).</td></tr>
+          <tr><td>DL3015</td><td><span class="pill p-info">info</span></td><td>Use <code class="inl">--no-install-recommends</code> with apt-get to shrink the image.</td></tr>
+          <tr><td>DL3018</td><td><span class="pill p-warn">warning</span></td><td>Pin versions in <code class="inl">apk add</code> (Alpine).</td></tr>
+          <tr><td>DL3020</td><td><span class="pill p-err">error</span></td><td>Use <code class="inl">COPY</code> instead of <code class="inl">ADD</code> for files and folders.</td></tr>
+          <tr><td>DL3025</td><td><span class="pill p-warn">warning</span></td><td>Use JSON notation for <code class="inl">CMD</code>/<code class="inl">ENTRYPOINT</code> (exec form).</td></tr>
+          <tr><td>DL3059</td><td><span class="pill p-info">info</span></td><td>Multiple consecutive <code class="inl">RUN</code> — consider merging to reduce layers.</td></tr>
+          <tr><td>DL3002</td><td><span class="pill p-warn">warning</span></td><td>Last <code class="inl">USER</code> should not be <code class="inl">root</code>.</td></tr>
+          <tr><td>DL3004</td><td><span class="pill p-err">error</span></td><td>Do not use <code class="inl">sudo</code> — it behaves unpredictably in containers.</td></tr>
+          <tr><td>DL4006</td><td><span class="pill p-warn">warning</span></td><td>Set <code class="inl">SHELL</code> with <code class="inl">-o pipefail</code> before using pipes in <code class="inl">RUN</code>.</td></tr>
+          <tr><td>DL4000</td><td><span class="pill p-err">error</span></td><td><code class="inl">MAINTAINER</code> is deprecated — use a <code class="inl">LABEL</code> instead.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Common ShellCheck (SC) rules inside RUN</h3>
+      <table class="tbl">
+        <thead><tr><th>Rule</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>SC2086</td><td>Double-quote to prevent globbing / word-splitting: <code class="inl">"$VAR"</code>.</td></tr>
+          <tr><td>SC2046</td><td>Quote to prevent word splitting on command substitution.</td></tr>
+          <tr><td>SC1091</td><td>Sourced file not found / not followed (often safe to ignore in CI).</td></tr>
+          <tr><td>SC2015</td><td><code class="inl">A &amp;&amp; B || C</code> is not if-then-else — beware.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note tip">The full, always-current catalog with fix examples lives in the wiki: <a href="https://github.com/hadolint/hadolint/wiki">github.com/hadolint/hadolint/wiki</a>. Bookmark it — that's your "hero" lookup table.</div>
+    </section>
+
+    <hr class="div">
+
+    <!-- ============ 7. CONFIG ============ -->
+    <section id="config">
+      <h2 class="sec"><span class="num">7</span>Configuration File</h2>
+      <p class="lead">One YAML file makes your standards portable across the whole team and CI.</p>
+
+      <h3>Where Hadolint looks for config</h3>
+      <p>By default Hadolint searches for a config file in this order (first match wins):</p>
+      <ol>
+        <li><code class="inl">--config</code> flag path (explicit, highest priority)</li>
+        <li><code class="inl">.hadolint.yaml</code> or <code class="inl">.hadolint.yml</code> in the current directory</li>
+        <li>User config dir: <code class="inl">~/.config/hadolint.yaml</code> (Linux/macOS) or <code class="inl">%LOCALAPPDATA%\hadolint\hadolint.yaml</code> (Windows)</li>
+      </ol>
+
+      <h3>The complete configuration object</h3>
+      <p>Every key you can set, annotated:</p>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">.hadolint.yaml</span></div>
+<pre><code><span class="c-cmt"># ---- Rules to completely ignore ----</span>
+<span class="c-key">ignored</span>:
+  - DL3008        <span class="c-cmt"># don't force pinned apt versions in dev</span>
+  - DL3009
+  - SC1091
+
+<span class="c-cmt"># ---- Override severity per rule ----</span>
+<span class="c-cmt"># valid: error | warning | info | style | ignore</span>
+<span class="c-key">override</span>:
+  <span class="c-key">error</span>:
+    - DL3002      <span class="c-cmt"># promote 'don't run as root' to error</span>
+    - DL3020
+  <span class="c-key">warning</span>:
+    - DL3015
+  <span class="c-key">info</span>:
+    - DL3059
+  <span class="c-key">style</span>:
+    - DL3048
+
+<span class="c-cmt"># ---- Global failure threshold ----</span>
+<span class="c-cmt"># exit 1 only when a finding is at or above this level</span>
+<span class="c-key">failure-threshold</span>: warning
+
+<span class="c-cmt"># ---- Only allow base images from trusted registries ----</span>
+<span class="c-key">trustedRegistries</span>:
+  - docker.io
+  - gcr.io
+  - my-company.jfrog.io
+
+<span class="c-cmt"># ---- Require these labels to exist on the image ----</span>
+<span class="c-cmt"># value = schema: text | url | semver | rfc3339 | spdx | hash | email</span>
+<span class="c-key">label-schema</span>:
+  <span class="c-key">maintainer</span>: text
+  <span class="c-key">version</span>: semver
+  <span class="c-key">git-revision</span>: hash
+<span class="c-key">strict-labels</span>: true    <span class="c-cmt"># error on labels NOT in the schema</span>
+
+<span class="c-cmt"># ---- Treat these shells as the RUN shell for ShellCheck ----</span>
+<span class="c-key">allowed-registries</span>:
+  - "**"                  <span class="c-cmt"># glob patterns supported</span></code></pre>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th>Key</th><th>Type</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inl">ignored</code></td><td>list</td><td>Rule IDs to silence entirely.</td></tr>
+          <tr><td><code class="inl">override</code></td><td>map</td><td>Reassign a rule's severity (error/warning/info/style).</td></tr>
+          <tr><td><code class="inl">failure-threshold</code></td><td>string</td><td>Minimum severity that fails the run.</td></tr>
+          <tr><td><code class="inl">trustedRegistries</code></td><td>list</td><td>Allowed base-image registries (fires DL3026 otherwise).</td></tr>
+          <tr><td><code class="inl">label-schema</code></td><td>map</td><td>Required labels + their expected value type.</td></tr>
+          <tr><td><code class="inl">strict-labels</code></td><td>bool</td><td>Disallow any label not declared in the schema.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note info">Config also reads from environment variables in CI: <code class="inl">HADOLINT_FAILURE_THRESHOLD</code>, <code class="inl">HADOLINT_IGNORE</code>, <code class="inl">HADOLINT_FORMAT</code>, <code class="inl">HADOLINT_CONFIG</code>. Handy when you can't drop a file.</div>
+    </section>
+
+    <!-- ============ 8. IGNORE ============ -->
+    <section id="ignore">
+      <h2 class="sec"><span class="num">8</span>Ignoring Rules (3 ways)</h2>
+      <p class="lead">Choose the narrowest scope that solves the problem.</p>
+
+      <h3>1. Inline — for a single instruction</h3>
+      <p>Put a special comment on the line <em>directly above</em> the instruction:</p>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile</span></div>
+<pre><code><span class="c-cmt"># hadolint ignore=DL3008,DL3009</span>
+<span class="c-inst">RUN</span> apt-get update && apt-get install -y curl</code></pre>
+      </div>
+
+      <h3>2. Config file — for the whole project</h3>
+      <p>Use the <code class="inl">ignored:</code> list shown in Section 7. Best for team-wide, reviewed decisions.</p>
+
+      <h3>3. CLI flag — for one-off / experimentation</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code>hadolint <span class="c-flag">--ignore</span> DL3008 <span class="c-flag">--ignore</span> SC2086 Dockerfile</code></pre>
+      </div>
+
+      <div class="note warn"><strong>Governance tip:</strong> Every ignore is a documented exception. Prefer the config file (reviewed in a PR) over scattered inline comments, and always leave a comment explaining <em>why</em> a rule is ignored. Freshers: never blanket-ignore a rule to make CI green — understand it first.</div>
+    </section>
+
+    <!-- ============ 9. OUTPUT ============ -->
+    <section id="output">
+      <h2 class="sec"><span class="num">9</span>Output Formats</h2>
+      <p class="lead">Pick the format that your consumer understands.</p>
+      <table class="tbl">
+        <thead><tr><th>Format</th><th>Best for</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inl">tty</code></td><td>Humans in a terminal (default, colorized)</td></tr>
+          <tr><td><code class="inl">json</code></td><td>Custom scripts / dashboards</td></tr>
+          <tr><td><code class="inl">sarif</code></td><td><strong>GitHub Code Scanning</strong> (Security tab annotations) ⭐</td></tr>
+          <tr><td><code class="inl">checkstyle</code></td><td>Jenkins Warnings plugin, generic CI</td></tr>
+          <tr><td><code class="inl">codeclimate</code> / <code class="inl">gitlab_codeclimate</code></td><td>GitLab Code Quality widget</td></tr>
+          <tr><td><code class="inl">sonarqube</code></td><td>SonarQube import</td></tr>
+        </tbody>
+      </table>
+
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code><span class="c-cmt"># Produce SARIF for GitHub's Security tab</span>
+hadolint <span class="c-flag">--format</span> sarif Dockerfile <span class="c-str">&gt;</span> hadolint.sarif
+
+<span class="c-cmt"># JSON example output</span>
+hadolint <span class="c-flag">-f</span> json Dockerfile
+<span class="c-cmt">#  [ { "line": 3, "code": "DL3006", "level": "warning",</span>
+<span class="c-cmt">#      "message": "Always tag the version...", "column": 1, "file": "Dockerfile" } ]</span></code></pre>
+      </div>
+    </section>
+
+    <hr class="div">
+
+    <!-- ============ 10. USE CASES ============ -->
+    <section id="usecases">
+      <h2 class="sec"><span class="num">10</span>Use Cases</h2>
+      <p class="lead">Where Hadolint fits across the software lifecycle.</p>
+      <div class="grid">
+        <div class="card"><div class="ico">💻</div><h4>Local Dev Loop</h4><p>VS Code extension + <code class="inl">hadolint Dockerfile</code> before commit. Instant feedback, zero CI round-trips.</p></div>
+        <div class="card"><div class="ico">🪝</div><h4>Pre-commit Hook</h4><p>Block a commit that introduces a Dockerfile violation. Fastest team-wide gate.</p></div>
+        <div class="card"><div class="ico">🔁</div><h4>CI Pull-Request Gate</h4><p>GitHub Actions runs Hadolint on every PR; failing findings block the merge.</p></div>
+        <div class="card"><div class="ico">🛡️</div><h4>Security &amp; Compliance</h4><p>SARIF upload surfaces findings in the GitHub Security tab; enforce trusted registries.</p></div>
+        <div class="card"><div class="ico">📦</div><h4>Image Optimization</h4><p>Catch layer bloat and caching mistakes before they hit the registry.</p></div>
+        <div class="card"><div class="ico">📚</div><h4>Onboarding Freshers</h4><p>The linter teaches best practices interactively — a mentor that never sleeps.</p></div>
+      </div>
+    </section>
+
+    <!-- ============ 11. TEST CASES ============ -->
+    <section id="testcases">
+      <h2 class="sec"><span class="num">11</span>Test Cases &amp; Worked Examples</h2>
+      <p class="lead">The best way to learn: watch a bad Dockerfile get fixed line-by-line.</p>
+
+      <h3>Example 1 — Python service (bad → good)</h3>
+      <div class="compare">
+        <div>
+          <span class="cmp-label bad">❌ Violates many rules</span>
+          <div class="code" style="margin-top:0;border-top-left-radius:0">
+            <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile</span></div>
+<pre><code><span class="c-inst">FROM</span> python                <span class="c-cmt"># DL3006: no tag</span>
+<span class="c-inst">ADD</span> . /app                  <span class="c-cmt"># DL3020: use COPY</span>
+<span class="c-inst">WORKDIR</span> /app
+<span class="c-inst">RUN</span> pip install flask       <span class="c-cmt"># DL3013: pin version</span>
+<span class="c-inst">RUN</span> apt-get update          <span class="c-cmt"># DL3009 / cache bug</span>
+<span class="c-inst">RUN</span> apt-get install -y curl <span class="c-cmt"># DL3008</span>
+<span class="c-inst">CMD</span> python app.py           <span class="c-cmt"># DL3025: shell form</span></code></pre>
+          </div>
+        </div>
+        <div>
+          <span class="cmp-label good">✅ Clean &amp; production-ready</span>
+          <div class="code" style="margin-top:0;border-top-left-radius:0">
+            <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile</span></div>
+<pre><code><span class="c-inst">FROM</span> python:3.12-slim
+<span class="c-inst">WORKDIR</span> /app
+<span class="c-inst">COPY</span> requirements.txt .
+<span class="c-inst">RUN</span> pip install --no-cache-dir -r requirements.txt
+<span class="c-inst">COPY</span> . .
+<span class="c-inst">RUN</span> useradd -m appuser
+<span class="c-inst">USER</span> appuser                 <span class="c-cmt"># non-root</span>
+<span class="c-inst">CMD</span> ["python", "app.py"]      <span class="c-cmt"># exec form</span></code></pre>
+          </div>
+        </div>
+      </div>
+
+      <h3>Example 2 — Debian base with apt (the classic caching fix)</h3>
+      <div class="compare">
+        <div>
+          <span class="cmp-label bad">❌ Bloated + cache-busting</span>
+          <div class="code" style="margin-top:0;border-top-left-radius:0">
+            <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile</span></div>
+<pre><code><span class="c-inst">FROM</span> debian:latest        <span class="c-cmt"># DL3007</span>
+<span class="c-inst">RUN</span> apt-get update
+<span class="c-inst">RUN</span> apt-get install -y \
+      curl git             <span class="c-cmt"># DL3008/DL3015</span></code></pre>
+          </div>
+        </div>
+        <div>
+          <span class="cmp-label good">✅ One layer, pinned, cleaned</span>
+          <div class="code" style="margin-top:0;border-top-left-radius:0">
+            <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile</span></div>
+<pre><code><span class="c-inst">FROM</span> debian:12.5-slim
+<span class="c-inst">RUN</span> apt-get update && \
+    apt-get install -y --no-install-recommends \
+      curl=7.88.1-10+deb12u5 \
+      git=1:2.39.2-1.1 && \
+    rm -rf /var/lib/apt/lists/*</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <h3>Example 3 — Multi-stage Node build (enterprise pattern)</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile — passes Hadolint clean</span></div>
+<pre><code><span class="c-cmt"># ---- Stage 1: build ----</span>
+<span class="c-inst">FROM</span> node:20.11-alpine AS builder
+<span class="c-inst">WORKDIR</span> /app
+<span class="c-inst">COPY</span> package.json package-lock.json ./
+<span class="c-inst">RUN</span> npm ci
+<span class="c-inst">COPY</span> . .
+<span class="c-inst">RUN</span> npm run build
+
+<span class="c-cmt"># ---- Stage 2: runtime (small &amp; non-root) ----</span>
+<span class="c-inst">FROM</span> node:20.11-alpine
+<span class="c-inst">WORKDIR</span> /app
+<span class="c-inst">ENV</span> NODE_ENV=production
+<span class="c-inst">COPY</span> --from=builder /app/dist ./dist
+<span class="c-inst">COPY</span> --from=builder /app/node_modules ./node_modules
+<span class="c-inst">USER</span> node
+<span class="c-inst">EXPOSE</span> 3000
+<span class="c-inst">HEALTHCHECK</span> --interval=30s --timeout=3s \
+  CMD wget -qO- http://localhost:3000/health || exit 1
+<span class="c-inst">ENTRYPOINT</span> ["node", "dist/server.js"]</code></pre>
+      </div>
+
+      <h3>Example 4 — Handling pipes safely (DL4006 + pipefail)</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">Dockerfile</span></div>
+<pre><code><span class="c-cmt"># Set a pipefail-aware shell so a failure in a pipe fails the build</span>
+<span class="c-inst">SHELL</span> ["/bin/bash", "-o", "pipefail", "-c"]
+<span class="c-inst">RUN</span> curl -fsSL https://example.com/script.sh | bash</code></pre>
+      </div>
+
+      <h3>Verification: what a passing run looks like</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code>$ hadolint Dockerfile && echo <span class="c-str">"✅ Dockerfile is clean, exit code $?"</span>
+✅ Dockerfile is clean, exit code 0</code></pre>
+      </div>
+    </section>
+
+    <!-- ============ 12. PRECOMMIT ============ -->
+    <section id="precommit">
+      <h2 class="sec"><span class="num">12</span>Pre-commit Hook &amp; IDE Integration</h2>
+      <p class="lead">Catch issues before they ever reach the pipeline.</p>
+
+      <h3>pre-commit framework</h3>
+      <p>Add to <code class="inl">.pre-commit-config.yaml</code> at the repo root:</p>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">.pre-commit-config.yaml</span></div>
+<pre><code><span class="c-key">repos</span>:
+  - <span class="c-key">repo</span>: https://github.com/hadolint/hadolint
+    <span class="c-key">rev</span>: v2.12.0
+    <span class="c-key">hooks</span>:
+      - <span class="c-key">id</span>: hadolint-docker    <span class="c-cmt"># runs via Docker (no local install)</span>
+        <span class="c-cmt"># - id: hadolint        # use this if the binary is installed locally</span></code></pre>
+      </div>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash</span></div>
+<pre><code>pip install pre-commit
+pre-commit install                <span class="c-cmt"># wire the git hook</span>
+pre-commit run hadolint-docker --all-files</code></pre>
+      </div>
+
+      <div class="note tip">Pre-commit gives near-instant feedback and keeps noisy fixes out of your PR diff. Pair it with the CI gate (Section 13) as a belt-and-suspenders approach.</div>
+    </section>
+
+    <hr class="div">
+
+    <!-- ============ 13. PIPELINE ============ -->
+    <section id="pipeline">
+      <h2 class="sec"><span class="num">13</span>Enterprise-Grade GitHub Actions Pipeline</h2>
+      <p class="lead">This is the "hero" section — a production-quality workflow you can drop into any repo.</p>
+
+      <h3>13.1 — Minimal starter (learn the shape first)</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">.github/workflows/hadolint.yml</span></div>
+<pre><code><span class="c-key">name</span>: Hadolint
+<span class="c-key">on</span>: [push, pull_request]
+
+<span class="c-key">jobs</span>:
+  <span class="c-key">lint</span>:
+    <span class="c-key">runs-on</span>: ubuntu-latest
+    <span class="c-key">steps</span>:
+      - <span class="c-key">uses</span>: actions/checkout@v4
+      - <span class="c-key">uses</span>: hadolint/hadolint-action@v3.1.0
+        <span class="c-key">with</span>:
+          <span class="c-key">dockerfile</span>: Dockerfile</code></pre>
+      </div>
+
+      <h3>13.2 — Full enterprise workflow</h3>
+      <p>Features: PR-only fast feedback, config file, SARIF upload to the Security tab, inline PR annotations, matrix over multiple Dockerfiles, caching, least-privilege permissions, and a non-blocking scheduled audit.</p>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">.github/workflows/dockerfile-lint.yml</span></div>
+<pre><code><span class="c-key">name</span>: 🐳 Dockerfile Lint (Hadolint)
+
+<span class="c-key">on</span>:
+  <span class="c-key">push</span>:
+    <span class="c-key">branches</span>: [main, develop]
+    <span class="c-key">paths</span>: ['**/Dockerfile*', '.hadolint.yaml', '.github/workflows/dockerfile-lint.yml']
+  <span class="c-key">pull_request</span>:
+    <span class="c-key">paths</span>: ['**/Dockerfile*', '.hadolint.yaml']
+  <span class="c-key">schedule</span>:
+    - <span class="c-key">cron</span>: '0 6 * * 1'      <span class="c-cmt"># weekly Monday audit</span>
+
+<span class="c-cmt"># Least-privilege: only what we need</span>
+<span class="c-key">permissions</span>:
+  <span class="c-key">contents</span>: read
+  <span class="c-key">security-events</span>: write   <span class="c-cmt"># required to upload SARIF</span>
+  <span class="c-key">pull-requests</span>: write     <span class="c-cmt"># required for inline annotations</span>
+
+<span class="c-cmt"># Cancel superseded runs on the same ref to save minutes</span>
+<span class="c-key">concurrency</span>:
+  <span class="c-key">group</span>: hadolint-${{ github.ref }}
+  <span class="c-key">cancel-in-progress</span>: true
+
+<span class="c-key">jobs</span>:
+  <span class="c-key">hadolint</span>:
+    <span class="c-key">name</span>: Lint ${{ matrix.dockerfile }}
+    <span class="c-key">runs-on</span>: ubuntu-latest
+    <span class="c-key">strategy</span>:
+      <span class="c-key">fail-fast</span>: false        <span class="c-cmt"># report ALL Dockerfiles, not just the first failure</span>
+      <span class="c-key">matrix</span>:
+        <span class="c-key">dockerfile</span>:
+          - Dockerfile
+          - services/api/Dockerfile
+          - services/worker/Dockerfile
+    <span class="c-key">steps</span>:
+      - <span class="c-key">name</span>: Checkout
+        <span class="c-key">uses</span>: actions/checkout@v4
+
+      - <span class="c-key">name</span>: Run Hadolint (SARIF + annotations)
+        <span class="c-key">uses</span>: hadolint/hadolint-action@v3.1.0
+        <span class="c-key">with</span>:
+          <span class="c-key">dockerfile</span>: ${{ matrix.dockerfile }}
+          <span class="c-key">config</span>: .hadolint.yaml
+          <span class="c-key">format</span>: sarif
+          <span class="c-key">output-file</span>: hadolint-${{ strategy.job-index }}.sarif
+          <span class="c-key">no-fail</span>: true          <span class="c-cmt"># upload results even on findings...</span>
+          <span class="c-key">failure-threshold</span>: warning
+
+      - <span class="c-key">name</span>: Upload SARIF to Security tab
+        <span class="c-key">if</span>: always()
+        <span class="c-key">uses</span>: github/codeql-action/upload-sarif@v3
+        <span class="c-key">with</span>:
+          <span class="c-key">sarif_file</span>: hadolint-${{ strategy.job-index }}.sarif
+          <span class="c-key">category</span>: hadolint-${{ matrix.dockerfile }}
+
+      <span class="c-cmt"># Separate gate step so results are always uploaded first,</span>
+      <span class="c-cmt"># then we fail the job to block the merge.</span>
+      - <span class="c-key">name</span>: Enforce gate
+        <span class="c-key">uses</span>: hadolint/hadolint-action@v3.1.0
+        <span class="c-key">with</span>:
+          <span class="c-key">dockerfile</span>: ${{ matrix.dockerfile }}
+          <span class="c-key">config</span>: .hadolint.yaml
+          <span class="c-key">failure-threshold</span>: warning
+          <span class="c-key">no-fail</span>: false         <span class="c-cmt"># THIS fails the build → blocks merge</span></code></pre>
+      </div>
+
+      <div class="note info"><strong>Why two Hadolint steps?</strong> The first uploads results with <code class="inl">no-fail: true</code> so the Security tab is always populated even when there are findings. The second enforces the gate. This "report then gate" pattern is what makes it enterprise-grade — you never lose visibility.</div>
+
+      <h3>13.3 — Action inputs reference</h3>
+      <table class="tbl">
+        <thead><tr><th>Input</th><th>Description</th><th>Default</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inl">dockerfile</code></td><td>Path to the Dockerfile</td><td><code class="inl">./Dockerfile</code></td></tr>
+          <tr><td><code class="inl">config</code></td><td>Path to a Hadolint config file</td><td>auto-detect</td></tr>
+          <tr><td><code class="inl">recursive</code></td><td>Search recursively for Dockerfiles</td><td><code class="inl">false</code></td></tr>
+          <tr><td><code class="inl">format</code></td><td>Output format (tty, json, sarif, …)</td><td><code class="inl">tty</code></td></tr>
+          <tr><td><code class="inl">output-file</code></td><td>Write results to a file</td><td>stdout</td></tr>
+          <tr><td><code class="inl">no-fail</code></td><td>Never fail the step (report only)</td><td><code class="inl">false</code></td></tr>
+          <tr><td><code class="inl">failure-threshold</code></td><td>Severity that triggers failure</td><td><code class="inl">info</code></td></tr>
+          <tr><td><code class="inl">ignore</code></td><td>Comma/space-separated rules to ignore</td><td>—</td></tr>
+          <tr><td><code class="inl">trusted-registries</code></td><td>Allowed base-image registries</td><td>—</td></tr>
+        </tbody>
+      </table>
+
+      <h3>13.4 — Making it a required check</h3>
+      <ol class="steps">
+        <li>Push the workflow; let it run once so GitHub knows the check name.</li>
+        <li>Repo <strong>Settings → Branches → Branch protection rule</strong> for <code class="inl">main</code>.</li>
+        <li>Enable <strong>"Require status checks to pass before merging"</strong> and select the Hadolint job(s).</li>
+        <li>Now no PR can merge with a Dockerfile that violates your threshold. 🎯</li>
+      </ol>
+
+      <h3>13.5 — Pure-Docker alternative (self-hosted / non-Actions CI)</h3>
+      <div class="code">
+        <div class="bar"><span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="lang">bash / any CI</span></div>
+<pre><code><span class="c-cmt"># Works in Jenkins, GitLab, Azure DevOps, CircleCI, etc.</span>
+docker run <span class="c-flag">--rm</span> <span class="c-flag">-i</span> \
+  <span class="c-flag">-v</span> "$PWD/.hadolint.yaml:/.config/hadolint.yaml" \
+  hadolint/hadolint hadolint <span class="c-flag">--config</span> /.config/hadolint.yaml - <span class="c-str">&lt;</span> Dockerfile</code></pre>
+      </div>
+    </section>
+
+    <!-- ============ 14. BEST PRACTICES ============ -->
+    <section id="bestpractice">
+      <h2 class="sec"><span class="num">14</span>Best Practices &amp; Adoption Strategy</h2>
+      <div class="grid">
+        <div class="card"><div class="ico">📉</div><h4>Start non-blocking</h4><p>Introduce with <code class="inl">--no-fail</code> so the team sees findings without pain. Then ratchet the threshold down over sprints.</p></div>
+        <div class="card"><div class="ico">📄</div><h4>One config, versioned</h4><p>Commit <code class="inl">.hadolint.yaml</code> to the repo. Same rules for laptop, pre-commit, and CI.</p></div>
+        <div class="card"><div class="ico">✍️</div><h4>Comment every ignore</h4><p>An ignored rule without a reason is technical debt. Document the why in the PR.</p></div>
+        <div class="card"><div class="ico">🔒</div><h4>Pin everything</h4><p>Base image tags, apt/apk versions, and the Hadolint action <code class="inl">@version</code> itself.</p></div>
+        <div class="card"><div class="ico">🛡️</div><h4>Upload SARIF</h4><p>Feed the GitHub Security tab so findings are tracked, triaged, and trend over time.</p></div>
+        <div class="card"><div class="ico">🎓</div><h4>Teach, don't just block</h4><p>Link the wiki rule page in review comments so freshers learn the "why," not just the fix.</p></div>
+      </div>
+
+      <div class="note danger"><strong>Anti-pattern to avoid:</strong> globally ignoring <code class="inl">DL3008</code> / <code class="inl">DL3018</code> "because pinning is annoying." Version pinning is the single biggest win for reproducible, secure builds — solve it with automation (e.g. Renovate/Dependabot), not by silencing the linter.</div>
+    </section>
+
+    <!-- ============ 15. TROUBLESHOOT ============ -->
+    <section id="troubleshoot">
+      <h2 class="sec"><span class="num">15</span>Troubleshooting &amp; FAQ</h2>
+
+      <h4>❓ CI passes locally but fails in the pipeline (or vice-versa)</h4>
+      <p>Almost always a <strong>config drift</strong> issue. Ensure the same <code class="inl">.hadolint.yaml</code> is used everywhere; pass <code class="inl">--config</code> explicitly in CI, and pin the same Hadolint version.</p>
+
+      <h4>❓ SC1091 / SC2039 noise on sourced files</h4>
+      <p>ShellCheck can't follow files that don't exist at lint time. Ignore <code class="inl">SC1091</code> in config, or add inline <code class="inl"># hadolint ignore=SC1091</code>.</p>
+
+      <h4>❓ "Failed to parse Dockerfile"</h4>
+      <p>Usually a genuine syntax error, a heredoc Hadolint doesn't understand, or a non-standard filename. Confirm the file is a valid Dockerfile and specify the path explicitly.</p>
+
+      <h4>❓ How do I lint a file not named "Dockerfile"?</h4>
+      <p>Just pass the path: <code class="inl">hadolint build/api.Dockerfile</code>. In the Action, set the <code class="inl">dockerfile:</code> input or enable <code class="inl">recursive: true</code>.</p>
+
+      <h4>❓ Windows line endings (CRLF) cause weird results</h4>
+      <p>Normalize to LF (<code class="inl">.gitattributes</code>: <code class="inl">Dockerfile text eol=lf</code>). Docker and Hadolint both prefer LF.</p>
+
+      <h4>❓ How do I see every rule and its explanation?</h4>
+      <p>The wiki is authoritative: <a href="https://github.com/hadolint/hadolint/wiki">github.com/hadolint/hadolint/wiki</a>. Each <code class="inl">DLxxxx</code> has its own page with rationale and examples.</p>
+
+      <table class="tbl">
+        <thead><tr><th>Exit code</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inl">0</code></td><td>No findings at/above the failure threshold — success.</td></tr>
+          <tr><td><code class="inl">1</code></td><td>Findings at/above threshold — CI should fail.</td></tr>
+          <tr><td><code class="inl">2</code></td><td>Usage / config error (bad flags, unreadable config).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 16. CHEAT ============ -->
+    <section id="cheat">
+      <h2 class="sec"><span class="num">16</span>Cheat Sheet</h2>
+      <p class="lead">The one card to keep pinned.</p>
+
+      <div class="grid">
+        <div class="card">
+          <h4>⚡ Everyday commands</h4>
+          <div class="code" style="margin:8px 0 0">
+<pre style="font-size:.78rem"><code>hadolint Dockerfile
+cat Dockerfile | hadolint -
+docker run --rm -i \
+  hadolint/hadolint &lt; Dockerfile
+hadolint -t error Dockerfile
+hadolint -f sarif Dockerfile
+hadolint --ignore DL3008 Dockerfile</code></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h4>🚫 Ignore syntax</h4>
+          <div class="code" style="margin:8px 0 0">
+<pre style="font-size:.78rem"><code><span class="c-cmt"># inline (line above instruction)</span>
+# hadolint ignore=DL3008,SC2086
+RUN ...
+
+<span class="c-cmt"># config</span>
+ignored:
+  - DL3008</code></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h4>🎯 Top rules to know</h4>
+          <p style="font-size:.85rem">
+          <code class="inl">DL3006</code> tag image ·
+          <code class="inl">DL3008</code> pin apt ·
+          <code class="inl">DL3009</code> clean apt lists ·
+          <code class="inl">DL3020</code> COPY not ADD ·
+          <code class="inl">DL3025</code> JSON CMD ·
+          <code class="inl">DL3002</code> no root ·
+          <code class="inl">DL4006</code> pipefail</p>
+        </div>
+        <div class="card">
+          <h4>🔧 Severity order</h4>
+          <p style="font-size:.85rem">
+          <span class="pill p-err">error</span> →
+          <span class="pill p-warn">warning</span> →
+          <span class="pill p-info">info</span> →
+          <span class="pill p-style">style</span> →
+          <span class="pill" style="background:#334155;color:#cbd5e1">none</span></p>
+          <p style="font-size:.82rem;color:var(--muted)"><code class="inl">--failure-threshold</code> uses this scale.</p>
+        </div>
+      </div>
+
+      <h3>The 10-second "am I a hero yet?" checklist</h3>
+      <ul>
+        <li>✅ Hadolint runs on my machine (binary or Docker)</li>
+        <li>✅ There's a committed <code class="inl">.hadolint.yaml</code> shared by all</li>
+        <li>✅ A pre-commit hook catches issues before push</li>
+        <li>✅ A GitHub Actions job lints every PR and is a <em>required</em> check</li>
+        <li>✅ SARIF is uploaded to the Security tab</li>
+        <li>✅ Every ignored rule has a documented reason</li>
+        <li>✅ Base images and packages are pinned</li>
+      </ul>
+
+      <div class="note tip"><strong>You made it — Zero to Hero. 🦸</strong> You can now install, configure, integrate, gate, and govern Hadolint across an enterprise pipeline, and coach the next fresher through it.</div>
+    </section>
+
+    <div class="footer">
+      <p>📘 <strong>Hadolint — Zero to Hero Technical Guide</strong> · Prepared for freshers &amp; engineering teams<br>
+      Reference: official docs at <a href="https://github.com/hadolint/hadolint">github.com/hadolint/hadolint</a> &amp; the <a href="https://github.com/hadolint/hadolint/wiki">rules wiki</a>.<br>
+      Generated 2026 · Self-contained HTML — open in any browser, print to PDF, or host internally.</p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

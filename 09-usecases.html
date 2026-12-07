@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>09 · Enterprise Pipeline Use Cases — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>09 · Enterprise Pipeline Use Cases</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 09 · Enterprise Pipeline Use Cases</div>
+      <h1>09 · Enterprise Pipeline Use Cases</h1>
+      <p class="lead">These two end-to-end pipelines are reference architectures any DevOps engineer can lift and adapt. They deliberately demonstrate two <b>different delivery models</b>: the first ships an immutable <b>container image</b> built once and promoted across environments on AWS ECS; the second builds a versioned <b>artifact</b> once and promotes that same file through Dev → Staging → Prod on Azure App Service using a reusable deploy workflow. Study both and you will own the two dominant patterns for enterprise continuous delivery — plus the security, gating, and DRY-composition discipline that separates a toy pipeline from a production one.</p>
+
+      <p>Before diving in, here is how the two use cases contrast at a glance. Notice that almost every column differs on purpose — the point is to give you two complete mental models, not two variations on one.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Use Case 1 — Node.js → AWS ECS</th>
+              <th>Use Case 2 — .NET → Azure App Service</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Delivery model</b></td>
+              <td>Container-image delivery (build image once, deploy many)</td>
+              <td>Artifact promotion (build zip once, promote many)</td>
+            </tr>
+            <tr>
+              <td><b>Cloud &amp; runtime</b></td>
+              <td>AWS — Amazon ECR + ECS Fargate</td>
+              <td>Azure — App Service (Web Apps) with deployment slots</td>
+            </tr>
+            <tr>
+              <td><b>Artifact strategy</b></td>
+              <td>Immutable Docker image tagged with <code>github.sha</code>, stored in ECR</td>
+              <td>Versioned <code>.zip</code> published by <code>dotnet publish</code>, stored as a workflow artifact</td>
+            </tr>
+            <tr>
+              <td><b>Environments</b></td>
+              <td>staging (auto) → production (manual approval)</td>
+              <td>dev (auto) → staging (auto) → production (approval + slot swap)</td>
+            </tr>
+            <tr>
+              <td><b>Cloud auth</b></td>
+              <td>OIDC → AWS IAM role (keyless)</td>
+              <td>OIDC → Azure AD app / federated credential (keyless)</td>
+            </tr>
+            <tr>
+              <td><b>Headline patterns</b></td>
+              <td>Matrix CI, buildx cache, concurrency, least-privilege <code>id-token</code>, ECS task-def render</td>
+              <td>Reusable <code>workflow_call</code>, <code>secrets: inherit</code>, zero-downtime slot swap, environment gates</td>
+            </tr>
+            <tr>
+              <td><b>Zero-downtime</b></td>
+              <td>ECS rolling deployment (deployment circuit breaker)</td>
+              <td>Slot swap (warm staging slot → production)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- USE CASE 1 -->
+      <!-- ============================================================ -->
+      <div class="scenario">
+        <div class="head">
+          <b>Use Case 1 — Node.js Microservice → Containerized CI/CD to AWS ECS</b>
+          <span>OIDC · build-once · ECR + ECS Fargate · staging then approved production</span>
+        </div>
+        <div class="body">
+          <p>Your team owns <code>orders-api</code>, a Node.js microservice deployed as a container on <b>Amazon ECS Fargate</b>. You need a pipeline that gives fast, safe feedback on every pull request and a hands-off path to production on every merge — without ever storing a long-lived AWS access key in GitHub.</p>
+          <p><b>Goals</b></p>
+          <ul>
+            <li>On every <b>pull request</b>: run lint and a test <b>matrix</b> across Node 18, 20, and 22, and publish coverage.</li>
+            <li>On <b>merge to <code>main</code></b>: build a Docker image <b>once</b>, push it to <b>Amazon ECR</b>, deploy automatically to the <b>staging</b> ECS service, then deploy the <b>exact same image</b> to <b>production</b> after a human approval.</li>
+            <li><b>Keyless</b> cloud auth via OIDC, <b>least-privilege</b> permissions, layer caching, and cancel-in-progress concurrency for PRs.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Requirements</h2>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🔑</div><h3>OIDC IAM role</h3><p>An AWS IAM role with a trust policy federating <code>token.actions.githubusercontent.com</code>, scoped to this repo and branch. No stored secrets.</p></div>
+        <div class="feature"><div class="ico">📦</div><h3>ECR repository</h3><p>A private ECR repo (<code>orders-api</code>) with image-scan-on-push enabled and a lifecycle policy to expire untagged images.</p></div>
+        <div class="feature"><div class="ico">🚢</div><h3>ECS Fargate services</h3><p>Two services (<code>orders-api-staging</code>, <code>orders-api-prod</code>) fronted by an ALB, each behind a task definition template kept in the repo.</p></div>
+        <div class="feature"><div class="ico">🛡️</div><h3>Protected environments</h3><p>GitHub <code>staging</code> and <code>production</code> Environments; production carries <b>required reviewers</b> so deploys pause for approval.</p></div>
+        <div class="feature"><div class="ico">🧪</div><h3>Quality gates</h3><p>ESLint + a test runner emitting coverage; the build job only starts after the whole matrix is green.</p></div>
+        <div class="feature"><div class="ico">🐳</div><h3>Dockerfile</h3><p>A multi-stage Dockerfile producing a small production image; buildx caching keeps rebuilds fast.</p></div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    A[Pull Request<br/>opened / synchronized] --> B{{CI Gate}}
+    B --> C[test job<br/>matrix: node 18 · 20 · 22<br/>lint + test + coverage]
+    D[Push to main] --> E[test job<br/>same matrix]
+    E --> F[build-and-push<br/>OIDC → ECR<br/>docker buildx build-push<br/>tag = github.sha]
+    F --> G[deploy-staging<br/>env: staging<br/>render task-def + ECS update]
+    G --> H{{Manual approval<br/>required reviewers}}
+    H --> I[deploy-production<br/>env: production<br/>SAME image tag]
+    C -. blocks merge .-> D
+    classDef gate fill:#2d333b,stroke:#f0883e,color:#fff;
+    class B,H gate;
+        </div>
+        <div class="cap">Figure 9.1 — PRs gate merges via the CI matrix; a push to <code>main</code> builds one image and promotes it staging → (approval) → production.</div>
+      </div>
+
+      <h3>Repository layout</h3>
+<pre>orders-api/
+├── .github/
+│   └── workflows/
+│       └── deliver.yml           # the pipeline in this use case
+├── deploy/
+│   ├── task-def-staging.json     # ECS task definition template (staging)
+│   └── task-def-prod.json        # ECS task definition template (prod)
+├── src/
+│   └── server.js
+├── test/
+│   └── orders.test.js
+├── Dockerfile                    # multi-stage production image
+├── package.json
+└── package-lock.json</pre>
+
+      <h3>The pipeline — <code>.github/workflows/deliver.yml</code></h3>
+      <p>One workflow implements the entire flow. Read it top to bottom; every job is annotated inline.</p>
+
+      <div class="code-head"><span>.github/workflows/deliver.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: deliver
+
+# ── Triggers ─────────────────────────────────────────────
+# PRs that touch code run CI only. Pushes to main run the
+# full build + deploy. workflow_dispatch allows a manual re-run.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "test/**"
+      - "Dockerfile"
+      - "package*.json"
+      - ".github/workflows/deliver.yml"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# ── Concurrency ──────────────────────────────────────────
+# One in-flight run per ref. On PRs we cancel superseded runs
+# to save minutes; on main we let deploys finish (no cancel).
+concurrency:
+  group: deliver-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# ── Least-privilege defaults ─────────────────────────────
+# The whole workflow starts read-only. Jobs that need OIDC
+# raise id-token: write locally — nothing else can mint tokens.
+permissions:
+  contents: read
+
+# Shared configuration surfaced as env for readability.
+env:
+  AWS_REGION: eu-west-1
+  ECR_REGISTRY: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+  ECR_REPOSITORY: orders-api
+  ECS_CLUSTER: orders-cluster
+
+jobs:
+  # ═══════════════════════════════════════════════════════
+  # 1) TEST — lint + test across a Node matrix (CI gate)
+  # ═══════════════════════════════════════════════════════
+  test:
+    name: Lint &amp; Test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm            # caches ~/.npm keyed on package-lock.json
+
+      - name: Install (clean, reproducible)
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test with coverage
+        run: npm test -- --coverage
+
+      - name: Upload coverage artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-node-${{ matrix.node }}
+          path: coverage/
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════
+  # 2) BUILD-AND-PUSH — build image ONCE, push to ECR
+  #    Runs only on push to main, after the whole matrix.
+  # ═══════════════════════════════════════════════════════
+  build-and-push:
+    name: Build &amp; Push image
+    needs: test
+    if: github.event_name == 'push' &amp;&amp; github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write          # required to request the OIDC JWT
+    outputs:
+      image: ${{ steps.meta.outputs.image }}   # full image ref for downstream jobs
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC, keyless)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-orders-api-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute immutable image reference
+        id: meta
+        run: echo "image=${ECR_REGISTRY}/${ECR_REPOSITORY}:${GITHUB_SHA}" &gt;&gt; "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}
+            ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ═══════════════════════════════════════════════════════
+  # 3) DEPLOY-STAGING — auto deploy the fresh image
+  # ═══════════════════════════════════════════════════════
+  deploy-staging:
+    name: Deploy → staging
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.orders.example.com
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-orders-api-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Render task definition with new image
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: deploy/task-def-staging.json
+          container-name: orders-api
+          image: ${{ needs.build-and-push.outputs.image }}
+
+      - name: Deploy to ECS (wait for stability)
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          service: orders-api-staging
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
+
+  # ═══════════════════════════════════════════════════════
+  # 4) DEPLOY-PRODUCTION — same image, gated by approval
+  # ═══════════════════════════════════════════════════════
+  deploy-production:
+    name: Deploy → production
+    needs: [build-and-push, deploy-staging]
+    runs-on: ubuntu-latest
+    environment:
+      name: production          # protected: required reviewers pause the run
+      url: https://orders.example.com
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-orders-api-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Render task definition (SAME image tag as staging)
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: deploy/task-def-prod.json
+          container-name: orders-api
+          image: ${{ needs.build-and-push.outputs.image }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          service: orders-api-prod
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
+</code></pre>
+
+      <h3>How it works, step by step</h3>
+      <ol class="steps">
+        <li>A pull request touching <code>src/</code>, tests, the Dockerfile, or manifests triggers only the <b>test</b> job. The matrix runs Node 18/20/22 in parallel; branch protection requires all three green before the PR can merge.</li>
+        <li>Merging to <code>main</code> fires a <code>push</code> run. <b>test</b> runs again on the merge commit, then <code>if</code> conditions unlock <b>build-and-push</b>.</li>
+        <li><b>build-and-push</b> assumes the AWS role via OIDC (no stored keys), logs into ECR, and builds the image <b>once</b>, tagging it with the immutable <code>github.sha</code>. That full reference is exported as a job <b>output</b>.</li>
+        <li><b>deploy-staging</b> consumes that output, renders the staging task definition with the new image, and rolls the ECS service, waiting for stability.</li>
+        <li><b>deploy-production</b> <code>needs</code> both prior jobs and targets the protected <code>production</code> environment. GitHub pauses the run for a <b>required reviewer</b>; on approval it deploys the <b>identical</b> <code>needs.build-and-push.outputs.image</code> — never a rebuild.</li>
+      </ol>
+
+      <div class="callout tip">
+        <div class="h">💡 Build once, deploy many</div>
+        <p>The image is built a single time and its SHA-pinned reference flows through both deploy jobs via a job output. Staging and production run byte-for-byte identical artifacts, so a green staging deploy is real evidence about production — not an approximation of a separate rebuild.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Scope the OIDC role trust policy</div>
+        <p>The IAM role's trust policy must restrict the <code>token.actions.githubusercontent.com</code> subject to this repo and ideally <code>ref:refs/heads/main</code> (or an <code>environment:production</code> subject). A wildcard like <code>repo:org/*</code> would let any repository in your org assume the deploy role — a classic privilege-escalation footgun.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📝 The task definition stays in the repo</div>
+        <p><code>amazon-ecs-render-task-definition</code> reads a committed JSON template and injects only the image. Keeping the task def in Git means CPU/memory, env vars, and log config are versioned and code-reviewed — the deploy step never mutates infrastructure blindly.</p>
+      </div>
+
+      <div class="card">
+        <h3>What makes it enterprise-grade</h3>
+        <ul>
+          <li><b>Keyless auth:</b> OIDC federation removes every long-lived AWS secret from GitHub.</li>
+          <li><b>Least privilege:</b> <code>contents: read</code> globally; <code>id-token: write</code> only in jobs that touch AWS.</li>
+          <li><b>Immutable, traceable artifacts:</b> images tagged by commit SHA — every prod container maps to one commit.</li>
+          <li><b>Gated production:</b> a protected environment with required reviewers turns a merge into a controlled release.</li>
+          <li><b>Fast, cheap CI:</b> npm + buildx GHA caching and cancel-in-progress concurrency keep feedback tight.</li>
+          <li><b>Safe rollouts:</b> <code>wait-for-service-stability</code> plus the ECS deployment circuit breaker fail forward-safe.</li>
+        </ul>
+      </div>
+
+      <h3>The OIDC trust policy that makes it keyless</h3>
+      <p>The pipeline never stores an AWS key because the IAM role <code>gha-orders-api-deploy</code> trusts GitHub's OIDC provider directly. This is the JSON that lives on the role's <b>trust relationship</b> — the server-side half of the handshake the workflow's <code>id-token: write</code> completes. Note the two conditions: <code>aud</code> pins the audience to STS, and the <code>sub</code> <code>StringLike</code> pins <b>which</b> repo and ref may assume the role.</p>
+
+      <div class="code-head"><span>iam-trust-policy.json</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": "repo:acme/orders-api:ref:refs/heads/main"
+        }
+      }
+    }
+  ]
+}</code></pre>
+      <p>To restrict production even further, swap the <code>sub</code> value for an environment-scoped claim such as <code>repo:acme/orders-api:environment:production</code> — then the role can only be assumed by a job that references the protected <code>production</code> environment, layering the OIDC condition on top of the required-reviewer gate.</p>
+
+      <div class="callout tip">
+        <div class="h">💡 Observability &amp; smoke tests</div>
+        <p>A deploy that "succeeded" is not a deploy that <b>works</b>. After each ECS rollout, add a post-deploy smoke test that hits a real health endpoint through the ALB and fails the job on a bad response — this is what turns <code>wait-for-service-stability</code> into an actual quality gate and lets the environment URL reflect a verified release.</p>
+      </div>
+
+      <div class="code-head"><span>smoke-test step (add to deploy-staging / deploy-production)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">      - name: Smoke test (post-deploy health check)
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" \
+              "https://staging.orders.example.com/healthz")
+            if [ "$code" = "200" ]; then
+              echo "Health check passed (HTTP $code)"; exit 0
+            fi
+            echo "Attempt $i: got HTTP $code, retrying..."; sleep 6
+          done
+          echo "Health check never returned 200 — failing the deploy"; exit 1</code></pre>
+
+      <h3>Rollback strategy — re-deploy a prior image tag</h3>
+      <p>Because every image is tagged by an immutable <code>github.sha</code> and pushed to ECR, rollback is not a rebuild — it is re-pointing the ECS service at a <b>previous, known-good tag</b>. Keep a small manual workflow that takes the target SHA as an input and reuses the exact same render + deploy actions:</p>
+
+      <div class="code-head"><span>.github/workflows/rollback.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: rollback-prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit SHA of the image to roll back to
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: eu-west-1
+  ECR_REGISTRY: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+  ECR_REPOSITORY: orders-api
+  ECS_CLUSTER: orders-cluster
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment:
+      name: production        # rollback is still a gated production change
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/gha-orders-api-deploy
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Render task def with the OLD image
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: deploy/task-def-prod.json
+          container-name: orders-api
+          image: ${{ env.ECR_REGISTRY }}/${{ env.ECR_REPOSITORY }}:${{ inputs.sha }}
+
+      - name: Deploy previous image
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          service: orders-api-prod
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true</code></pre>
+      <p>Because the tag still exists in ECR (guard your lifecycle policy so it does not expire tagged images), the rollback deploys byte-for-byte the container that previously ran in production. ECS itself also offers a faster automatic path: if the <b>deployment circuit breaker</b> is enabled with <code>rollback: true</code>, a failed rollout is reverted to the last stable task set without any workflow at all.</p>
+
+      <div class="callout note">
+        <div class="h">📝 Cost &amp; minutes</div>
+        <p>CI here is dominated by the <b>3-way Node matrix</b> — three parallel <code>ubuntu-latest</code> runners billed per minute, so lint+test at ~4 min each is ~12 runner-minutes per push. The single <code>build-and-push</code> job is the expensive one; <code>cache-from/to: type=gha</code> keeps unchanged layers from rebuilding, and <code>cancel-in-progress</code> on PRs stops superseded commits from burning minutes. Deploy jobs are cheap wall-clock-wise but <code>wait-for-service-stability</code> can hold a runner for several minutes — acceptable, but be aware it counts toward billed time.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ What could go wrong</div>
+        <p><b>Mutable <code>latest</code> tag drift:</b> pushing <code>:latest</code> alongside the SHA is convenient, but never deploy <i>from</i> <code>latest</code> — always deploy the SHA, or staging and prod can silently diverge. <b>Region/registry mismatch:</b> the OIDC role, ECR registry, and ECS cluster must share a region or <code>ecr-login</code> succeeds while the deploy targets an empty cluster. <b>ECR lifecycle over-pruning:</b> an aggressive "expire untagged" policy is fine, but expiring <i>tagged</i> images breaks rollback. <b>Trust-policy too broad:</b> a <code>repo:org/*</code> subject lets any repo assume the deploy role. <b>Task-def env drift:</b> editing CPU/memory/secrets in the AWS console instead of the committed JSON means the next deploy silently reverts your console change.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- USE CASE 2 -->
+      <!-- ============================================================ -->
+      <div class="scenario">
+        <div class="head">
+          <b>Use Case 2 — .NET Web App → Multi-Environment Artifact Promotion to Azure App Service</b>
+          <span>build-once artifact · reusable deploy workflow · Dev → Staging → Prod · slot swap</span>
+        </div>
+        <div class="body">
+          <p>Your team ships <code>billing-web</code>, an ASP.NET Core web app hosted on <b>Azure App Service</b>. Compliance requires that the <b>exact binary</b> validated in lower environments is what reaches production, and that production deploys cause <b>zero downtime</b>. Rather than one long workflow, deploy logic is factored into a single <b>reusable workflow</b> reused by every environment — DRY and auditable.</p>
+          <p><b>Goals</b></p>
+          <ul>
+            <li>Build and test <b>once</b>, producing a versioned publish artifact uploaded to the run.</li>
+            <li>Promote that <b>same artifact</b> through <b>dev</b> (auto) → <b>staging</b> (auto) → <b>production</b> (approval) by <b>downloading</b> it — never rebuilding.</li>
+            <li>Keep deploy logic in one <b>reusable</b> <code>workflow_call</code> workflow; production uses a <b>slot swap</b> for zero-downtime cutover.</li>
+            <li><b>Keyless</b> OIDC auth to Azure; production gated by environment protection rules.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Requirements</h2>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🔐</div><h3>Azure federated credential</h3><p>An Entra ID app registration with a federated credential per environment, mapped to the GitHub OIDC subject. No client secret stored.</p></div>
+        <div class="feature"><div class="ico">🌐</div><h3>Three App Services</h3><p>One Web App per environment; production additionally has a <code>staging</code> deployment slot used for warm swaps.</p></div>
+        <div class="feature"><div class="ico">📁</div><h3>Single artifact</h3><p><code>dotnet publish</code> emits a versioned zip uploaded via <code>upload-artifact</code>; every deploy downloads that exact file.</p></div>
+        <div class="feature"><div class="ico">♻️</div><h3>Reusable workflow</h3><p>One <code>deploy.yml</code> exposes <code>workflow_call</code> inputs; the caller invokes it three times with different values.</p></div>
+        <div class="feature"><div class="ico">✅</div><h3>Environment gates</h3><p>GitHub <code>dev</code>, <code>staging</code>, <code>production</code> Environments; production adds required reviewers and a wait timer.</p></div>
+        <div class="feature"><div class="ico">🔁</div><h3>Zero-downtime prod</h3><p>Deploy to the prod <b>staging slot</b>, warm it, then <code>az webapp deployment slot swap</code> into production.</p></div>
+      </div>
+
+      <div class="diagram">
+        <div class="mermaid">
+flowchart TD
+    A[Push tag / dispatch] --> B[build job<br/>restore · build · test<br/>dotnet publish → zip<br/>upload-artifact]
+    B --> C[deploy-dev<br/>uses deploy.yml<br/>env: dev · auto]
+    C --> D[deploy-staging<br/>uses deploy.yml<br/>env: staging · auto]
+    D --> E{{Approval<br/>production gate}}
+    E --> F[deploy-prod<br/>uses deploy.yml<br/>env: production<br/>deploy to slot + swap]
+    classDef gate fill:#2d333b,stroke:#f0883e,color:#fff;
+    class E gate;
+        </div>
+        <div class="cap">Figure 9.2 — The caller builds one artifact, then chains three calls to the same reusable deploy workflow; production is gated and finishes with a slot swap.</div>
+      </div>
+
+      <h3>Repository layout</h3>
+<pre>billing-web/
+├── .github/
+│   └── workflows/
+│       ├── release.yml           # CALLER: build + orchestrate promotions
+│       └── deploy.yml            # REUSABLE: workflow_call deploy logic
+├── src/
+│   └── BillingWeb/
+│       └── BillingWeb.csproj
+├── tests/
+│   └── BillingWeb.Tests/
+│       └── BillingWeb.Tests.csproj
+└── BillingWeb.sln</pre>
+
+      <h3>The caller — <code>.github/workflows/release.yml</code></h3>
+      <p>The caller builds the artifact and then calls the reusable workflow three times, chaining environments with <code>needs</code>. Note how little deploy detail lives here — it just passes <code>with:</code> inputs and <code>secrets: inherit</code>.</p>
+
+      <div class="code-head"><span>.github/workflows/release.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]          # a version tag cuts a release
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false   # never cancel an in-flight production promotion
+
+permissions:
+  contents: read
+
+jobs:
+  # ── Build ONCE: produce the versioned artifact ──────────
+  build:
+    name: Build &amp; Publish artifact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build (no restore)
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --configuration Release --no-build --logger trx
+
+      - name: Publish
+        run: &gt;
+          dotnet publish src/BillingWeb/BillingWeb.csproj
+          --configuration Release --no-build
+          --output ${{ github.workspace }}/publish
+
+      - name: Upload artifact (the ONE we promote)
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ github.sha }}
+          path: publish/
+          retention-days: 14
+
+  # ── Promote the SAME artifact: dev → staging → prod ─────
+  deploy-dev:
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: dev
+      app-name: billing-web-dev
+      artifact-name: app-${{ github.sha }}
+      swap-slots: false
+    secrets: inherit
+
+  deploy-staging:
+    needs: deploy-dev
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      app-name: billing-web-staging
+      artifact-name: app-${{ github.sha }}
+      swap-slots: false
+    secrets: inherit
+
+  deploy-prod:
+    needs: deploy-staging
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      app-name: billing-web-prod
+      artifact-name: app-${{ github.sha }}
+      slot: staging          # deploy into the prod "staging" slot first
+      swap-slots: true       # then swap slot → production (zero downtime)
+    secrets: inherit
+</code></pre>
+
+      <h3>The reusable deploy — <code>.github/workflows/deploy.yml</code></h3>
+      <p>All deploy logic lives here exactly once. It declares its <code>workflow_call</code> inputs, downloads the pre-built artifact, authenticates to Azure with OIDC, deploys, and conditionally performs a slot swap for production.</p>
+
+      <div class="code-head"><span>.github/workflows/deploy.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment to target (gates + protection rules)
+        required: true
+        type: string
+      app-name:
+        description: Azure App Service name
+        required: true
+        type: string
+      artifact-name:
+        description: Name of the pre-built artifact to promote
+        required: true
+        type: string
+      slot:
+        description: Target deployment slot (production only)
+        required: false
+        type: string
+        default: production
+      swap-slots:
+        description: Swap the slot into production after deploy
+        required: false
+        type: boolean
+        default: false
+    # Secrets flow in via `secrets: inherit` from the caller.
+
+# Reusable workflows must declare the permissions they need.
+permissions:
+  contents: read
+  id-token: write            # OIDC to Azure
+
+jobs:
+  deploy:
+    name: Deploy → ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}   # protection rules apply here
+      url: https://${{ inputs.app-name }}.azurewebsites.net
+    steps:
+      - name: Download the promoted artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: publish
+
+      - name: Azure login (OIDC, keyless)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ inputs.app-name }}
+          slot-name: ${{ inputs.slot }}
+          package: publish
+
+      - name: Swap slot into production (zero-downtime)
+        if: ${{ inputs.swap-slots }}
+        run: &gt;
+          az webapp deployment slot swap
+          --name ${{ inputs.app-name }}
+          --resource-group billing-web-rg
+          --slot ${{ inputs.slot }}
+          --target-slot production
+</code></pre>
+
+      <h3>How it works, step by step</h3>
+      <ol class="steps">
+        <li>Pushing a <code>v*.*.*</code> tag starts <b>release.yml</b>. The <b>build</b> job restores, builds, tests, and runs <code>dotnet publish</code> once, uploading the output as <code>app-&lt;sha&gt;</code>.</li>
+        <li><b>deploy-dev</b> calls the reusable <code>deploy.yml</code> with the dev inputs. The reusable workflow downloads <code>app-&lt;sha&gt;</code>, logs into Azure via OIDC, and deploys — no rebuild.</li>
+        <li><b>deploy-staging</b> <code>needs</code> dev and calls the same reusable workflow with staging inputs and the <b>same artifact name</b>. Identical binary, different target.</li>
+        <li><b>deploy-prod</b> <code>needs</code> staging and targets the protected <code>production</code> environment. GitHub pauses for approval; on approval the reusable workflow deploys the artifact into the prod <b>staging slot</b>.</li>
+        <li>Because <code>swap-slots: true</code>, the final step runs <code>az webapp deployment slot swap</code>, cutting the warmed slot into production instantly — zero-downtime — while the previous version remains in the slot for fast rollback.</li>
+      </ol>
+
+      <div class="callout tip">
+        <div class="h">💡 Build once, promote everywhere</div>
+        <p>Only the <b>build</b> job compiles code. Every environment <code>download-artifact</code>s the identical <code>app-&lt;sha&gt;</code> zip, so dev, staging, and prod are provably the same bits. Promotion is a deploy, never a rebuild — eliminating "works in staging, breaks in prod" drift.</p>
+      </div>
+
+      <div class="callout note">
+        <div class="h">📝 The reusable workflow keeps deploy logic DRY</div>
+        <p>Login, download, deploy, and swap are written <b>once</b> in <code>deploy.yml</code>. Adding a new environment or fixing a deploy bug is a single-file change reflected everywhere. The caller stays a thin orchestration layer that just wires inputs and <code>needs</code>.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ Environment protection rules gate prod — not YAML</div>
+        <p>The pause before production comes from the <b>Environment's</b> required-reviewers rule, not from workflow syntax. Because <code>deploy-prod</code> sets <code>environment: production</code>, GitHub enforces reviewers, wait timers, and branch restrictions server-side — a developer cannot bypass them by editing the workflow.</p>
+      </div>
+
+      <div class="card">
+        <h3>What makes it enterprise-grade</h3>
+        <ul>
+          <li><b>Provable promotion:</b> one artifact, downloaded byte-for-byte into every environment — full compliance traceability.</li>
+          <li><b>DRY &amp; auditable:</b> deploy logic exists once in a reusable workflow; one review surface, one place to harden.</li>
+          <li><b>Keyless Azure auth:</b> federated OIDC credentials — no client secrets rotating in GitHub.</li>
+          <li><b>Zero-downtime prod:</b> warm-slot deploy + swap gives instant cutover and instant rollback.</li>
+          <li><b>Server-enforced gates:</b> production approval and wait timers live in Environment protection, not in editable YAML.</li>
+          <li><b>Least privilege:</b> the reusable workflow declares exactly the permissions it needs and nothing more.</li>
+        </ul>
+      </div>
+
+      <h3>The federated credential that makes it keyless</h3>
+      <p>Azure's half of the OIDC handshake is a <b>federated identity credential</b> on the Entra ID app registration. Instead of a client secret, you register the exact GitHub <code>subject</code> that Azure will trust. The critical field is <code>subject</code> — it must match the OIDC claim GitHub mints for that job. Because this pipeline gates on <b>environments</b>, use the environment-scoped subject form (one federated credential per environment):</p>
+
+      <div class="code-head"><span>azure-federated-credential.json</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">{
+  "name": "github-billing-web-production",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:acme/billing-web:environment:production",
+  "audiences": ["api://AzureADTokenExchange"],
+  "description": "GitHub Actions deploy to production"
+}</code></pre>
+      <p>Repeat with <code>subject</code> values <code>repo:acme/billing-web:environment:dev</code> and <code>...:environment:staging</code> for the other two. Other useful subject forms are <code>repo:acme/billing-web:ref:refs/heads/main</code> (branch-scoped) and <code>repo:acme/billing-web:pull_request</code>. The subject must match <b>exactly</b> — a mismatch is the number-one cause of <code>AADSTS700213</code>/"no matching federated identity record" login failures.</p>
+
+      <div class="callout tip">
+        <div class="h">💡 Observability &amp; smoke tests</div>
+        <p>With slots, the smoke test earns its keep: run it against the <b>warm staging slot's</b> hostname <i>before</i> the swap. If the slot is unhealthy you abort and never touch production — the running version keeps serving. Add this step to the reusable workflow, gated so it runs whenever a slot deploy happened.</p>
+      </div>
+
+      <div class="code-head"><span>slot smoke test (add before the swap step in deploy.yml)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">      - name: Smoke test the warm slot before swapping
+        if: ${{ inputs.swap-slots }}
+        run: |
+          set -euo pipefail
+          url="https://${{ inputs.app-name }}-${{ inputs.slot }}.azurewebsites.net/healthz"
+          for i in $(seq 1 10); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$url")
+            [ "$code" = "200" ] && { echo "Slot healthy"; exit 0; }
+            echo "Attempt $i: HTTP $code, retrying..."; sleep 6
+          done
+          echo "Slot never healthy — aborting BEFORE swap"; exit 1</code></pre>
+
+      <h3>Rollback strategy — swap the slot back</h3>
+      <p>Slot swaps are symmetric, which makes rollback almost instant. When you swap the warm slot into production, the <b>previous</b> production build is <i>not</i> discarded — it lands in the staging slot. So an immediate rollback is simply the reverse swap, with no rebuild and no redeploy:</p>
+
+      <div class="code-head"><span>.github/workflows/rollback.yml (Azure slot swap-back)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: rollback-prod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    environment:
+      name: production        # still a gated production change
+    steps:
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Swap the previous version back into production
+        run: &gt;
+          az webapp deployment slot swap
+          --name billing-web-prod
+          --resource-group billing-web-rg
+          --slot staging
+          --target-slot production</code></pre>
+      <p>If the bad version has already been overwritten in the slot by a later deploy, fall back to <b>artifact promotion</b>: because every build uploads <code>app-&lt;sha&gt;</code> with a 14-day retention, re-run the reusable deploy pointing at a prior artifact name (or an older run's artifact) to redeploy a known-good binary. The slot swap-back is the fast path; artifact redeploy is the durable path.</p>
+
+      <div class="callout note">
+        <div class="h">📝 Cost &amp; minutes</div>
+        <p>The build compiles <b>once</b>; the three deploy jobs only download an artifact and call Azure, so they are cheap in runner-minutes. The real cost lever here is <b>Azure</b>, not Actions: deployment slots require a <b>Standard tier or higher</b> App Service Plan, and a warm slot consumes plan capacity even when idle. Also note that <code>secrets: inherit</code> passes <i>all</i> caller secrets to the reusable workflow — convenient, but scope your secrets so a reusable workflow never receives more than it needs.</p>
+      </div>
+
+      <div class="callout warn">
+        <div class="h">⚠️ What could go wrong</div>
+        <p><b>Subject mismatch:</b> the federated credential <code>subject</code> must match the job's OIDC claim exactly — an environment-scoped credential will reject a branch-scoped run and vice-versa. <b>Artifact expiry:</b> if <code>retention-days</code> lapses before a late promotion, <code>download-artifact</code> fails — size retention to your slowest approval. <b>Slot setting confusion:</b> app settings marked as <i>deployment-slot settings</i> (sticky) stay with the slot during a swap; non-sticky settings travel — misclassifying a connection string can point prod at a dev database after a swap. <b>Cold slot swap:</b> swapping a slot that was never warmed causes a cold-start latency spike at cutover — always deploy-then-warm before swapping. <b>Wrong tier:</b> slots silently unavailable on Basic/Free plans.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- GHCR + KUBERNETES MINI-SCENARIO -->
+      <!-- ============================================================ -->
+      <div class="callout note">
+        <div class="h">📝 Mini-scenario — GHCR + Kubernetes (the two models combined)</div>
+        <p>A third common shape fuses both patterns: build a container image <b>once</b> and push it to <b>GitHub Container Registry (GHCR)</b> using the built-in <code>GITHUB_TOKEN</code> with <code>packages: write</code> (no external registry credentials), then <b>promote that same digest</b> into Kubernetes namespaces via a reusable deploy workflow. The deploy step runs <code>kubectl set image deployment/orders-api orders-api=ghcr.io/acme/orders-api@${DIGEST}</code> against each environment's cluster, authenticating with OIDC to the cloud's Kubernetes service (EKS/AKS/GKE). Pin to the immutable <b>digest</b> (<code>@sha256:...</code>), not a tag, so the exact bits are provable — this is Model 1's image with Model 2's reusable-workflow promotion.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- CHOOSING -->
+      <!-- ============================================================ -->
+      <h2>Choosing between the two models</h2>
+      <p>Both pipelines embody <b>build-once, deploy-many</b> — they differ in <b>what</b> the immutable unit is and <b>how</b> it is promoted. Use this table to pick a starting point.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Consideration</th>
+              <th>Container-image delivery (Use Case 1)</th>
+              <th>Artifact promotion (Use Case 2)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Immutable unit</b></td>
+              <td>OCI image (code + runtime + OS deps) pinned by SHA</td>
+              <td>Compiled application package (zip) uploaded once</td>
+            </tr>
+            <tr>
+              <td><b>Best when</b></td>
+              <td>You run containers (ECS/EKS/Kubernetes) and want full runtime parity across envs</td>
+              <td>You deploy to a managed PaaS (App Service, Elastic Beanstalk) that hosts framework runtimes for you</td>
+            </tr>
+            <tr>
+              <td><b>Registry / storage</b></td>
+              <td>Container registry (ECR/GHCR) — durable, org-shared, scannable</td>
+              <td>Workflow artifact (or a package feed) — simple, run-scoped by default</td>
+            </tr>
+            <tr>
+              <td><b>Environment config</b></td>
+              <td>Injected at deploy via task definition / env vars</td>
+              <td>App settings + slot settings per environment</td>
+            </tr>
+            <tr>
+              <td><b>Rollback</b></td>
+              <td>Re-deploy a previous image tag</td>
+              <td>Swap the slot back, or redeploy a prior artifact</td>
+            </tr>
+            <tr>
+              <td><b>Composition style</b></td>
+              <td>Single workflow, jobs chained by <code>needs</code> + outputs</td>
+              <td>Caller + reusable <code>workflow_call</code> invoked per environment</td>
+            </tr>
+            <tr>
+              <td><b>Reach for it if</b></td>
+              <td>Microservices, polyglot stacks, hybrid/multi-cloud portability</td>
+              <td>Standardized runtime, strict "same binary" compliance, many similar apps</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3><span class="pill g">Pick containers</span> when…</h3>
+          <p>Your platform is Kubernetes or ECS, you need runtime/OS parity, you share images across teams, or you want the same artifact to run identically on a laptop and in prod. The image <i>is</i> the environment.</p>
+        </div>
+        <div class="card">
+          <h3><span class="pill p">Pick artifact promotion</span> when…</h3>
+          <p>You target a managed PaaS that supplies the runtime, you have many similarly-shaped apps that should share one hardened deploy path, or auditors demand the literal same file flow through every stage with slot-based zero-downtime cutover.</p>
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <div class="h">💡 They compose</div>
+        <p>Large orgs often combine both: build a container image once (Model 1) and then <b>promote that image</b> through environments using a <b>reusable deploy workflow</b> (Model 2's composition). The two models are complementary techniques, not rivals.</p>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- Q&A -->
+      <!-- ============================================================ -->
+      <h2>Check Yourself — Q&amp;A</h2>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> What is "build-once, deploy-many" and why does it matter? <span class="level basic">basic</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>It means the deployable unit — a container image in Use Case 1, a publish artifact in Use Case 2 — is produced a <b>single time</b> and that identical unit is deployed to every environment. It matters because rebuilding per environment risks drift: different dependency resolutions, base-image updates, or non-deterministic outputs can make prod subtly differ from what you tested. Building once guarantees that a green staging deploy is real evidence about the bits that will run in production, and it also makes deploys faster and cheaper.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How does OIDC remove stored cloud keys, and how is it wired in both pipelines? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>With OIDC, GitHub mints a short-lived, signed JWT describing the run (repo, ref, environment). The cloud provider trusts GitHub's OIDC issuer and exchanges that token for temporary credentials — so no long-lived secret ever lives in GitHub. Use Case 1 uses <code>aws-actions/configure-aws-credentials@v4</code> with <code>role-to-assume</code> and <code>permissions: id-token: write</code>; Use Case 2 uses <code>azure/login@v2</code> with a federated credential. In both, the token is minted per job and expires in minutes, drastically shrinking the blast radius versus a static access key.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you gate production so a merge can't ship unreviewed? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Use a GitHub <b>Environment</b> named <code>production</code> with <b>protection rules</b> — required reviewers, optionally a wait timer and branch restrictions. Any job that sets <code>environment: production</code> pauses until an authorized reviewer approves. This is enforced server-side, so it can't be bypassed by editing the workflow YAML. Use Case 1 gates <code>deploy-production</code> this way; Use Case 2 gates <code>deploy-prod</code> the same way through the reusable workflow's <code>environment: ${{ inputs.environment }}</code>.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why use a reusable workflow for deploys instead of copy-pasting the steps? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A reusable <code>workflow_call</code> workflow keeps deploy logic <b>DRY</b>: login, download, deploy, and slot-swap are defined once and invoked with different <code>with:</code> inputs per environment. That means one place to review, one place to harden (permissions, action versions), and consistent behavior across dev/staging/prod. Adding an environment is a few lines in the caller; fixing a deploy bug is a single-file change. The caller becomes a thin orchestration layer, which also makes the promotion graph easy to read.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you guarantee the exact image/artifact you tested is the one deployed? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>By passing an <b>immutable reference</b>, never a rebuild. In Use Case 1 the build job outputs the SHA-tagged image reference (<code>needs.build-and-push.outputs.image</code>) and both deploy jobs render their task definition with that exact string — same digest everywhere. In Use Case 2 the build job uploads one artifact named <code>app-&lt;sha&gt;</code> and every deploy <code>download-artifact</code>s that same name, so identical bytes reach each environment. Tagging by commit SHA (rather than a mutable tag like <code>latest</code>) is what makes the guarantee airtight and auditable.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you roll back in each pipeline, and why is neither a rebuild? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>Both rollbacks reuse an already-built unit. In Use Case 1 you re-render the ECS task definition with a <b>previous SHA-tagged image</b> that still lives in ECR and redeploy it — or let the ECS deployment circuit breaker auto-revert a failed rollout. In Use Case 2 the fastest path is the <b>reverse slot swap</b>: the prior production build sits in the staging slot after a swap, so swapping back is near-instant with no redeploy; if that slot was overwritten, you redeploy an earlier <code>app-&lt;sha&gt;</code> artifact. Neither rebuilds because the whole point of build-once is that a known-good, immutable artifact already exists — rebuilding would reintroduce drift risk exactly when you most need certainty.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> Why add a post-deploy smoke test when the deploy action already reports success? <span class="level inter">inter</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>A deploy action returning success only proves the platform <i>accepted</i> the new version — ECS placed the tasks, or App Service received the package. It does not prove the app actually serves traffic: a bad config, a failed DB migration, or a missing secret can leave a "successfully deployed" service returning 500s. A smoke test that curls a real health endpoint (and fails the job on a non-200) converts platform-level success into application-level verification. In the slot model it is even more valuable run <b>before</b> the swap, so an unhealthy slot aborts the release without ever touching production.</p>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary><span class="q">Q</span> How do you scope OIDC trust so only the right job in the right repo can deploy? <span class="level adv">adv</span><span class="chev">›</span></summary>
+        <div class="answer"><span class="a-badge">A</span>
+          <p>The scoping lives on the cloud side, in the <b>subject (<code>sub</code>) claim condition</b>. For AWS, the IAM role's trust policy uses a <code>StringLike</code> on <code>token.actions.githubusercontent.com:sub</code> such as <code>repo:acme/orders-api:ref:refs/heads/main</code> — or, tighter, <code>repo:acme/orders-api:environment:production</code>. For Azure, the federated credential's <code>subject</code> field carries the same claim, e.g. <code>repo:acme/billing-web:environment:production</code>. Environment-scoped subjects are strongest because the OIDC condition then <i>compounds</i> with the environment's required-reviewer gate: the token can only be minted by a job that both targets the protected environment and passed approval. Avoid wildcards like <code>repo:acme/*</code> — they let any repo in the org assume the role.</p>
+        </div>
+      </details>
+
+      <div class="pager">
+        <a class="prev" href="08-advanced-patterns.html"><small>← Previous</small><b>08 · Advanced Patterns</b></a>
+        <a class="next" href="10-interview-qa.html"><small>Next →</small><b>10 · Technical Q&amp;A</b></a>
+      </div>
+      <p class="foot">Module 09 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

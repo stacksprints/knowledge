@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 · Actions &amp; Marketplace — GitHub Actions Zero to Hero</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div><b>GitHub Actions</b><small>Zero → Hero Handbook</small></div>
+    </div>
+    <div class="nav-group">
+      <h4>Start Here</h4>
+      <a href="index.html"><span class="num">00</span>Home &amp; Learning Path</a>
+    </div>
+    <div class="nav-group">
+      <h4>Core Foundations</h4>
+      <a href="01-fundamentals.html"><span class="num">01</span>Fundamentals &amp; Architecture</a>
+      <a href="02-workflow-syntax.html"><span class="num">02</span>Workflow Syntax Reference</a>
+      <a href="03-events-triggers.html"><span class="num">03</span>Events &amp; Triggers</a>
+      <a href="04-expressions-contexts.html"><span class="num">04</span>Expressions &amp; Contexts</a>
+    </div>
+    <div class="nav-group">
+      <h4>Building Blocks</h4>
+      <a href="05-actions.html"><span class="num">05</span>Actions &amp; Marketplace</a>
+      <a href="06-runners-environments.html"><span class="num">06</span>Runners &amp; Environments</a>
+      <a href="07-security.html"><span class="num">07</span>Security, Secrets &amp; OIDC</a>
+      <a href="08-advanced-patterns.html"><span class="num">08</span>Advanced Patterns</a>
+    </div>
+    <div class="nav-group">
+      <h4>Apply &amp; Prove</h4>
+      <a href="09-usecases.html"><span class="num">09</span>Enterprise Pipeline Use Cases</a>
+      <a href="10-interview-qa.html"><span class="num">10</span>Technical Q&amp;A</a>
+    </div>
+  </aside>
+  <div class="backdrop" onclick="toggleNav()"></div>
+  <div class="main">
+    <div class="topbar">
+      <button onclick="toggleNav()" aria-label="Menu">☰</button>
+      <b>05 · Actions &amp; Marketplace</b>
+    </div>
+    <main class="content">
+      <div class="crumbs"><a href="index.html">Home</a> › Module 05 · Actions &amp; Marketplace</div>
+      <h1>05 · Actions &amp; Marketplace</h1>
+      <p class="lead">Actions are the reusable building blocks of every workflow. This module shows you how to consume Marketplace actions <em>safely</em> — pinning for supply-chain integrity — and how to author your own composite, JavaScript, and Docker container actions the way an enterprise platform team would.</p>
+
+      <h2>1. What is an action?</h2>
+      <p>An <b>action</b> is a reusable unit of automation that a step invokes with the <code>uses</code> keyword. Instead of writing the same shell logic in every workflow, you package it once and reference it — from the public Marketplace, from another repository, or from a local path inside your own repo. A step either <code>runs</code> a shell command or <code>uses</code> an action; the two are mutually exclusive.</p>
+      <p>The value after <code>uses</code> tells GitHub <em>where</em> to fetch the action and <em>which version</em> to run. There are four reference forms:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Reference form</th><th>Example</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>{owner}/{repo}@{ref}</code></td><td><span class="objref">actions/checkout@v4</span></td><td>Action at the repository root, at the given ref.</td></tr>
+            <tr><td><code>{owner}/{repo}/{path}@{ref}</code></td><td><span class="objref">actions/aws/ec2@main</span></td><td>Action stored in a <b>subdirectory</b> of a repo.</td></tr>
+            <tr><td><code>./local/path</code></td><td><span class="objref">./.github/actions/notify</span></td><td>A <b>local</b> action checked out in the same repo. No <code>@ref</code> — it uses the checked-out commit.</td></tr>
+            <tr><td><code>docker://image</code></td><td><span class="objref">docker://alpine:3.20</span></td><td>Pull and run a public <b>Docker image</b> directly as the step.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout note">
+        <div class="h">📌 The @ref can be three things</div>
+        <p>For remote actions, <code>@ref</code> is a Git ref: a <b>tag</b> (<code>@v4</code>, <code>@v4.1.2</code>), a <b>branch</b> (<code>@main</code>), or a <b>full 40-character commit SHA</b> (<code>@8f4b7f8…</code>). Tags and branches are mutable; a SHA is not. That distinction drives everything in the security section below.</p>
+      </div>
+      <p><code>uses</code> and <code>run</code> are mutually exclusive within a single step: a step either invokes an action or executes a shell command, never both. When GitHub resolves a <code>uses</code> value it first fetches the referenced repository (or image), reads the <code>action.yml</code> metadata at that location, then hands the step's <code>with:</code> inputs to whatever <code>runs:</code> declares. The four forms differ only in the <em>fetch</em> stage — once the metadata is loaded, execution is identical.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Form</th><th>Fetched from</th><th>Versioned by <code>@ref</code>?</th><th>Needs prior <code>checkout</code>?</th><th>OS constraint</th></tr></thead>
+          <tbody>
+            <tr><td><code>owner/repo@ref</code></td><td>Remote GitHub repo (root)</td><td><span class="pill g">Yes</span></td><td>No</td><td>Depends on action type</td></tr>
+            <tr><td><code>owner/repo/path@ref</code></td><td>Remote repo subdirectory</td><td><span class="pill g">Yes</span> (one ref covers the whole repo)</td><td>No</td><td>Depends on action type</td></tr>
+            <tr><td><code>./local/path</code></td><td>The workspace on the runner</td><td><span class="pill r">No</span> — uses the checked-out commit</td><td><span class="pill w">Yes</span></td><td>Depends on action type</td></tr>
+            <tr><td><code>docker://image</code></td><td>A container registry (Docker Hub / GHCR)</td><td>Via image tag/digest (<code>:3.20</code>, <code>@sha256:…</code>)</td><td>No</td><td><span class="pill r">Linux only</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <div class="h">⚠️ <code>docker://</code> and local subpaths have sharp edges</div>
+        <p>A <code>docker://</code> reference runs the image's default <code>ENTRYPOINT</code> as-is — it has no <code>action.yml</code>, so it accepts no typed <code>inputs</code> and exposes no <code>outputs</code> (pass data via <code>env</code>/<code>args</code> instead). Pin those images by <b>digest</b> (<code>docker://alpine@sha256:…</code>), not by a floating tag. For <code>owner/repo/path@ref</code>, note the <code>@ref</code> always applies to the <em>whole repository</em>: you cannot pin a subdirectory action to a different ref than the repo root.</p>
+      </div>
+
+      <h2>2. Using actions from the Marketplace</h2>
+      <p>Most workflows start by chaining a few well-known actions: check out the code, set up a language toolchain, restore a dependency cache. Inputs are passed via the <code>with:</code> map, and any values the action exposes are read from its <code>outputs</code> through the step's <code>id</code>.</p>
+      <div class="code-head"><span>ci.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        id: node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'          # built-in dependency caching
+
+      - name: Cache the build output
+        uses: actions/cache@v4
+        with:
+          path: dist
+          key: build-${{ hashFiles('src/**') }}
+
+      - name: Show the resolved version
+        run: echo "Using Node ${{ steps.node.outputs.node-version }}"
+
+      - run: npm ci
+      - run: npm run build</code></pre>
+      <p>Here <code>with:</code> supplies typed inputs (<code>node-version</code>, <code>cache</code>), and <code>steps.node.outputs.node-version</code> reads an output the action published. Every Marketplace action documents its inputs and outputs in the repo's <code>action.yml</code> and README.</p>
+      <div class="callout tip">
+        <div class="h">💡 Read a Marketplace listing critically</div>
+        <p>Before adopting an action, check four signals on its listing page: the <b>Verified creator</b> badge (a blue tick means GitHub verified the publishing organisation's domain), the <b>star count and release cadence</b>, the <b>source repository</b> (open the <code>action.yml</code> and <code>dist/</code> bundle to see what actually runs), and the <b>permissions</b> it expects. Popularity is not a security guarantee — a widely-used action is a bigger supply-chain target, not a smaller one.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Listing signal</th><th>What it tells you</th><th>What it does <em>not</em> guarantee</th></tr></thead>
+          <tbody>
+            <tr><td>Verified creator ✔️</td><td>GitHub confirmed the org owns its domain.</td><td>That the code is safe or bug-free.</td></tr>
+            <tr><td>Stars / used-by count</td><td>Community adoption and visibility.</td><td>Active maintenance or a security review.</td></tr>
+            <tr><td>Latest release date</td><td>Whether the project is still maintained.</td><td>That old pinned versions receive fixes.</td></tr>
+            <tr><td>Open <code>action.yml</code> + <code>dist/</code></td><td>Exactly what will execute in your job.</td><td>Anything about future versions of a mutable tag.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout note">
+        <div class="h">📌 Marketplace consumption vs. reusable workflows</div>
+        <p>An <b>action</b> (<code>uses:</code> at the <em>step</em> level) is a building block <em>inside</em> a job. A <b>reusable workflow</b> (<code>uses:</code> at the <em>job</em> level, calling <code>owner/repo/.github/workflows/file.yml@ref</code>) is a whole callable job graph. When someone says "I found it on the Marketplace," they almost always mean an action — reusable workflows are referenced by path and are not listed there.</p>
+      </div>
+
+      <h2>3. Pinning &amp; versioning for supply-chain safety</h2>
+      <p>When you write <code>uses: some-org/some-action@v3</code>, you are executing code that org controls, inside a job that may hold your secrets and <code>GITHUB_TOKEN</code>. Because a <b>tag is mutable</b>, the owner (or an attacker who compromises the repo) can move <code>v3</code> to point at malicious code — and your pipeline would silently run it on the next execution.</p>
+      <div class="callout danger">
+        <div class="h">🛑 Pin third-party actions to a full commit SHA</div>
+        <p>For any action you do not control, pin to an immutable <b>40-character commit SHA</b>. A SHA cannot be moved, so the exact code you reviewed is the exact code that runs. Add a trailing comment with the human-readable version so upgrades stay auditable.</p>
+      </div>
+      <div class="code-head"><span>pinning.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">steps:
+  # ✅ Immutable: pinned to a SHA, version noted in a comment
+  - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+  # ⚠️ Convenient but mutable — acceptable for first-party actions you trust
+  - uses: actions/setup-node@v4</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ref style</th><th>Mutable?</th><th>Behaviour</th><th>Recommendation</th></tr></thead>
+          <tbody>
+            <tr><td><code>@v4</code></td><td><span class="pill r">Yes</span></td><td>Floating major — receives new minor/patch tags automatically.</td><td>OK for trusted first-party actions.</td></tr>
+            <tr><td><code>@v4.1.2</code></td><td><span class="pill w">Yes</span></td><td>Exact release tag, but a tag can still be re-pointed.</td><td>Better, still not tamper-proof.</td></tr>
+            <tr><td><code>@&lt;40-char-sha&gt;</code></td><td><span class="pill g">No</span></td><td>Immutable — always the same tree of code.</td><td><b>Recommended</b> for all third-party actions.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <div class="h">💡 Automate upgrades with Dependabot</div>
+        <p>Enable the <code>github-actions</code> ecosystem in <code>.github/dependabot.yml</code>. Dependabot opens PRs that bump your pinned SHAs to newer releases (updating the version comment too), so pinning does not mean going stale.</p>
+      </div>
+      <div class="code-head"><span>.github/dependabot.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"</code></pre>
+      <p>Dependabot also groups related bumps and (as of recent versions) can be told to keep the SHA-pinning discipline while still surfacing the human-readable tag in the PR title. A slightly richer configuration:</p>
+      <div class="code-head"><span>.github/dependabot.yml (grouped)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"                 # workflows live under .github/workflows
+    schedule:
+      interval: "weekly"
+    groups:
+      actions-minor-patch:         # one PR for all non-major bumps
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "ci"]</code></pre>
+      <div class="callout warn">
+        <div class="h">⚠️ The tag-hijack attack, step by step</div>
+        <p>(1) You pin <code>uses: acme/deploy@v2</code>. (2) The maintainer's PAT is phished. (3) The attacker force-pushes a malicious commit and moves the <code>v2</code> tag to it. (4) Your next run silently checks out the new code — which now has access to your job's <code>GITHUB_TOKEN</code> and any secrets you passed. A 40-char SHA pin breaks this chain at step 4: the moved tag is ignored because you asked for one exact commit.</p>
+      </div>
+      <div class="callout danger">
+        <div class="h">🛑 Pinning is necessary, not sufficient — also scope permissions</div>
+        <p>Even a pinned action runs with whatever token permissions the job grants. Set a least-privilege default at the top of the workflow and widen only where needed. This caps the blast radius if a pinned action is ever compromised at its source.</p>
+      </div>
+      <div class="code-head"><span>least-privilege.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">permissions: {}          # deny all by default for every job
+jobs:
+  build:
+    permissions:
+      contents: read      # grant only what this job needs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1</code></pre>
+      <div class="callout tip">
+        <div class="h">💡 How to find the SHA behind a tag</div>
+        <p>Run <code>git ls-remote https://github.com/actions/checkout v4.1.1</code>, or open the tag on GitHub and copy the full commit hash. Better still, let a helper like <code>pin-github-action</code> or Dependabot rewrite <code>@v4.1.1</code> into <code>@&lt;sha&gt; # v4.1.1</code> for you, so the comment and the pin never drift apart.</p>
+      </div>
+
+      <h2>4. The three types of custom actions</h2>
+      <p>When Marketplace actions do not fit, you author your own. There are three kinds, each defined by an <code>action.yml</code> file at its root.</p>
+      <div class="grid cols-3">
+        <div class="feature"><div class="ico">🧩</div><h3>Composite</h3><p>Bundles multiple workflow <em>steps</em> (shell + other actions) into one reusable action, written entirely in YAML. No build step, no runtime dependency.</p></div>
+        <div class="feature"><div class="ico">⚡</div><h3>JavaScript</h3><p>Runs a Node.js script <em>directly</em> on the runner. Fastest startup, cross-platform, full access to the <code>@actions/*</code> toolkit.</p></div>
+        <div class="feature"><div class="ico">🐳</div><h3>Docker container</h3><p>Packages any language/toolchain in a container. Maximum control and reproducibility, but <b>Linux runners only</b> and slower to start.</p></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Type</th><th>Language</th><th>Startup speed</th><th>OS support</th><th>Best for</th></tr></thead>
+          <tbody>
+            <tr><td>Composite</td><td>YAML (wraps shell &amp; other actions)</td><td><span class="pill g">Fast</span></td><td>Linux, Windows, macOS</td><td>Reusing a sequence of steps across many repos.</td></tr>
+            <tr><td>JavaScript</td><td>Node.js (20)</td><td><span class="pill g">Fastest</span></td><td>Linux, Windows, macOS</td><td>Logic needing the toolkit, API calls, cross-platform.</td></tr>
+            <tr><td>Docker</td><td>Any (packaged in image)</td><td><span class="pill w">Slow (image pull/build)</span></td><td><span class="pill r">Linux only</span></td><td>Custom tooling, exotic runtimes, full env control.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout note">
+        <div class="h">📌 JavaScript action lifecycle: <code>pre</code> → <code>main</code> → <code>post</code></div>
+        <p>A JavaScript action can declare up to three entry points in <code>runs</code>: <code>pre</code> (setup that runs <em>before</em> the job's steps begin), <code>main</code> (the step itself), and <code>post</code> (cleanup that runs <em>after</em> the job, even if a later step failed — the pattern <code>actions/checkout</code> uses to remove its auth token). Each is gated by an optional <code>pre-if</code>/<code>post-if</code> condition. Only JavaScript actions get this lifecycle; composite and Docker actions run only their declared steps/entrypoint.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Concern</th><th>Composite</th><th>JavaScript</th><th>Docker</th></tr></thead>
+          <tbody>
+            <tr><td>Build/bundle step needed</td><td>No</td><td>Yes (commit <code>dist/</code> via <code>ncc</code>)</td><td>Dockerfile build on first use</td></tr>
+            <tr><td><code>pre</code>/<code>post</code> hooks</td><td><span class="pill r">No</span></td><td><span class="pill g">Yes</span></td><td><span class="pill r">No</span></td></tr>
+            <tr><td>Access to <code>@actions/*</code> toolkit</td><td>Only via shell calls</td><td><span class="pill g">Native</span></td><td>Only via bundled code</td></tr>
+            <tr><td>Reuse other actions internally</td><td><span class="pill g">Yes</span> (<code>uses:</code> in steps)</td><td>No</td><td>No</td></tr>
+            <tr><td>Secrets exposure surface</td><td>Runner env (shell)</td><td>Runner env (Node)</td><td>Container env + mounted workspace</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout tip">
+        <div class="h">💡 A pragmatic default order</div>
+        <p>Reach for <b>composite first</b> — it needs no build pipeline and reuses the actions you already trust. Escalate to <b>JavaScript</b> when you need real control flow, retries, API pagination, or <code>post</code> cleanup. Drop to <b>Docker</b> only when the toolchain simply isn't available on the runner and cannot be installed cheaply, accepting the Linux-only, slower-startup cost.</p>
+      </div>
+
+      <h2>5. Anatomy of action.yml (metadata)</h2>
+      <p>Every custom action is described by a metadata file named <code>action.yml</code> (or <code>action.yaml</code>). It declares the interface — inputs and outputs — and how the action runs.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Key</th><th>Required</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code></td><td>Yes</td><td>Display name of the action (must be unique on the Marketplace).</td></tr>
+            <tr><td><code>author</code></td><td>No</td><td>The action's author.</td></tr>
+            <tr><td><code>description</code></td><td>Yes</td><td>Short summary shown in the Marketplace and repo.</td></tr>
+            <tr><td><code>inputs</code></td><td>No</td><td>Map of parameters; each may set <code>description</code>, <code>required</code>, and <code>default</code>.</td></tr>
+            <tr><td><code>outputs</code></td><td>No</td><td>Map of values the action returns to downstream steps.</td></tr>
+            <tr><td><code>runs</code></td><td>Yes</td><td>How the action executes: <code>composite</code>, <code>node20</code>, or <code>docker</code>.</td></tr>
+            <tr><td><code>branding</code></td><td>No</td><td>Icon &amp; color for the Marketplace listing.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The top-level keys above each expand into nested sub-keys. This fuller reference covers the fields you will actually reach for when authoring:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nested key</th><th>Applies to</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>inputs.&lt;id&gt;.description</code></td><td>All types</td><td>Human-readable summary of the parameter (required by Marketplace review).</td></tr>
+            <tr><td><code>inputs.&lt;id&gt;.required</code></td><td>All types</td><td><code>true</code>/<code>false</code>. If <code>true</code> and no value is given, the run fails.</td></tr>
+            <tr><td><code>inputs.&lt;id&gt;.default</code></td><td>All types</td><td>Value used when the caller omits the input.</td></tr>
+            <tr><td><code>inputs.&lt;id&gt;.deprecationMessage</code></td><td>All types</td><td>Warning logged when a consumer supplies this input — the graceful way to retire a parameter.</td></tr>
+            <tr><td><code>outputs.&lt;id&gt;.description</code></td><td>All types</td><td>What the returned value represents.</td></tr>
+            <tr><td><code>outputs.&lt;id&gt;.value</code></td><td><b>Composite only</b></td><td>Maps the output to <code>${{ steps.x.outputs.y }}</code>. JS/Docker set outputs at runtime instead.</td></tr>
+            <tr><td><code>runs.using</code></td><td>All types</td><td><code>composite</code>, <code>node20</code>, or <code>docker</code>.</td></tr>
+            <tr><td><code>runs.main</code> / <code>pre</code> / <code>post</code></td><td>JavaScript</td><td>Entry-point script files for each lifecycle phase.</td></tr>
+            <tr><td><code>runs.pre-if</code> / <code>post-if</code></td><td>JavaScript</td><td>Conditions gating the <code>pre</code>/<code>post</code> scripts.</td></tr>
+            <tr><td><code>runs.steps</code></td><td>Composite</td><td>The ordered list of steps (each needs <code>shell:</code> for <code>run</code>).</td></tr>
+            <tr><td><code>runs.image</code> / <code>args</code> / <code>env</code> / <code>entrypoint</code></td><td>Docker</td><td>Image source, positional args, env vars, and an entrypoint override.</td></tr>
+            <tr><td><code>branding.icon</code> / <code>color</code></td><td>All types</td><td>A Feather icon name and one of a fixed color set (<code>white</code>, <code>gray</code>, <code>blue</code>, <code>green</code>, <code>yellow</code>, <code>orange</code>, <code>red</code>, <code>purple</code>, <code>pink</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <div class="h">⚠️ <code>outputs.value</code> is composite-only</div>
+        <p>In a <b>composite</b> action you must map each output to a step's value with <code>value: ${{ steps.x.outputs.y }}</code> in the metadata. In a <b>JavaScript</b> action you declare the output's <code>description</code> only and populate it at runtime with <code>core.setOutput()</code>; a <b>Docker</b> action writes to the <code>$GITHUB_OUTPUT</code> file. Adding a <code>value:</code> to a JS/Docker output does nothing.</p>
+      </div>
+      <p>Inputs and outputs together form the action's <b>data-flow contract</b>. A consumer feeds values in via <code>with:</code>, the action transforms them, and downstream steps read the results by the step's <code>id</code>:</p>
+      <div class="code-head"><span>data-flow.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">      - name: Compute a release tag
+        id: rel
+        uses: ./.github/actions/semver     # declares input 'bump', output 'tag'
+        with:
+          bump: minor                       # ── caller INPUT ──▶ inputs.bump
+
+      # ── action OUTPUT ──▶ read via the step id ──────────────
+      - name: Create the tag
+        run: git tag "${{ steps.rel.outputs.tag }}"</code></pre>
+      <div class="callout note">
+        <div class="h">📌 Deprecating an input cleanly</div>
+        <p>Never silently delete an input — consumers pinned to your action will break. Instead keep it, add a <code>deprecationMessage</code>, and map the old value onto the new one for a release or two:</p>
+        <p><code>inputs:<br>&nbsp;&nbsp;colour:<br>&nbsp;&nbsp;&nbsp;&nbsp;description: 'Deprecated. Use color.'<br>&nbsp;&nbsp;&nbsp;&nbsp;deprecationMessage: 'colour is deprecated; use color instead.'</code></p>
+      </div>
+
+      <h2>6. Building a Composite action</h2>
+      <p>Composite actions are the workhorse of enterprise platform teams: they let you capture a golden sequence of steps — say, "authenticate, install deps, run a hardened lint" — once, then reuse it across dozens of repos with a single <code>uses</code> line. Below is a complete, runnable example.</p>
+      <div class="code-head"><span>.github/actions/greet-and-build/action.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: 'Greet and Build'
+description: 'Greets a user, installs deps, and runs the build'
+author: 'Platform Team'
+branding:
+  icon: 'package'
+  color: 'blue'
+
+inputs:
+  who-to-greet:
+    description: 'Name to greet in the logs'
+    required: false
+    default: 'World'
+  node-version:
+    description: 'Node.js version to set up'
+    required: true
+
+outputs:
+  build-time:
+    description: 'UTC timestamp when the build finished'
+    value: ${{ steps.stamp.outputs.time }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Greet
+      shell: bash
+      run: echo "Hello, ${{ inputs.who-to-greet }}!"
+
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install and build
+      shell: bash
+      run: |
+        npm ci
+        npm run build
+
+    - name: Record finish time
+      id: stamp
+      shell: bash
+      run: echo "time=$(date -u +%FT%TZ)" &gt;&gt; "$GITHUB_OUTPUT"</code></pre>
+      <div class="callout warn">
+        <div class="h">⚠️ Composite gotchas</div>
+        <p>Every <code>run</code> step inside a composite action <b>must specify <code>shell:</code></b> — it is not inherited. Inputs are referenced as <code>${{ inputs.x }}</code>, and you write outputs with the same <code>$GITHUB_OUTPUT</code> file mechanism as a regular step.</p>
+      </div>
+      <p>A workflow consumes the local action by path. Because it lives in the repo, you must <code>checkout</code> first so the action file exists on the runner:</p>
+      <div class="code-head"><span>use-composite.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Greet and build
+        id: gb
+        uses: ./.github/actions/greet-and-build
+        with:
+          who-to-greet: 'Enterprise CI'
+          node-version: '20'
+
+      - run: echo "Build finished at ${{ steps.gb.outputs.build-time }}"</code></pre>
+      <div class="callout warn">
+        <div class="h">⚠️ More composite gotchas worth memorising</div>
+        <p><b>1. Reference bundled files via <code>$GITHUB_ACTION_PATH</code>.</b> A composite action's own scripts are checked out to a private directory, <em>not</em> the workspace root. To run a helper script that ships with the action, call <code>"$GITHUB_ACTION_PATH/scripts/run.sh"</code> — a bare <code>./scripts/run.sh</code> resolves against the consumer's repo and will not be found.<br>
+        <b>2. The <code>inputs</code> context exists only inside composite actions.</b> In a regular workflow step there is no <code>inputs.*</code> (that belongs to reusable workflows / <code>workflow_dispatch</code>); inside a composite <code>action.yml</code> it is the only way to read <code>with:</code> values.<br>
+        <b>3. <code>if:</code> conditions inside composites cannot use <code>continue-on-error</code>-style job context</b>, and <code>secrets</code> are not directly available — pass them in as inputs.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Inside a composite you…</th><th>Do this</th><th>Not this</th></tr></thead>
+          <tbody>
+            <tr><td>Read a <code>with:</code> value</td><td><code>${{ inputs.node-version }}</code></td><td><code>${{ env.node-version }}</code></td></tr>
+            <tr><td>Run a shell command</td><td><code>shell: bash</code> on every <code>run</code></td><td>Omitting <code>shell:</code> (errors)</td></tr>
+            <tr><td>Call a bundled script</td><td><code>"$GITHUB_ACTION_PATH/x.sh"</code></td><td><code>./x.sh</code></td></tr>
+            <tr><td>Expose an output</td><td>write <code>$GITHUB_OUTPUT</code> + map <code>value:</code> in metadata</td><td><code>core.setOutput</code> (that's JS only)</td></tr>
+            <tr><td>Use a secret</td><td>pass it via an input</td><td><code>${{ secrets.X }}</code> directly</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>7. Building a JavaScript action</h2>
+      <p>JavaScript actions run a Node script directly on the runner — no container to pull — which makes them the fastest and most portable option. The <code>@actions/core</code> toolkit package handles inputs, outputs, and failures cleanly.</p>
+      <div class="code-head"><span>action.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: 'Uppercase Greeter'
+description: 'Uppercases an input and returns it as an output'
+inputs:
+  text:
+    description: 'Text to uppercase'
+    required: true
+outputs:
+  result:
+    description: 'The uppercased text'
+runs:
+  using: "node20"
+  main: 'index.js'</code></pre>
+      <p>The committed <code>index.js</code> (bundle its <code>node_modules</code> or build with <code>ncc</code> so the toolkit is available at runtime):</p>
+      <div class="code-head"><span>index.js</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code>const core = require('@actions/core');
+
+try {
+  const text = core.getInput('text', { required: true });
+  const result = text.toUpperCase();
+  core.info(`Uppercased: ${result}`);
+  core.setOutput('result', result);
+} catch (err) {
+  core.setFailed(err.message);
+}</code></pre>
+      <p><code>core.getInput</code> reads a <code>with:</code> value, <code>core.setOutput</code> publishes an output, and <code>core.setFailed</code> both logs an error and marks the step failed (non-zero exit).</p>
+      <div class="callout note">
+        <div class="h">📌 The <code>node20</code> runtime and bundling</div>
+        <p><code>using: "node20"</code> tells the runner to execute your script with its bundled Node.js 20 — you do not install Node yourself, and <code>node16</code> is deprecated. Because the runner does <b>not</b> run <code>npm install</code> for your action, you must commit your dependencies: either check in <code>node_modules/</code>, or (the norm) compile everything into a single <code>dist/index.js</code> with <a href="https://github.com/vercel/ncc">@vercel/ncc</a> and point <code>main:</code> at that bundle.</p>
+      </div>
+      <p>Adding <code>pre</code> and <code>post</code> entry points lets a JavaScript action set up before the job and clean up after it — the mechanism <code>actions/checkout</code> uses to persist then remove credentials:</p>
+      <div class="code-head"><span>action.yml (with lifecycle)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">runs:
+  using: "node20"
+  pre: 'setup.js'          # runs before the job's first step
+  pre-if: runner.os == 'Linux'
+  main: 'index.js'         # the step itself
+  post: 'cleanup.js'       # runs after the job, even on failure
+  post-if: always()</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><code>@actions</code> package</th><th>Gives you</th></tr></thead>
+          <tbody>
+            <tr><td><code>@actions/core</code></td><td><code>getInput</code>, <code>setOutput</code>, <code>setFailed</code>, <code>exportVariable</code>, <code>setSecret</code>, group/annotation helpers.</td></tr>
+            <tr><td><code>@actions/github</code></td><td>A pre-authenticated Octokit client plus the event <code>context</code> (repo, SHA, actor, payload).</td></tr>
+            <tr><td><code>@actions/exec</code></td><td>Run subprocesses and capture their stdout/stderr.</td></tr>
+            <tr><td><code>@actions/io</code> / <code>@actions/tool-cache</code></td><td>Filesystem helpers and downloading/caching CLI tools.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout danger">
+        <div class="h">🛑 Never interpolate untrusted input into a JS bundle at build time</div>
+        <p>Read runtime values with <code>core.getInput()</code> — do <em>not</em> template <code>${{ github.event.* }}</code> directly into JavaScript source, and mask anything sensitive with <code>core.setSecret()</code> so it is redacted from logs. Untrusted PR titles/branch names are a classic script-injection vector.</p>
+      </div>
+
+      <h2>8. Building a Docker container action</h2>
+      <p>A Docker action runs your step inside a container you define, so you can bring any language or CLI along. The trade-offs: it only runs on <b>Linux</b> runners, and it is slower because the image must be built or pulled first.</p>
+      <div class="code-head"><span>action.yml</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code class="lang-yaml">name: 'Docker Greeter'
+description: 'Greets from inside a container'
+inputs:
+  who-to-greet:
+    description: 'Name to greet'
+    required: true
+    default: 'World'
+runs:
+  using: "docker"
+  image: "Dockerfile"        # build from local Dockerfile (or docker://image)
+  args:
+    - ${{ inputs.who-to-greet }}
+  env:
+    GREETING_PREFIX: "Hello"</code></pre>
+      <div class="code-head"><span>Dockerfile</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code>FROM alpine:3.20
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]</code></pre>
+      <div class="code-head"><span>entrypoint.sh</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code>#!/bin/sh -l
+echo "${GREETING_PREFIX}, $1!"
+echo "result=greeted" &gt;&gt; "$GITHUB_OUTPUT"</code></pre>
+      <div class="callout note">
+        <div class="h">📌 Args become positional parameters</div>
+        <p>Each entry under <code>args</code> is passed to the container's <code>ENTRYPOINT</code> in order (<code>$1</code>, <code>$2</code>, …). Environment variables from <code>env</code> are available directly. Because the image builds on first use, Docker actions add startup latency compared to composite or JavaScript actions.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th><code>image:</code> value</th><th>Behaviour</th><th>Startup cost</th><th>When to use</th></tr></thead>
+          <tbody>
+            <tr><td><code>Dockerfile</code></td><td>Runner builds the image from the repo on first use.</td><td><span class="pill w">High (build)</span></td><td>Local development; image source lives with the action.</td></tr>
+            <tr><td><code>docker://ghcr.io/org/img:tag</code></td><td>Runner pulls a prebuilt image from a registry.</td><td><span class="pill g">Lower (pull only)</span></td><td>Published actions — build in CI, pin by digest.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <div class="h">⚠️ GitHub injects env vars and mounts the workspace</div>
+        <p>Inside a Docker action the runner sets every <code>GITHUB_*</code> variable (<code>GITHUB_OUTPUT</code>, <code>GITHUB_ENV</code>, <code>GITHUB_WORKSPACE</code>, <code>GITHUB_TOKEN</code> if passed) and bind-mounts the workspace at <code>/github/workspace</code>, making that the container's working directory. Write outputs by appending to the <code>$GITHUB_OUTPUT</code> file exactly as a shell step does. Do <b>not</b> hard-code <code>WORKDIR</code> to a path the runner will not mount over.</p>
+      </div>
+      <div class="callout danger">
+        <div class="h">🛑 Run as a non-root user where you can, and pin the base image</div>
+        <p>A Docker action can do anything root can inside the container, over your mounted source. Prefer a pinned, minimal base (<code>FROM alpine:3.20</code> → better, <code>@sha256:…</code>), add a <code>USER</code> directive when the tooling allows it, and keep the entrypoint script tiny and auditable.</p>
+      </div>
+
+      <h2>9. Publishing &amp; sharing</h2>
+      <p>Once an action works, you distribute it in one of three ways:</p>
+      <ol class="steps">
+        <li><b>Tag semantic releases.</b> Create a Git tag like <code>v1.2.0</code>, and also maintain a moving major tag (<code>v1</code>) that consumers can track. This is the convention every Marketplace action follows.</li>
+        <li><b>Publish to the Marketplace.</b> From the repo's release page, tick "Publish this action to the GitHub Marketplace." Requires a valid <code>action.yml</code> with <code>name</code>, <code>description</code>, and <code>branding</code>.</li>
+        <li><b>Keep it internal.</b> Store the action in a private org repo and reference it as <code>your-org/your-action@v1</code>. Internal-visibility repos let every repo in the org consume it without publishing publicly.</li>
+      </ol>
+      <div class="callout tip">
+        <div class="h">💡 Centralize with a shared actions repo</div>
+        <p>Enterprises commonly keep a single <code>your-org/actions</code> repository (or a <code>.github/actions</code> folder per repo for local ones). A central repo gives one place to review, version, and pin the golden building blocks every pipeline depends on — turning security review into a one-time cost instead of a per-repo chore.</p>
+      </div>
+      <p>The convention every Marketplace action follows is <b>SemVer with a moving major tag</b>: you cut immutable release tags (<code>v1.2.0</code>, <code>v1.3.0</code>) and also keep a <code>v1</code> tag that you re-point to the latest <code>v1.x</code>. Consumers who write <code>@v1</code> get non-breaking updates automatically; anyone who wants immutability pins the SHA.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bump</th><th>Example</th><th>Meaning for consumers</th><th>Move <code>v1</code> tag?</th></tr></thead>
+          <tbody>
+            <tr><td><b>Major</b></td><td><code>v1.4.0 → v2.0.0</code></td><td>Breaking change — a new inputs contract or removed behaviour.</td><td>No — create <code>v2</code> instead.</td></tr>
+            <tr><td><b>Minor</b></td><td><code>v1.3.0 → v1.4.0</code></td><td>Backward-compatible feature (new optional input).</td><td>Yes.</td></tr>
+            <tr><td><b>Patch</b></td><td><code>v1.4.0 → v1.4.1</code></td><td>Bug fix, no interface change.</td><td>Yes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The mechanics of moving the major tag on each release are a few git commands, usually run by a release workflow:</p>
+      <div class="code-head"><span>move-major-tag.sh</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+<pre><code>#!/usr/bin/env bash
+set -euo pipefail
+NEW="v1.4.1"           # the immutable release you just cut
+MAJOR="v1"             # the moving pointer consumers track
+
+git tag -a "$NEW" -m "Release $NEW"
+git tag -f "$MAJOR" "$NEW"        # force-move the major tag to the new commit
+git push origin "$NEW"
+git push origin "$MAJOR" --force  # publish the moved major tag</code></pre>
+      <div class="callout warn">
+        <div class="h">⚠️ Versioning strategy: moving <code>v1</code> is a convenience, not a guarantee</div>
+        <p>The moving <code>v1</code> tag is exactly the mutability that the security section warned about — it is a feature for <em>producers</em> and a risk for <em>consumers</em>. As the <b>author</b>, provide the moving tag so downstream users get fixes. As a <b>consumer</b> of anyone else's action, pin the SHA and let Dependabot bump it. Both sides of the contract are correct at once.</p>
+      </div>
+      <div class="callout note">
+        <div class="h">📌 A minimal release checklist</div>
+        <p>(1) Ensure <code>action.yml</code> has <code>name</code>, <code>description</code>, and <code>branding</code>. (2) For JS/Docker, commit the built <code>dist/</code> or publish the image. (3) Create the <code>vX.Y.Z</code> tag and a GitHub Release. (4) Move the <code>vX</code> major tag. (5) Tick "Publish this action to the Marketplace" on the release. (6) Verify the example in your README still resolves.</p>
+      </div>
+
+      <h2>10. Check Yourself — Q&amp;A</h2>
+      <details class="qa"><summary><span class="q">Q</span> Why pin a third-party action to a commit SHA instead of a tag? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Tags and branches are <b>mutable</b> — the action's owner (or an attacker who compromises the repo) can move <code>@v3</code> to point at new, possibly malicious code, which your workflow would execute automatically. A full 40-character commit SHA is <b>immutable</b>: it always resolves to the exact tree of code you reviewed. Combine SHA pinning with Dependabot so upgrades are still delivered as reviewable PRs.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> When would you choose a composite vs a JavaScript vs a Docker action? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Use a <b>composite</b> action to bundle an existing sequence of shell steps and other actions with no build tooling — ideal for reusing pipeline stages across repos. Use a <b>JavaScript</b> action when you need real logic, API calls, or the <code>@actions</code> toolkit and want the fastest, cross-platform startup. Use a <b>Docker</b> action when you must control the whole runtime or ship a non-JS toolchain — accepting Linux-only support and slower startup.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> How do you pass an input to an action, and how does the action read it? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>The workflow supplies inputs through the step's <code>with:</code> map. Inside a composite action you reference them as <code>${{ inputs.x }}</code>; a JavaScript action reads them with <code>core.getInput('x')</code>; a Docker action receives them via <code>args</code> (positional) or <code>env</code>. Inputs are declared in <code>action.yml</code> under <code>inputs</code>, where each can set <code>required</code> and a <code>default</code>.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> Where do local actions live, and how are they referenced? <span class="level basic">basic</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>A local action lives inside the repository, conventionally under <code>.github/actions/&lt;name&gt;/action.yml</code>. It is referenced by relative path — <code>uses: ./.github/actions/&lt;name&gt;</code> — with <b>no <code>@ref</code></b>, since it runs at the currently checked-out commit. Because of that, the job must run <code>actions/checkout@v4</code> before the step that uses it.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> How do you read an action's output in a later step? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Give the step that uses the action an <code>id</code>, then read <code>${{ steps.&lt;id&gt;.outputs.&lt;name&gt; }}</code>. The action must declare that output in <code>action.yml</code> and populate it — a composite/Docker action writes <code>name=value</code> to the <code>$GITHUB_OUTPUT</code> file, while a JavaScript action calls <code>core.setOutput('name', value)</code>.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> What is the <code>pre</code>/<code>main</code>/<code>post</code> lifecycle, and which action type has it? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Only <b>JavaScript</b> actions have it. <code>pre</code> runs before the job's steps start (setup), <code>main</code> is the step itself, and <code>post</code> runs after the job completes — even if a later step failed — which makes it ideal for cleanup like revoking a token or tearing down a tunnel. Each hook can be gated with <code>pre-if</code>/<code>post-if</code>. Composite and Docker actions run only their declared steps or entrypoint, with no automatic post phase.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> Why must a composite action use <code>$GITHUB_ACTION_PATH</code> to reach its own files? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>A composite action is checked out to its own private directory on the runner, separate from the consumer's workspace. A relative path like <code>./scripts/run.sh</code> resolves against the <em>caller's</em> repo root, so a script bundled with the action would not be found. <code>$GITHUB_ACTION_PATH</code> points at the action's own directory, so <code>"$GITHUB_ACTION_PATH/scripts/run.sh"</code> always resolves correctly regardless of where the action is consumed.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> As an action author, how do you retire an input without breaking consumers? <span class="level inter">inter</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Keep the old input in <code>action.yml</code>, add a <code>deprecationMessage</code> so anyone still supplying it sees a warning, and internally map its value onto the replacement. Remove it only in the next <b>major</b> version (e.g. <code>v2.0.0</code>), since deleting an input is a breaking change. Silently dropping it would fail every workflow that passes it.</p></div></details>
+      <details class="qa"><summary><span class="q">Q</span> You need a shared CI step used by 40 repos. Which action type and distribution model? <span class="level adv">adv</span><span class="chev">›</span></summary><div class="answer"><span class="a-badge">A</span><p>Reach for a <b>composite</b> action — it wraps the existing shell/actions sequence with zero build tooling. Store it in a central <code>your-org/actions</code> repository, cut SemVer releases with a moving major tag, and have each consumer pin the commit SHA (<code>your-org/actions/ci-step@&lt;sha&gt; # v1.2.0</code>) with Dependabot enabled. That gives one place to review and version the golden step, immutable execution for consumers, and automated upgrade PRs.</p></div></details>
+
+      <div class="pager">
+        <a class="prev" href="04-expressions-contexts.html"><small>← Previous</small><b>04 · Expressions &amp; Contexts</b></a>
+        <a class="next" href="06-runners-environments.html"><small>Next →</small><b>06 · Runners &amp; Environments</b></a>
+      </div>
+      <p class="foot">Module 05 of 10 · GitHub Actions Zero to Hero</p>
+    </main>
+  </div>
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>
