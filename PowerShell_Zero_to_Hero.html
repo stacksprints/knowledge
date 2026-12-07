@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PowerShell — Zero to Hero</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({
+    startOnLoad: true, theme: 'base',
+    themeVariables: {
+      primaryColor: '#e6f0ff', primaryTextColor: '#012456', primaryBorderColor: '#0a63c9',
+      lineColor: '#0a63c9', secondaryColor: '#eef4ff', tertiaryColor: '#f0f6ff', fontSize: '14px'
+    }
+  });
+</script>
+<style>
+  :root{
+    --brand:#012456; --brand2:#0a63c9; --accent:#5391fe;
+    --green:#10b981; --amber:#f59e0b; --red:#ef4444; --cyan:#06b6d4; --purple:#8b5cf6;
+    --ink:#1e293b; --muted:#64748b; --bg:#f5f8fe; --card:#ffffff; --code:#012456; --border:#d5e3f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+  header{position:relative;background:linear-gradient(120deg,#012456,#0a63c9 55%,#5391fe);
+    color:#fff;padding:56px 40px 90px;overflow:hidden}
+  header h1{margin:0;font-size:2.5rem;font-weight:800;letter-spacing:-.5px}
+  header p{margin:12px 0 0;font-size:1.15rem;opacity:.95;max-width:860px}
+  header .tags{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  header .tags span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);
+    padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600}
+  header .wave{position:absolute;bottom:-1px;left:0;width:100%}
+  .layout{display:grid;grid-template-columns:290px 1fr;gap:0;max-width:1500px;margin:0 auto}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 18px;background:#fff;border-right:1px solid var(--border)}
+  nav.toc h3{margin:6px 8px 14px;font-size:.8rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  nav.toc .lvl{margin:16px 8px 6px;font-size:.72rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--brand2)}
+  nav.toc a{display:block;padding:7px 10px;margin:2px 0;border-radius:8px;text-decoration:none;color:var(--ink);font-size:.9rem;transition:.15s}
+  nav.toc a:hover{background:#e6f0ff;color:var(--brand2);transform:translateX(3px)}
+  main{padding:40px 48px;min-width:0}
+  section{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:30px 34px;margin-bottom:30px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  h2{display:flex;align-items:center;gap:14px;margin:0 0 6px;font-size:1.65rem;font-weight:800}
+  h2 .ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;
+    background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;font-size:1.4rem;flex:none;box-shadow:0 4px 12px rgba(1,36,86,.35)}
+  h3{font-size:1.2rem;margin:26px 0 8px;color:#013a86}
+  h4{margin:18px 0 6px;color:var(--brand2);text-transform:uppercase;letter-spacing:.5px;font-size:.85rem;font-weight:700}
+  .divider{height:4px;border-radius:4px;margin:14px 0 20px;background:linear-gradient(90deg,var(--brand),var(--accent),transparent)}
+  p{margin:10px 0}
+  code{background:#e6f0ff;color:#0a4bb8;padding:2px 7px;border-radius:6px;font-size:.88em;font-family:'Cascadia Code','Consolas',monospace}
+  pre{background:var(--code);color:#e2e8f0;padding:18px 20px;border-radius:12px;overflow-x:auto;font-family:'Cascadia Code','Consolas',monospace;font-size:.86rem;line-height:1.6;margin:12px 0}
+  pre code{background:none;color:inherit;padding:0}
+  .tok-key{color:#79c0ff}.tok-str{color:#a5d6a3}.tok-cm{color:#8b98a5;font-style:italic}.tok-num{color:#f0a868}.tok-fn{color:#d2a8ff}.tok-var{color:#ffd479}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.92rem}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:#e9f1fd;font-weight:700;color:#013a86}
+  tr:hover td{background:#f7faff}
+  .callout{border-radius:12px;padding:14px 18px;margin:16px 0;border-left:5px solid;font-size:.94rem}
+  .callout.tip{background:#ecfdf5;border-color:var(--green)}
+  .callout.warn{background:#fffbeb;border-color:var(--amber)}
+  .callout.danger{background:#fef2f2;border-color:var(--red)}
+  .callout.info{background:#e6f0ff;border-color:var(--brand2)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+  .card{border-radius:14px;padding:16px 18px;color:#fff;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+  .card b{font-size:1rem;display:block;margin-bottom:4px}
+  .c1{background:linear-gradient(135deg,#012456,#0a63c9)}
+  .c2{background:linear-gradient(135deg,#0a63c9,#5391fe)}
+  .c3{background:linear-gradient(135deg,#10b981,#059669)}
+  .c4{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+  .c5{background:linear-gradient(135deg,#06b6d4,#0891b2)}
+  .mermaid{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;margin:18px 0;text-align:center}
+  .step{display:flex;gap:14px;margin:12px 0;align-items:flex-start}
+  .step .n{flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem}
+  .pill{display:inline-block;background:#e6f0ff;color:#0a4bb8;padding:3px 12px;border-radius:999px;font-size:.8rem;font-weight:600;margin:2px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.75rem;font-weight:700;color:#fff}
+  .badge.b1{background:var(--green)}.badge.b2{background:var(--amber)}.badge.b3{background:var(--red)}
+  .lead{font-size:1.05rem;color:var(--muted)}
+  kbd{background:#1e293b;color:#fff;border-radius:5px;padding:2px 8px;font-size:.8rem;font-family:monospace}
+  @media (max-width:900px){.layout{grid-template-columns:1fr}nav.toc{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border)}main{padding:24px}}
+  @media print{nav.toc{display:none}.layout{grid-template-columns:1fr}header{padding:30px}section{break-inside:avoid;box-shadow:none;border:1px solid #ccc}body{background:#fff}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ PowerShell — Zero to Hero</h1>
+  <p>A complete, example-driven journey from your first command to production-grade automation. Covers the language, the object pipeline, functions, error handling, modules, remoting, classes, testing with Pester, and a full set of coding standards — every concept backed by real, runnable examples.</p>
+  <div class="tags">
+    <span>🧱 Language Core</span><span>🔗 Object Pipeline</span><span>🛠️ Functions &amp; Modules</span>
+    <span>🧪 Pester Testing</span><span>📐 Diagrams</span><span>📝 100+ Examples</span><span>✅ Best Practices</span><span>📖 Cheat Sheet</span>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" height="80">
+    <path fill="#f5f8fe" d="M0,40 C360,90 1080,-10 1440,40 L1440,80 L0,80 Z"/>
+  </svg>
+</header>
+
+<div class="layout">
+  <nav class="toc">
+    <h3>📚 Contents</h3>
+    <div class="lvl">FOUNDATIONS</div>
+    <a href="#intro">1. What is PowerShell?</a>
+    <a href="#setup">2. Setup &amp; the Shell</a>
+    <a href="#cmdlets">3. Cmdlets &amp; Syntax</a>
+    <a href="#pipeline">4. Pipeline &amp; Objects</a>
+    <a href="#help">5. Help &amp; Discovery</a>
+    <div class="lvl">LANGUAGE CORE</div>
+    <a href="#variables">6. Variables &amp; Types</a>
+    <a href="#operators">7. Operators</a>
+    <a href="#collections">8. Arrays &amp; Hashtables</a>
+    <a href="#strings">9. Strings &amp; Formatting</a>
+    <a href="#conditionals">10. Conditionals</a>
+    <a href="#loops">11. Loops</a>
+    <a href="#functions">12. Functions</a>
+    <div class="lvl">INTERMEDIATE</div>
+    <a href="#errors">13. Error Handling</a>
+    <a href="#files">14. Files &amp; Filesystem</a>
+    <a href="#regex">15. Regular Expressions</a>
+    <a href="#objects">16. Filtering &amp; Shaping</a>
+    <a href="#data">17. JSON · CSV · XML</a>
+    <a href="#modules">18. Modules</a>
+    <a href="#remoting">19. Remoting</a>
+    <div class="lvl">ADVANCED</div>
+    <a href="#advfunc">20. Advanced Functions</a>
+    <a href="#splatting">21. Splatting &amp; Parameter Sets</a>
+    <a href="#classes">22. Classes</a>
+    <a href="#standards">23. Coding Standards</a>
+    <a href="#testing">24. Debugging &amp; Pester</a>
+    <div class="lvl">APPLIED</div>
+    <a href="#realworld">25. Real-World Scripts</a>
+    <a href="#azure">26. Azure &amp; Cloud Automation</a>
+    <a href="#dsc">27. Desired State Configuration</a>
+    <a href="#bash2ps">28. Bash → PowerShell Map</a>
+    <a href="#cheatsheet">29. Cheat Sheet</a>
+    <a href="#qa">30. Q&amp;A &amp; Glossary</a>
+  </nav>
+
+  <main>
+
+  <!-- 1 -->
+  <section id="intro">
+    <h2><span class="ic">🚀</span> 1. What is PowerShell?</h2>
+    <div class="divider"></div>
+    <p class="lead">PowerShell is a cross-platform <b>command shell</b> and <b>scripting language</b> built on .NET. Its superpower: commands pass around <b>rich .NET objects</b>, not plain text — so you can filter, sort, and transform structured data effortlessly.</p>
+    <div class="grid">
+      <div class="card c1"><b>🧩 Object-based</b>Commands emit objects with properties &amp; methods, not just strings.</div>
+      <div class="card c2"><b>🌍 Cross-platform</b>PowerShell 7+ runs on Windows, Linux, and macOS.</div>
+      <div class="card c3"><b>🔗 Composable</b>Pipe commands together to build powerful one-liners.</div>
+      <div class="card c4"><b>⚙️ Automation</b>Manage OS, cloud, AD, Azure, CI/CD, and more.</div>
+      <div class="card c5"><b>🧠 Discoverable</b>Built-in help &amp; consistent Verb-Noun naming.</div>
+    </div>
+    <h3>Windows PowerShell vs PowerShell 7</h3>
+    <table>
+      <tr><th></th><th>Windows PowerShell 5.1</th><th>PowerShell 7+ (Core)</th></tr>
+      <tr><td>Runtime</td><td>.NET Framework</td><td>.NET (cross-platform)</td></tr>
+      <tr><td>Executable</td><td><code>powershell.exe</code></td><td><code>pwsh</code></td></tr>
+      <tr><td>OS</td><td>Windows only</td><td>Windows / Linux / macOS</td></tr>
+      <tr><td>Status</td><td>Legacy, ships with Windows</td><td>Actively developed</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ The key idea:</b> in Bash you parse text; in PowerShell you work with objects. <code>Get-Process | Sort-Object CPU</code> sorts by a real numeric property — no fragile text slicing.</div>
+  </section>
+
+  <!-- 2 -->
+  <section id="setup">
+    <h2><span class="ic">🛠️</span> 2. Setup &amp; the Shell</h2>
+    <div class="divider"></div>
+    <h3>Install PowerShell 7</h3>
+    <pre><code><span class="tok-cm"># Windows (winget)</span>
+winget install --id Microsoft.PowerShell -e
+
+<span class="tok-cm"># macOS (Homebrew)</span>
+brew install --cask powershell
+
+<span class="tok-cm"># Linux (Ubuntu example)</span>
+sudo apt-get install -y powershell
+
+<span class="tok-cm"># Launch it</span>
+pwsh</code></pre>
+    <h3>Check your environment</h3>
+    <pre><code><span class="tok-var">$PSVersionTable</span>                 <span class="tok-cm"># version + edition</span>
+<span class="tok-var">$PSVersionTable</span>.PSVersion       <span class="tok-cm"># just the version</span>
+<span class="tok-fn">Get-Host</span>                        <span class="tok-cm"># host info</span>
+<span class="tok-var">$PROFILE</span>                        <span class="tok-cm"># path to your profile script</span></code></pre>
+    <h3>Execution policy (Windows)</h3>
+    <pre><code><span class="tok-fn">Get-ExecutionPolicy</span> -List
+<span class="tok-cm"># Allow local scripts; require signature for downloaded ones</span>
+<span class="tok-fn">Set-ExecutionPolicy</span> -Scope CurrentUser RemoteSigned</code></pre>
+    <div class="callout warn"><b>⚠️ Execution policy is a safety guard, not real security.</b> It stops accidental double-click runs of untrusted scripts. Use <code>RemoteSigned</code> for a good balance on dev machines.</div>
+    <div class="callout tip"><b>💡 Best editor:</b> VS Code + the <b>PowerShell extension</b> gives IntelliSense, debugging, and the integrated console — the modern replacement for the old ISE.</div>
+  </section>
+
+  <!-- 3 -->
+  <section id="cmdlets">
+    <h2><span class="ic">🔤</span> 3. Cmdlets &amp; Syntax</h2>
+    <div class="divider"></div>
+    <p class="lead">Cmdlets ("command-lets") follow a strict <b>Verb-Noun</b> naming convention, making them predictable and discoverable.</p>
+    <pre><code><span class="tok-fn">Get-Process</span>          <span class="tok-cm"># retrieve</span>
+<span class="tok-fn">Stop-Service</span>         <span class="tok-cm"># act</span>
+<span class="tok-fn">New-Item</span>             <span class="tok-cm"># create</span>
+<span class="tok-fn">Set-Location</span>         <span class="tok-cm"># change</span>
+
+<span class="tok-cm"># Anatomy: Verb-Noun -Parameter Value -Switch</span>
+<span class="tok-fn">Get-ChildItem</span> -Path C:\Temp -Recurse -File</code></pre>
+    <h3>Approved verbs</h3>
+    <pre><code><span class="tok-fn">Get-Verb</span> | <span class="tok-fn">Sort-Object</span> Verb   <span class="tok-cm"># the official approved verb list</span></code></pre>
+    <table>
+      <tr><th>Verb</th><th>Meaning</th></tr>
+      <tr><td><code>Get</code></td><td>Read / retrieve data</td></tr>
+      <tr><td><code>Set</code></td><td>Modify existing data</td></tr>
+      <tr><td><code>New</code></td><td>Create something</td></tr>
+      <tr><td><code>Remove</code></td><td>Delete</td></tr>
+      <tr><td><code>Start / Stop</code></td><td>Begin / end a process or service</td></tr>
+      <tr><td><code>Import / Export</code></td><td>Read from / write to a format</td></tr>
+    </table>
+    <h3>Aliases</h3>
+    <pre><code><span class="tok-fn">Get-Alias</span> ls            <span class="tok-cm"># ls → Get-ChildItem</span>
+<span class="tok-fn">Get-Alias</span> -Definition Get-ChildItem</code></pre>
+    <div class="callout danger"><b>🚫 Standards rule:</b> aliases (<code>ls</code>, <code>gci</code>, <code>%</code>, <code>?</code>) are fine at the interactive prompt but <b>never in scripts</b>. Always write full cmdlet and parameter names for readability.</div>
+  </section>
+
+  <!-- 4 -->
+  <section id="pipeline">
+    <h2><span class="ic">🔗</span> 4. The Pipeline &amp; Objects</h2>
+    <div class="divider"></div>
+    <p class="lead">The pipeline <code>|</code> passes <b>objects</b> from one command to the next. Each object carries properties and methods you can inspect and act on.</p>
+    <div class="mermaid">
+flowchart LR
+    A[Get-Process] -->|Process objects| B[Where-Object CPU -gt 100]
+    B -->|filtered objects| C[Sort-Object CPU -Descending]
+    C -->|sorted objects| D[Select-Object -First 5]
+    D --> E[Format-Table]
+    </div>
+    <h3>Inspect any object</h3>
+    <pre><code><span class="tok-fn">Get-Process</span> pwsh | <span class="tok-fn">Get-Member</span>            <span class="tok-cm"># list properties &amp; methods</span>
+<span class="tok-fn">Get-Process</span> pwsh | <span class="tok-fn">Select-Object</span> *        <span class="tok-cm"># show all property values</span>
+<span class="tok-fn">Get-Process</span> | <span class="tok-fn">Get-Member</span> -MemberType Method</code></pre>
+    <h3>A real pipeline</h3>
+    <pre><code><span class="tok-cm"># Top 5 memory-hungry processes, as a clean table</span>
+<span class="tok-fn">Get-Process</span> |
+    <span class="tok-fn">Sort-Object</span> WorkingSet -Descending |
+    <span class="tok-fn">Select-Object</span> -First 5 Name, Id,
+        @{ Name=<span class="tok-str">'Memory(MB)'</span>; Expression={ [math]::Round(<span class="tok-var">$_</span>.WorkingSet/1MB, 2) } } |
+    <span class="tok-fn">Format-Table</span> -AutoSize</code></pre>
+    <div class="callout info"><b>ℹ️ <code>$_</code> / <code>$PSItem</code></b> is the current pipeline object inside script blocks like <code>Where-Object { $_.CPU -gt 100 }</code>. It's the single most important variable to understand.</div>
+  </section>
+
+  <!-- 5 -->
+  <section id="help">
+    <h2><span class="ic">📖</span> 5. Getting Help &amp; Discovery</h2>
+    <div class="divider"></div>
+    <p class="lead">PowerShell is built to be explored. Three commands unlock everything: <code>Get-Help</code>, <code>Get-Command</code>, and <code>Get-Member</code>.</p>
+    <pre><code><span class="tok-fn">Update-Help</span>                              <span class="tok-cm"># download latest help (run once, as admin)</span>
+<span class="tok-fn">Get-Help</span> Get-Process -Full              <span class="tok-cm"># full docs</span>
+<span class="tok-fn">Get-Help</span> Get-Process -Examples          <span class="tok-cm"># just examples</span>
+<span class="tok-fn">Get-Help</span> Get-Process -Online            <span class="tok-cm"># open web docs</span>
+
+<span class="tok-fn">Get-Command</span> -Verb Get -Noun *Service*    <span class="tok-cm"># discover commands</span>
+<span class="tok-fn">Get-Command</span> -Module Microsoft.PowerShell.Management
+
+<span class="tok-fn">Get-Process</span> | <span class="tok-fn">Get-Member</span>                 <span class="tok-cm"># discover an object's shape</span></code></pre>
+    <table>
+      <tr><th>Command</th><th>Answers the question</th></tr>
+      <tr><td><code>Get-Command</code></td><td>"What commands exist?"</td></tr>
+      <tr><td><code>Get-Help</code></td><td>"How do I use this command?"</td></tr>
+      <tr><td><code>Get-Member</code></td><td>"What does this object contain?"</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 The discovery loop:</b> <code>Get-Command</code> to find it → <code>Get-Help -Examples</code> to learn it → run it → <code>Get-Member</code> to see what comes back → pipe onward.</div>
+  </section>
+
+  <!-- 6 -->
+  <section id="variables">
+    <h2><span class="ic">📦</span> 6. Variables &amp; Data Types</h2>
+    <div class="divider"></div>
+    <pre><code><span class="tok-var">$name</span>   = <span class="tok-str">'Alice'</span>              <span class="tok-cm"># string</span>
+<span class="tok-var">$age</span>    = <span class="tok-num">30</span>                   <span class="tok-cm"># int</span>
+<span class="tok-var">$price</span>  = <span class="tok-num">19.99</span>                <span class="tok-cm"># double</span>
+<span class="tok-var">$active</span> = <span class="tok-var">$true</span>                <span class="tok-cm"># boolean</span>
+<span class="tok-var">$empty</span>  = <span class="tok-var">$null</span>                <span class="tok-cm"># null</span>
+
+<span class="tok-cm"># Strongly type a variable</span>
+[int]<span class="tok-var">$count</span> = <span class="tok-str">'42'</span>            <span class="tok-cm"># stored as int 42</span>
+[datetime]<span class="tok-var">$when</span> = <span class="tok-str">'2026-01-01'</span></code></pre>
+    <h3>Inspect &amp; convert</h3>
+    <pre><code><span class="tok-var">$age</span>.GetType().Name         <span class="tok-cm"># Int32</span>
+<span class="tok-var">$age</span> -is [int]              <span class="tok-cm"># True</span>
+[string]<span class="tok-var">$age</span>                 <span class="tok-cm"># cast to string</span>
+<span class="tok-var">$price</span> -as [int]            <span class="tok-cm"># safe cast (null on failure)</span></code></pre>
+    <h3>Automatic &amp; special variables</h3>
+    <table>
+      <tr><th>Variable</th><th>Meaning</th></tr>
+      <tr><td><code>$_</code> / <code>$PSItem</code></td><td>Current pipeline object</td></tr>
+      <tr><td><code>$?</code></td><td>Success of last command</td></tr>
+      <tr><td><code>$LASTEXITCODE</code></td><td>Exit code of last native program</td></tr>
+      <tr><td><code>$args</code></td><td>Unnamed arguments</td></tr>
+      <tr><td><code>$PSScriptRoot</code></td><td>Folder of the running script</td></tr>
+      <tr><td><code>$Error</code></td><td>Array of recent errors</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Naming standard:</b> use <code>PascalCase</code> or <code>camelCase</code> descriptive names (<code>$userCount</code>, not <code>$c</code>). Reserve single letters for short loop indices only.</div>
+  </section>
+
+  <!-- 7 -->
+  <section id="operators">
+    <h2><span class="ic">➗</span> 7. Operators</h2>
+    <div class="divider"></div>
+    <h3>Comparison (note: word-style, not symbols)</h3>
+    <table>
+      <tr><th>Operator</th><th>Meaning</th><th>Example</th></tr>
+      <tr><td><code>-eq / -ne</code></td><td>equal / not equal</td><td><code>5 -eq 5</code> → True</td></tr>
+      <tr><td><code>-gt / -ge</code></td><td>greater / greater-or-equal</td><td><code>7 -gt 3</code></td></tr>
+      <tr><td><code>-lt / -le</code></td><td>less / less-or-equal</td><td><code>2 -lt 9</code></td></tr>
+      <tr><td><code>-like</code></td><td>wildcard match</td><td><code>'file.txt' -like '*.txt'</code></td></tr>
+      <tr><td><code>-match</code></td><td>regex match</td><td><code>'abc123' -match '\d+'</code></td></tr>
+      <tr><td><code>-contains / -in</code></td><td>collection membership</td><td><code>1,2,3 -contains 2</code></td></tr>
+    </table>
+    <h3>Logical &amp; arithmetic</h3>
+    <pre><code>(<span class="tok-var">$age</span> -gt <span class="tok-num">18</span>) -and (<span class="tok-var">$active</span> -eq <span class="tok-var">$true</span>)
+(<span class="tok-var">$x</span> -lt <span class="tok-num">0</span>) -or (<span class="tok-var">$x</span> -gt <span class="tok-num">100</span>)
+-not <span class="tok-var">$active</span>            <span class="tok-cm"># or  !$active</span>
+<span class="tok-num">10</span> % <span class="tok-num">3</span>                 <span class="tok-cm"># 1 (modulo)</span>
+<span class="tok-num">2</span> * (<span class="tok-num">3</span> + <span class="tok-num">4</span>)           <span class="tok-cm"># 14</span></code></pre>
+    <h3>Case sensitivity &amp; type operators</h3>
+    <pre><code><span class="tok-str">'ABC'</span> -ceq <span class="tok-str">'abc'</span>       <span class="tok-cm"># False (c = case-sensitive)</span>
+<span class="tok-var">$obj</span> -is [string]      <span class="tok-cm"># type test</span>
+<span class="tok-num">5</span> -as [string]         <span class="tok-cm"># type conversion</span></code></pre>
+    <div class="callout warn"><b>⚠️ Comparisons are case-insensitive by default.</b> Prefix with <code>c</code> for case-sensitive (<code>-ceq</code>, <code>-clike</code>) or <code>i</code> to be explicit (<code>-ieq</code>).</div>
+  </section>
+
+  <!-- 8 -->
+  <section id="collections">
+    <h2><span class="ic">🗃️</span> 8. Arrays &amp; Hashtables</h2>
+    <div class="divider"></div>
+    <h3>Arrays</h3>
+    <pre><code><span class="tok-var">$fruits</span> = <span class="tok-str">'apple'</span>, <span class="tok-str">'banana'</span>, <span class="tok-str">'cherry'</span>
+<span class="tok-var">$nums</span>   = <span class="tok-num">1</span>..<span class="tok-num">10</span>                     <span class="tok-cm"># range 1-10</span>
+<span class="tok-var">$fruits</span>[<span class="tok-num">0</span>]                            <span class="tok-cm"># apple</span>
+<span class="tok-var">$fruits</span>[-1]                           <span class="tok-cm"># cherry (last)</span>
+<span class="tok-var">$fruits</span>[<span class="tok-num">0</span>..<span class="tok-num">1</span>]                         <span class="tok-cm"># first two</span>
+<span class="tok-var">$fruits</span> += <span class="tok-str">'date'</span>                     <span class="tok-cm"># append (creates new array)</span>
+<span class="tok-var">$fruits</span>.Count                         <span class="tok-cm"># length</span></code></pre>
+    <h3>Fast, growable list</h3>
+    <pre><code><span class="tok-var">$list</span> = [System.Collections.Generic.List[string]]::new()
+<span class="tok-var">$list</span>.Add(<span class="tok-str">'x'</span>); <span class="tok-var">$list</span>.Add(<span class="tok-str">'y'</span>)   <span class="tok-cm"># efficient for big loops</span></code></pre>
+    <h3>Hashtables (key/value)</h3>
+    <pre><code><span class="tok-var">$person</span> = @{
+    Name = <span class="tok-str">'Alice'</span>
+    Age  = <span class="tok-num">30</span>
+    City = <span class="tok-str">'Pune'</span>
+}
+<span class="tok-var">$person</span>.Name                <span class="tok-cm"># Alice</span>
+<span class="tok-var">$person</span>[<span class="tok-str">'Age'</span>]              <span class="tok-cm"># 30</span>
+<span class="tok-var">$person</span>.Role = <span class="tok-str">'Admin'</span>     <span class="tok-cm"># add key</span>
+<span class="tok-var">$person</span>.Keys ; <span class="tok-var">$person</span>.Values
+
+<span class="tok-cm"># Ordered hashtable keeps insertion order</span>
+<span class="tok-var">$ordered</span> = [ordered]@{ First=<span class="tok-num">1</span>; Second=<span class="tok-num">2</span>; Third=<span class="tok-num">3</span> }</code></pre>
+    <div class="callout warn"><b>⚠️ Performance:</b> <code>$array += item</code> rebuilds the entire array each time. For loops that add thousands of items, use a <code>List[T]</code> instead — it's dramatically faster.</div>
+  </section>
+
+  <!-- 9 -->
+  <section id="strings">
+    <h2><span class="ic">✍️</span> 9. Strings &amp; Formatting</h2>
+    <div class="divider"></div>
+    <h3>Quoting rules</h3>
+    <pre><code><span class="tok-var">$n</span> = <span class="tok-str">'World'</span>
+<span class="tok-str">"Hello $n"</span>           <span class="tok-cm"># Hello World  (double = interpolated)</span>
+<span class="tok-str">'Hello $n'</span>           <span class="tok-cm"># Hello $n     (single = literal)</span>
+<span class="tok-str">"1 + 1 = $(1 + 1)"</span>   <span class="tok-cm"># subexpression: 1 + 1 = 2</span></code></pre>
+    <h3>Here-strings (multi-line)</h3>
+    <pre><code><span class="tok-var">$html</span> = @<span class="tok-str">"
+&lt;html&gt;
+  &lt;body&gt;Hello $n&lt;/body&gt;
+&lt;/html&gt;
+"</span>@</code></pre>
+    <h3>Common string methods &amp; formatting</h3>
+    <pre><code><span class="tok-str">'  hi  '</span>.Trim()                 <span class="tok-cm"># 'hi'</span>
+<span class="tok-str">'abc'</span>.ToUpper()                 <span class="tok-cm"># 'ABC'</span>
+<span class="tok-str">'a,b,c'</span>.Split(<span class="tok-str">','</span>)             <span class="tok-cm"># array</span>
+<span class="tok-str">'a-b-c'</span>.Replace(<span class="tok-str">'-'</span>,<span class="tok-str">'_'</span>)        <span class="tok-cm"># 'a_b_c'</span>
+<span class="tok-str">'hello'</span>.Substring(<span class="tok-num">0</span>,<span class="tok-num">2</span>)         <span class="tok-cm"># 'he'</span>
+
+<span class="tok-cm"># -f format operator</span>
+<span class="tok-str">'{0} is {1} years old'</span> -f <span class="tok-var">$name</span>, <span class="tok-var">$age</span>
+<span class="tok-str">'{0:N2}'</span> -f <span class="tok-num">1234.5</span>            <span class="tok-cm"># 1,234.50</span>
+<span class="tok-str">'{0:P1}'</span> -f <span class="tok-num">0.25</span>              <span class="tok-cm"># 25.0 %</span>
+<span class="tok-str">'{0:yyyy-MM-dd}'</span> -f (<span class="tok-fn">Get-Date</span>)</code></pre>
+    <div class="callout tip"><b>💡 Join &amp; split:</b> <code>$fruits -join ', '</code> builds a string; <code>'a,b,c' -split ','</code> makes an array. Both are cleaner than the string methods for pipeline work.</div>
+  </section>
+
+  <!-- 10 -->
+  <section id="conditionals">
+    <h2><span class="ic">🔀</span> 10. Conditionals</h2>
+    <div class="divider"></div>
+    <pre><code><span class="tok-key">if</span> (<span class="tok-var">$age</span> -ge <span class="tok-num">18</span>) {
+    <span class="tok-str">'Adult'</span>
+} <span class="tok-key">elseif</span> (<span class="tok-var">$age</span> -ge <span class="tok-num">13</span>) {
+    <span class="tok-str">'Teenager'</span>
+} <span class="tok-key">else</span> {
+    <span class="tok-str">'Child'</span>
+}</code></pre>
+    <h3>switch — the multi-branch workhorse</h3>
+    <pre><code><span class="tok-key">switch</span> (<span class="tok-var">$day</span>) {
+    <span class="tok-str">'Sat'</span> { <span class="tok-str">'Weekend'</span>; <span class="tok-key">break</span> }
+    <span class="tok-str">'Sun'</span> { <span class="tok-str">'Weekend'</span>; <span class="tok-key">break</span> }
+    <span class="tok-key">default</span> { <span class="tok-str">'Weekday'</span> }
+}
+
+<span class="tok-cm"># switch with regex &amp; wildcard</span>
+<span class="tok-key">switch</span> -Regex (<span class="tok-var">$input</span>) {
+    <span class="tok-str">'^\d+$'</span>  { <span class="tok-str">'number'</span> }
+    <span class="tok-str">'^[a-z]+$'</span> { <span class="tok-str">'lowercase'</span> }
+}
+
+<span class="tok-cm"># switch over a collection (loops each item)</span>
+<span class="tok-key">switch</span> (<span class="tok-num">1</span>,<span class="tok-num">2</span>,<span class="tok-num">3</span>) { { <span class="tok-var">$_</span> % <span class="tok-num">2</span> -eq <span class="tok-num">0</span> } { <span class="tok-str">"$_ is even"</span> } }</code></pre>
+    <h3>Ternary (PS 7+) &amp; null-coalescing</h3>
+    <pre><code><span class="tok-var">$status</span> = <span class="tok-var">$active</span> ? <span class="tok-str">'on'</span> : <span class="tok-str">'off'</span>       <span class="tok-cm"># ternary</span>
+<span class="tok-var">$name</span> = <span class="tok-var">$user</span> ?? <span class="tok-str">'anonymous'</span>            <span class="tok-cm"># null-coalescing</span>
+<span class="tok-var">$config</span> ??= @{}                          <span class="tok-cm"># assign if null</span></code></pre>
+    <div class="callout info"><b>ℹ️ Truthiness:</b> <code>0</code>, <code>''</code>, <code>$null</code>, and empty arrays are falsy; most other values are truthy. Prefer explicit comparisons in scripts for clarity.</div>
+  </section>
+
+  <!-- 11 -->
+  <section id="loops">
+    <h2><span class="ic">🔁</span> 11. Loops</h2>
+    <div class="divider"></div>
+    <pre><code><span class="tok-cm"># foreach statement (fastest for in-memory collections)</span>
+<span class="tok-key">foreach</span> (<span class="tok-var">$f</span> <span class="tok-key">in</span> <span class="tok-var">$fruits</span>) { <span class="tok-str">"I like $f"</span> }
+
+<span class="tok-cm"># for</span>
+<span class="tok-key">for</span> (<span class="tok-var">$i</span> = <span class="tok-num">0</span>; <span class="tok-var">$i</span> -lt <span class="tok-num">5</span>; <span class="tok-var">$i</span>++) { <span class="tok-var">$i</span> }
+
+<span class="tok-cm"># while / do-while</span>
+<span class="tok-key">while</span> (<span class="tok-var">$n</span> -gt <span class="tok-num">0</span>) { <span class="tok-var">$n</span>-- }
+<span class="tok-key">do</span> { <span class="tok-var">$x</span>++ } <span class="tok-key">while</span> (<span class="tok-var">$x</span> -lt <span class="tok-num">3</span>)
+
+<span class="tok-cm"># ForEach-Object (pipeline; supports -Parallel in PS7)</span>
+<span class="tok-num">1</span>..<span class="tok-num">5</span> | <span class="tok-fn">ForEach-Object</span> { <span class="tok-var">$_</span> * <span class="tok-var">$_</span> }
+<span class="tok-fn">Get-ChildItem</span> *.log | <span class="tok-fn">ForEach-Object</span> -Parallel { <span class="tok-fn">Compress-Archive</span> <span class="tok-var">$_</span> "<span class="tok-var">$_</span>.zip" } -ThrottleLimit <span class="tok-num">4</span></code></pre>
+    <h3>Loop control</h3>
+    <table>
+      <tr><th>Keyword</th><th>Effect</th></tr>
+      <tr><td><code>break</code></td><td>Exit the loop entirely</td></tr>
+      <tr><td><code>continue</code></td><td>Skip to next iteration</td></tr>
+      <tr><td><code>return</code></td><td>Exit the enclosing function</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 <code>foreach</code> statement vs <code>ForEach-Object</code>:</b> the statement is faster and lets you use <code>break</code>/<code>continue</code>; the cmdlet streams from the pipeline and can run in <b>parallel</b>. Choose based on the source of your data.</div>
+  </section>
+
+  <!-- 12 -->
+  <section id="functions">
+    <h2><span class="ic">🧰</span> 12. Functions</h2>
+    <div class="divider"></div>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Get-Square</span> {
+    <span class="tok-key">param</span>(
+        [int]<span class="tok-var">$Number</span>
+    )
+    <span class="tok-key">return</span> <span class="tok-var">$Number</span> * <span class="tok-var">$Number</span>
+}
+
+<span class="tok-fn">Get-Square</span> -Number <span class="tok-num">6</span>        <span class="tok-cm"># 36</span></code></pre>
+    <h3>Multiple, typed &amp; default parameters</h3>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">New-Greeting</span> {
+    <span class="tok-key">param(</span>
+        [string]<span class="tok-var">$Name</span>,
+        [string]<span class="tok-var">$Greeting</span> = <span class="tok-str">'Hello'</span>,
+        [switch]<span class="tok-var">$Shout</span>
+    <span class="tok-key">)</span>
+    <span class="tok-var">$msg</span> = <span class="tok-str">"$Greeting, $Name!"</span>
+    <span class="tok-key">if</span> (<span class="tok-var">$Shout</span>) { <span class="tok-var">$msg</span> = <span class="tok-var">$msg</span>.ToUpper() }
+    <span class="tok-var">$msg</span>
+}
+
+<span class="tok-fn">New-Greeting</span> -Name <span class="tok-str">'Alice'</span> -Shout   <span class="tok-cm"># HELLO, ALICE!</span></code></pre>
+    <h3>Output: emit objects, don't just print</h3>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Get-DiskInfo</span> {
+    <span class="tok-fn">Get-Volume</span> | <span class="tok-fn">ForEach-Object</span> {
+        [pscustomobject]@{
+            Drive   = <span class="tok-var">$_</span>.DriveLetter
+            FreeGB  = [math]::Round(<span class="tok-var">$_</span>.SizeRemaining/1GB, <span class="tok-num">1</span>)
+        }
+    }
+}</code></pre>
+    <div class="callout warn"><b>⚠️ Return semantics:</b> in PowerShell, <b>every uncaptured value becomes output</b> — not just what follows <code>return</code>. Keep functions clean: capture or suppress intermediate output (<code>$null = ...</code>) so only intended objects flow out.</div>
+  </section>
+
+  <!-- 13 -->
+  <section id="errors">
+    <h2><span class="ic">🧯</span> 13. Error Handling</h2>
+    <div class="divider"></div>
+    <h3>try / catch / finally</h3>
+    <pre><code><span class="tok-key">try</span> {
+    <span class="tok-var">$data</span> = <span class="tok-fn">Get-Content</span> <span class="tok-str">'C:\missing.txt'</span> -ErrorAction Stop
+}
+<span class="tok-key">catch</span> [System.IO.FileNotFoundException] {
+    <span class="tok-fn">Write-Warning</span> <span class="tok-str">"File not found: $($_.Exception.Message)"</span>
+}
+<span class="tok-key">catch</span> {
+    <span class="tok-fn">Write-Error</span> <span class="tok-str">"Unexpected: $($_.Exception.Message)"</span>
+}
+<span class="tok-key">finally</span> {
+    <span class="tok-str">'Cleanup always runs'</span>
+}</code></pre>
+    <h3>Terminating vs non-terminating</h3>
+    <table>
+      <tr><th>Concept</th><th>Detail</th></tr>
+      <tr><td><code>-ErrorAction Stop</code></td><td>Turn a non-terminating error into a catchable one</td></tr>
+      <tr><td><code>$ErrorActionPreference</code></td><td>Global default (<code>Continue</code>, <code>Stop</code>, <code>SilentlyContinue</code>)</td></tr>
+      <tr><td><code>throw</code></td><td>Raise your own terminating error</td></tr>
+      <tr><td><code>$_ / $Error[0]</code></td><td>The current / most recent error record</td></tr>
+      <tr><td><code>-ErrorVariable ev</code></td><td>Capture errors into a variable</td></tr>
+    </table>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Invoke-Safe</span> {
+    <span class="tok-key">param</span>([int]<span class="tok-var">$Value</span>)
+    <span class="tok-key">if</span> (<span class="tok-var">$Value</span> -lt <span class="tok-num">0</span>) { <span class="tok-key">throw</span> <span class="tok-str">'Value must be non-negative'</span> }
+    [math]::Sqrt(<span class="tok-var">$Value</span>)
+}</code></pre>
+    <div class="callout danger"><b>🚫 Critical rule:</b> most cmdlet errors are <b>non-terminating</b> and will <i>not</i> trigger <code>catch</code> unless you add <code>-ErrorAction Stop</code> (or set the preference). This is the #1 error-handling gotcha.</div>
+  </section>
+
+  <!-- 14 -->
+  <section id="files">
+    <h2><span class="ic">📁</span> 14. Files &amp; the Filesystem</h2>
+    <div class="divider"></div>
+    <pre><code><span class="tok-fn">Get-ChildItem</span> -Path C:\Logs -Filter *.log -Recurse
+<span class="tok-fn">Test-Path</span> C:\Temp\file.txt
+<span class="tok-fn">New-Item</span> -Path C:\Temp\new -ItemType Directory
+<span class="tok-fn">Copy-Item</span> a.txt b.txt ; <span class="tok-fn">Move-Item</span> b.txt archive\
+<span class="tok-fn">Remove-Item</span> C:\Temp\old -Recurse -Force
+
+<span class="tok-cm"># Read &amp; write</span>
+<span class="tok-var">$text</span> = <span class="tok-fn">Get-Content</span> app.log -Raw          <span class="tok-cm"># whole file as one string</span>
+<span class="tok-fn">Get-Content</span> app.log -Tail <span class="tok-num">20</span> -Wait          <span class="tok-cm"># live tail</span>
+<span class="tok-str">'line'</span> | <span class="tok-fn">Add-Content</span> out.txt
+<span class="tok-var">$data</span> | <span class="tok-fn">Set-Content</span> out.txt -Encoding utf8</code></pre>
+    <h3>Path helpers</h3>
+    <pre><code><span class="tok-fn">Join-Path</span> C:\Temp <span class="tok-str">'sub\file.txt'</span>
+<span class="tok-fn">Split-Path</span> C:\Temp\file.txt -Leaf     <span class="tok-cm"># file.txt</span>
+<span class="tok-fn">Split-Path</span> C:\Temp\file.txt -Parent   <span class="tok-cm"># C:\Temp</span>
+<span class="tok-fn">Resolve-Path</span> .\relative\path</code></pre>
+    <h3>Find big/old files</h3>
+    <pre><code><span class="tok-fn">Get-ChildItem</span> C:\ -Recurse -File -ErrorAction SilentlyContinue |
+    <span class="tok-fn">Where-Object</span> Length -gt 100MB |
+    <span class="tok-fn">Sort-Object</span> Length -Descending |
+    <span class="tok-fn">Select-Object</span> FullName, @{N=<span class="tok-str">'MB'</span>;E={[int](<span class="tok-var">$_</span>.Length/1MB)}} -First <span class="tok-num">10</span></code></pre>
+    <div class="callout tip"><b>💡 Always specify <code>-Encoding</code></b> when writing text files (<code>utf8</code>, <code>utf8NoBOM</code>). Defaults differ between PowerShell 5.1 and 7 and cause subtle bugs.</div>
+  </section>
+
+  <!-- 15 -->
+  <section id="regex">
+    <h2><span class="ic">🔎</span> 15. Regular Expressions</h2>
+    <div class="divider"></div>
+    <pre><code><span class="tok-str">'order-1234'</span> -match <span class="tok-str">'\d+'</span>        <span class="tok-cm"># True; $matches[0] = '1234'</span>
+<span class="tok-var">$matches</span>[<span class="tok-num">0</span>]                         <span class="tok-cm"># the matched text</span>
+
+<span class="tok-cm"># Named capture groups</span>
+<span class="tok-key">if</span> (<span class="tok-str">'2026-09-02'</span> -match <span class="tok-str">'(?&lt;y&gt;\d{4})-(?&lt;m&gt;\d{2})-(?&lt;d&gt;\d{2})'</span>) {
+    <span class="tok-str">"Year=$($matches.y) Month=$($matches.m)"</span>
+}
+
+<span class="tok-cm"># Replace with a backreference</span>
+<span class="tok-str">'John Smith'</span> -replace <span class="tok-str">'(\w+)\s(\w+)'</span>, <span class="tok-str">'$2, $1'</span>   <span class="tok-cm"># Smith, John</span>
+
+<span class="tok-cm"># Select-String = grep for files</span>
+<span class="tok-fn">Select-String</span> -Path *.log -Pattern <span class="tok-str">'ERROR|WARN'</span> -Context <span class="tok-num">0</span>,<span class="tok-num">1</span></code></pre>
+    <table>
+      <tr><th>Pattern</th><th>Matches</th></tr>
+      <tr><td><code>\d \w \s</code></td><td>digit / word char / whitespace</td></tr>
+      <tr><td><code>^ $</code></td><td>start / end of line</td></tr>
+      <tr><td><code>* + ?</code></td><td>0+ / 1+ / 0-or-1</td></tr>
+      <tr><td><code>{2,4}</code></td><td>between 2 and 4 times</td></tr>
+      <tr><td><code>(...)</code></td><td>capture group</td></tr>
+      <tr><td><code>[abc]</code></td><td>character class</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ <code>-match</code> populates <code>$matches</code></b> automatically (an ordered hashtable of groups). Use <code>-replace</code> for substitution and <code>Select-String</code> to search across files.</div>
+  </section>
+
+  <!-- 16 -->
+  <section id="objects">
+    <h2><span class="ic">🎚️</span> 16. Filtering &amp; Shaping Objects</h2>
+    <div class="divider"></div>
+    <p class="lead">These five cmdlets are the heart of everyday PowerShell — learn them cold.</p>
+    <table>
+      <tr><th>Cmdlet</th><th>Does</th></tr>
+      <tr><td><code>Where-Object</code></td><td>Keep only matching objects (filter rows)</td></tr>
+      <tr><td><code>Select-Object</code></td><td>Pick properties / first-last N (choose columns)</td></tr>
+      <tr><td><code>Sort-Object</code></td><td>Order by property</td></tr>
+      <tr><td><code>Group-Object</code></td><td>Bucket by a property</td></tr>
+      <tr><td><code>Measure-Object</code></td><td>Count / sum / average</td></tr>
+    </table>
+    <pre><code><span class="tok-cm"># Services that are running, sorted, first 10</span>
+<span class="tok-fn">Get-Service</span> |
+    <span class="tok-fn">Where-Object</span> Status -eq <span class="tok-str">'Running'</span> |
+    <span class="tok-fn">Sort-Object</span> DisplayName |
+    <span class="tok-fn">Select-Object</span> -First <span class="tok-num">10</span> Name, DisplayName
+
+<span class="tok-cm"># Group processes by company, count each</span>
+<span class="tok-fn">Get-Process</span> | <span class="tok-fn">Group-Object</span> Company -NoElement | <span class="tok-fn">Sort-Object</span> Count -Descending
+
+<span class="tok-cm"># Summarize file sizes</span>
+<span class="tok-fn">Get-ChildItem</span> *.log | <span class="tok-fn">Measure-Object</span> Length -Sum -Average -Maximum
+
+<span class="tok-cm"># Calculated (custom) property</span>
+<span class="tok-fn">Get-Process</span> | <span class="tok-fn">Select-Object</span> Name,
+    @{ Name=<span class="tok-str">'MB'</span>; Expression={ [math]::Round(<span class="tok-var">$_</span>.WS/1MB,<span class="tok-num">1</span>) } }</code></pre>
+    <div class="callout tip"><b>💡 Filter left, format right:</b> filter as early as possible in the pipeline (before sorting/formatting) for performance, and keep <code>Format-*</code> cmdlets last — their output can't be processed further.</div>
+  </section>
+
+  <!-- 17 -->
+  <section id="data">
+    <h2><span class="ic">🔄</span> 17. Working with Data — JSON · CSV · XML</h2>
+    <div class="divider"></div>
+    <h3>JSON</h3>
+    <pre><code><span class="tok-var">$obj</span> = @{ name=<span class="tok-str">'Alice'</span>; roles=@(<span class="tok-str">'admin'</span>,<span class="tok-str">'dev'</span>) }
+<span class="tok-var">$json</span> = <span class="tok-var">$obj</span> | <span class="tok-fn">ConvertTo-Json</span> -Depth <span class="tok-num">5</span>
+<span class="tok-var">$back</span> = <span class="tok-var">$json</span> | <span class="tok-fn">ConvertFrom-Json</span>
+<span class="tok-var">$back</span>.roles[<span class="tok-num">0</span>]                     <span class="tok-cm"># admin</span>
+
+<span class="tok-cm"># Read/write files directly</span>
+<span class="tok-fn">Get-Content</span> config.json -Raw | <span class="tok-fn">ConvertFrom-Json</span></code></pre>
+    <h3>CSV</h3>
+    <pre><code><span class="tok-fn">Get-Process</span> | <span class="tok-fn">Select-Object</span> Name, Id, CPU |
+    <span class="tok-fn">Export-Csv</span> procs.csv -NoTypeInformation -Encoding utf8
+
+<span class="tok-fn">Import-Csv</span> users.csv | <span class="tok-fn">ForEach-Object</span> {
+    <span class="tok-str">"$($_.Name) &lt;$($_.Email)&gt;"</span>
+}</code></pre>
+    <h3>XML &amp; REST</h3>
+    <pre><code>[xml]<span class="tok-var">$xml</span> = <span class="tok-fn">Get-Content</span> data.xml
+<span class="tok-var">$xml</span>.catalog.book | <span class="tok-fn">Where-Object</span> price -lt <span class="tok-num">10</span>
+
+<span class="tok-cm"># Call a REST API (returns parsed objects)</span>
+<span class="tok-var">$resp</span> = <span class="tok-fn">Invoke-RestMethod</span> -Uri <span class="tok-str">'https://api.example.com/users'</span> -Method Get
+<span class="tok-var">$resp</span> | <span class="tok-fn">Select-Object</span> id, name</code></pre>
+    <div class="callout tip"><b>💡 <code>Invoke-RestMethod</code> vs <code>Invoke-WebRequest</code>:</b> the former auto-parses JSON/XML into objects (use for APIs); the latter returns the raw HTTP response (use when you need headers/status/content).</div>
+  </section>
+
+  <!-- 18 -->
+  <section id="modules">
+    <h2><span class="ic">📚</span> 18. Modules</h2>
+    <div class="divider"></div>
+    <p class="lead">Modules package related functions for reuse and sharing. The PowerShell Gallery is the public repository.</p>
+    <pre><code><span class="tok-fn">Get-Module</span> -ListAvailable                 <span class="tok-cm"># installed modules</span>
+<span class="tok-fn">Find-Module</span> -Name Az.*                      <span class="tok-cm"># search the gallery</span>
+<span class="tok-fn">Install-Module</span> -Name Pester -Scope CurrentUser
+<span class="tok-fn">Import-Module</span> Pester
+<span class="tok-fn">Update-Module</span> Pester</code></pre>
+    <h3>Author your own module</h3>
+    <pre><code><span class="tok-cm"># MyTools/MyTools.psm1</span>
+<span class="tok-key">function</span> <span class="tok-fn">Get-Uptime2</span> {
+    (<span class="tok-fn">Get-Date</span>) - (<span class="tok-fn">Get-CimInstance</span> Win32_OperatingSystem).LastBootUpTime
+}
+<span class="tok-fn">Export-ModuleMember</span> -Function Get-Uptime2</code></pre>
+    <pre><code><span class="tok-cm"># MyTools/MyTools.psd1 — the manifest (metadata)</span>
+@{
+    RootModule        = <span class="tok-str">'MyTools.psm1'</span>
+    ModuleVersion     = <span class="tok-str">'1.0.0'</span>
+    FunctionsToExport = @(<span class="tok-str">'Get-Uptime2'</span>)
+    Author            = <span class="tok-str">'You'</span>
+}</code></pre>
+    <div class="callout info"><b>ℹ️ Module autoloading:</b> place your module folder in a path listed in <code>$env:PSModulePath</code> and PowerShell imports it automatically the first time you call one of its commands.</div>
+  </section>
+
+  <!-- 19 -->
+  <section id="remoting">
+    <h2><span class="ic">🌐</span> 19. Remoting</h2>
+    <div class="divider"></div>
+    <p class="lead">Run commands on remote machines over WinRM (Windows) or SSH (cross-platform).</p>
+    <pre><code><span class="tok-cm"># One-off command on remote hosts</span>
+<span class="tok-fn">Invoke-Command</span> -ComputerName web1, web2 -ScriptBlock {
+    <span class="tok-fn">Get-Service</span> -Name w3svc
+}
+
+<span class="tok-cm"># Interactive session</span>
+<span class="tok-var">$s</span> = <span class="tok-fn">New-PSSession</span> -ComputerName web1
+<span class="tok-fn">Enter-PSSession</span> <span class="tok-var">$s</span>
+<span class="tok-fn">Exit-PSSession</span>
+
+<span class="tok-cm"># Reuse a session for multiple calls (efficient)</span>
+<span class="tok-fn">Invoke-Command</span> -Session <span class="tok-var">$s</span> -ScriptBlock { <span class="tok-var">$env:COMPUTERNAME</span> }
+<span class="tok-fn">Remove-PSSession</span> <span class="tok-var">$s</span>
+
+<span class="tok-cm"># SSH-based remoting (PS7, cross-platform)</span>
+<span class="tok-fn">Invoke-Command</span> -HostName server.example.com -UserName devops -ScriptBlock { uptime }</code></pre>
+    <h3>Credentials</h3>
+    <pre><code><span class="tok-var">$cred</span> = <span class="tok-fn">Get-Credential</span>
+<span class="tok-fn">Invoke-Command</span> -ComputerName web1 -Credential <span class="tok-var">$cred</span> -ScriptBlock { whoami }</code></pre>
+    <div class="callout danger"><b>🚫 Never hard-code credentials.</b> Use <code>Get-Credential</code>, the SecretManagement module, or a vault. Objects piped to a remote session are serialized (deserialized as static property snapshots — methods are lost).</div>
+  </section>
+
+  <!-- 20 -->
+  <section id="advfunc">
+    <h2><span class="ic">🏗️</span> 20. Advanced Functions (Production-Grade)</h2>
+    <div class="divider"></div>
+    <p class="lead">Add <code>[CmdletBinding()]</code> and rich parameter attributes to make your functions behave like built-in cmdlets — with pipeline input, validation, and <code>-WhatIf</code> support.</p>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Set-AppConfig</span> {
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact=<span class="tok-str">'High'</span>)]
+    <span class="tok-key">param(</span>
+        [Parameter(Mandatory, ValueFromPipeline)]
+        [ValidateNotNullOrEmpty()]
+        [string]<span class="tok-var">$Name</span>,
+
+        [Parameter(Mandatory)]
+        [ValidateSet(<span class="tok-str">'Dev'</span>,<span class="tok-str">'Test'</span>,<span class="tok-str">'Prod'</span>)]
+        [string]<span class="tok-var">$Environment</span>,
+
+        [ValidateRange(<span class="tok-num">1</span>,<span class="tok-num">65535</span>)]
+        [int]<span class="tok-var">$Port</span> = <span class="tok-num">8080</span>
+    <span class="tok-key">)</span>
+    <span class="tok-key">begin</span>   { <span class="tok-fn">Write-Verbose</span> <span class="tok-str">'Starting configuration'</span> }
+    <span class="tok-key">process</span> {
+        <span class="tok-key">if</span> (<span class="tok-var">$PSCmdlet</span>.ShouldProcess(<span class="tok-var">$Name</span>, <span class="tok-str">"Set to $Environment:$Port"</span>)) {
+            [pscustomobject]@{ Name=<span class="tok-var">$Name</span>; Env=<span class="tok-var">$Environment</span>; Port=<span class="tok-var">$Port</span> }
+        }
+    }
+    <span class="tok-key">end</span>     { <span class="tok-fn">Write-Verbose</span> <span class="tok-str">'Done'</span> }
+}
+
+<span class="tok-str">'api'</span>,<span class="tok-str">'web'</span> | <span class="tok-fn">Set-AppConfig</span> -Environment Prod -WhatIf -Verbose</code></pre>
+    <h3>Validation attributes</h3>
+    <table>
+      <tr><th>Attribute</th><th>Enforces</th></tr>
+      <tr><td><code>[Parameter(Mandatory)]</code></td><td>Required parameter</td></tr>
+      <tr><td><code>ValueFromPipeline</code></td><td>Accept pipeline input</td></tr>
+      <tr><td><code>[ValidateSet(...)]</code></td><td>Allowed values only</td></tr>
+      <tr><td><code>[ValidateRange(a,b)]</code></td><td>Numeric bounds</td></tr>
+      <tr><td><code>[ValidatePattern('regex')]</code></td><td>Regex match</td></tr>
+      <tr><td><code>[ValidateNotNullOrEmpty()]</code></td><td>Non-empty value</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 <code>begin/process/end</code>:</b> the <code>process</code> block runs once per pipeline item — essential for functions that accept streamed input. Put setup in <code>begin</code> and teardown in <code>end</code>.</div>
+  </section>
+
+  <!-- 21 -->
+  <section id="splatting">
+    <h2><span class="ic">🎛️</span> 21. Splatting &amp; Parameter Sets</h2>
+    <div class="divider"></div>
+    <p class="lead"><b>Splatting</b> passes a bundle of parameters via a hashtable or array — taming long commands and enabling conditional arguments. <b>Parameter sets</b> let one function expose several mutually exclusive ways to be called.</p>
+    <h3>Splatting with a hashtable</h3>
+    <pre><code><span class="tok-cm"># Instead of one very long line...</span>
+<span class="tok-fn">Copy-Item</span> -Path a.txt -Destination b.txt -Force -Recurse -Verbose
+
+<span class="tok-cm"># ...bundle named parameters into a hashtable and splat with @</span>
+<span class="tok-var">$params</span> = @{
+    Path        = <span class="tok-str">'a.txt'</span>
+    Destination = <span class="tok-str">'b.txt'</span>
+    Force       = <span class="tok-var">$true</span>
+    Recurse     = <span class="tok-var">$true</span>
+    Verbose     = <span class="tok-var">$true</span>
+}
+<span class="tok-fn">Copy-Item</span> @params        <span class="tok-cm"># note @ not $</span></code></pre>
+    <h3>Splatting an array (positional args)</h3>
+    <pre><code><span class="tok-var">$items</span> = <span class="tok-str">'C:\Temp'</span>, <span class="tok-str">'*.log'</span>
+<span class="tok-fn">Get-ChildItem</span> @items        <span class="tok-cm"># Path, Filter by position</span></code></pre>
+    <h3>Conditional / built-up parameters</h3>
+    <pre><code><span class="tok-var">$call</span> = @{ Uri = <span class="tok-var">$url</span>; Method = <span class="tok-str">'Get'</span> }
+<span class="tok-key">if</span> (<span class="tok-var">$token</span>) { <span class="tok-var">$call</span>.Headers = @{ Authorization = <span class="tok-str">"Bearer $token"</span> } }
+<span class="tok-key">if</span> (<span class="tok-var">$proxy</span>) { <span class="tok-var">$call</span>.Proxy = <span class="tok-var">$proxy</span> }
+<span class="tok-fn">Invoke-RestMethod</span> @call        <span class="tok-cm"># only the keys that apply are passed</span></code></pre>
+    <div class="callout tip"><b>💡 Splatting shines</b> for readability, for reusing the same argument set across calls, and for passing common parameters through with <code>@PSBoundParameters</code>.</div>
+    <h3>Parameter sets — mutually exclusive inputs</h3>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Get-Widget</span> {
+    [CmdletBinding(DefaultParameterSetName=<span class="tok-str">'ById'</span>)]
+    <span class="tok-key">param(</span>
+        [Parameter(Mandatory, ParameterSetName=<span class="tok-str">'ById'</span>)]
+        [int]<span class="tok-var">$Id</span>,
+
+        [Parameter(Mandatory, ParameterSetName=<span class="tok-str">'ByName'</span>)]
+        [string]<span class="tok-var">$Name</span>,
+
+        [Parameter(ParameterSetName=<span class="tok-str">'ByName'</span>)]
+        [switch]<span class="tok-var">$Exact</span>
+    <span class="tok-key">)</span>
+    <span class="tok-fn">Write-Verbose</span> <span class="tok-str">"Using set: $($PSCmdlet.ParameterSetName)"</span>
+    <span class="tok-key">switch</span> (<span class="tok-var">$PSCmdlet</span>.ParameterSetName) {
+        <span class="tok-str">'ById'</span>   { <span class="tok-str">"Lookup by id $Id"</span> }
+        <span class="tok-str">'ByName'</span> { <span class="tok-str">"Lookup by name $Name (exact=$Exact)"</span> }
+    }
+}
+
+<span class="tok-fn">Get-Widget</span> -Id <span class="tok-num">7</span>                 <span class="tok-cm"># ById set</span>
+<span class="tok-fn">Get-Widget</span> -Name <span class="tok-str">'gear'</span> -Exact     <span class="tok-cm"># ByName set</span>
+<span class="tok-cm"># Get-Widget -Id 7 -Name 'gear'  &rarr; ERROR: parameters from different sets</span></code></pre>
+    <table>
+      <tr><th>Piece</th><th>Purpose</th></tr>
+      <tr><td><code>ParameterSetName='X'</code></td><td>Assign a parameter to a named set</td></tr>
+      <tr><td><code>DefaultParameterSetName</code></td><td>Which set applies when ambiguous</td></tr>
+      <tr><td><code>$PSCmdlet.ParameterSetName</code></td><td>Detect which set the caller used</td></tr>
+      <tr><td>A param in no set</td><td>Belongs to <i>all</i> sets</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ Why parameter sets?</b> They let one command support several calling styles (by id vs by name, credential vs token) while the engine enforces that callers can't mix incompatible parameters — exactly how built-in cmdlets behave.</div>
+  </section>
+
+  <!-- 22 -->
+  <section id="classes">
+    <h2><span class="ic">🧱</span> 22. Classes</h2>
+    <div class="divider"></div>
+    <p class="lead">PowerShell 5+ supports real classes for object-oriented design — useful for structured data, DSC resources, and complex modules.</p>
+    <pre><code><span class="tok-key">class</span> <span class="tok-fn">Server</span> {
+    [string]<span class="tok-var">$Name</span>
+    [int]<span class="tok-var">$Port</span> = <span class="tok-num">443</span>
+    [bool]<span class="tok-var">$Online</span>
+
+    <span class="tok-cm"># Constructor</span>
+    <span class="tok-fn">Server</span>([string]<span class="tok-var">$name</span>) {
+        <span class="tok-var">$this</span>.Name = <span class="tok-var">$name</span>
+    }
+
+    <span class="tok-cm"># Method</span>
+    [string] <span class="tok-fn">Ping</span>() {
+        <span class="tok-var">$this</span>.Online = <span class="tok-fn">Test-Connection</span> <span class="tok-var">$this</span>.Name -Count <span class="tok-num">1</span> -Quiet
+        <span class="tok-key">return</span> <span class="tok-var">$this</span>.Online ? <span class="tok-str">'up'</span> : <span class="tok-str">'down'</span>
+    }
+}
+
+<span class="tok-var">$s</span> = [Server]::new(<span class="tok-str">'web1'</span>)
+<span class="tok-var">$s</span>.Ping()
+<span class="tok-var">$s</span>.Port = <span class="tok-num">8443</span></code></pre>
+    <h3>Inheritance &amp; enums</h3>
+    <pre><code><span class="tok-key">enum</span> <span class="tok-fn">Status</span> { Stopped; Starting; Running }
+
+<span class="tok-key">class</span> <span class="tok-fn">WebServer</span> : <span class="tok-fn">Server</span> {
+    [Status]<span class="tok-var">$State</span> = [Status]::Stopped
+    [void] <span class="tok-fn">Start</span>() { <span class="tok-var">$this</span>.State = [Status]::Running }
+}</code></pre>
+    <div class="callout info"><b>ℹ️ Classes vs pscustomobject:</b> for simple data bags, <code>[pscustomobject]@{...}</code> is lighter and more idiomatic. Reach for <code>class</code> when you need methods, inheritance, constructors, or strong typing.</div>
+  </section>
+
+  <!-- 23 -->
+  <section id="standards">
+    <h2><span class="ic">✅</span> 23. Programming Standards &amp; Best Practices</h2>
+    <div class="divider"></div>
+    <p class="lead">Professional PowerShell is readable, safe, and predictable. Follow these community-accepted standards.</p>
+    <h3>Naming &amp; style</h3>
+    <div class="grid">
+      <div class="card c1"><b>Verb-Noun</b>Use an approved verb (<code>Get-Verb</code>) + singular noun.</div>
+      <div class="card c2"><b>Full names</b>No aliases or positional params in scripts.</div>
+      <div class="card c3"><b>PascalCase</b>Functions &amp; parameters; descriptive variables.</div>
+      <div class="card c4"><b>4-space indent</b>One statement per line; braces on same line.</div>
+      <div class="card c5"><b>Comment-based help</b>Document public functions.</div>
+    </div>
+    <h3>Comment-based help</h3>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Get-Report</span> {
+&lt;#
+.SYNOPSIS
+    Generates a status report.
+.DESCRIPTION
+    Longer description of what it does.
+.PARAMETER Path
+    Folder to scan.
+.EXAMPLE
+    Get-Report -Path C:\Logs
+.OUTPUTS
+    PSCustomObject
+#&gt;
+    [CmdletBinding()]
+    <span class="tok-key">param</span>([string]<span class="tok-var">$Path</span>)
+    <span class="tok-cm"># ...</span>
+}</code></pre>
+    <h3>The do / don't table</h3>
+    <table>
+      <tr><th>✅ Do</th><th>🚫 Don't</th></tr>
+      <tr><td>Output objects</td><td>Rely on <code>Write-Host</code> for data</td></tr>
+      <tr><td>Use <code>-ErrorAction Stop</code> + try/catch</td><td>Ignore errors silently</td></tr>
+      <tr><td>Validate parameters with attributes</td><td>Manually check inside the body</td></tr>
+      <tr><td>Support <code>-WhatIf</code> for destructive ops</td><td>Delete/modify without a safety net</td></tr>
+      <tr><td>Use <code>Set-StrictMode -Version Latest</code></td><td>Let typos create silent <code>$null</code>s</td></tr>
+      <tr><td>Run <code>PSScriptAnalyzer</code></td><td>Ship unlinted code</td></tr>
+    </table>
+    <pre><code><span class="tok-cm"># Lint your code automatically</span>
+<span class="tok-fn">Install-Module</span> PSScriptAnalyzer -Scope CurrentUser
+<span class="tok-fn">Invoke-ScriptAnalyzer</span> -Path .\MyScript.ps1 -Recurse</code></pre>
+    <div class="callout tip"><b>💡 Start every serious script with</b> <code>Set-StrictMode -Version Latest</code> and <code>$ErrorActionPreference = 'Stop'</code> — they turn silent bugs into loud, fixable errors.</div>
+  </section>
+
+  <!-- 24 -->
+  <section id="testing">
+    <h2><span class="ic">🧪</span> 24. Debugging &amp; Testing with Pester</h2>
+    <div class="divider"></div>
+    <h3>Debugging</h3>
+    <pre><code><span class="tok-fn">Write-Verbose</span> <span class="tok-str">'step done'</span> -Verbose      <span class="tok-cm"># visible with -Verbose</span>
+<span class="tok-fn">Write-Debug</span>   <span class="tok-str">'value here'</span>              <span class="tok-cm"># visible with -Debug</span>
+<span class="tok-fn">Set-PSBreakpoint</span> -Script s.ps1 -Line <span class="tok-num">10</span>
+<span class="tok-fn">Set-PSBreakpoint</span> -Command Get-Report
+<span class="tok-var">$x</span> | <span class="tok-fn">Format-List</span> *                    <span class="tok-cm"># inspect an object fully</span></code></pre>
+    <p>In VS Code, set breakpoints in the gutter and press <kbd>F5</kbd> to step through with the PowerShell debugger.</p>
+    <h3>Unit tests with Pester</h3>
+    <pre><code><span class="tok-cm"># Math.Tests.ps1</span>
+<span class="tok-fn">Describe</span> <span class="tok-str">'Get-Square'</span> {
+    <span class="tok-fn">It</span> <span class="tok-str">'squares a positive number'</span> {
+        <span class="tok-fn">Get-Square</span> -Number <span class="tok-num">4</span> | <span class="tok-fn">Should</span> -Be <span class="tok-num">16</span>
+    }
+    <span class="tok-fn">It</span> <span class="tok-str">'handles zero'</span> {
+        <span class="tok-fn">Get-Square</span> -Number <span class="tok-num">0</span> | <span class="tok-fn">Should</span> -Be <span class="tok-num">0</span>
+    }
+    <span class="tok-fn">It</span> <span class="tok-str">'throws on bad input'</span> {
+        { <span class="tok-fn">Invoke-Safe</span> -Value -<span class="tok-num">1</span> } | <span class="tok-fn">Should</span> -Throw
+    }
+}</code></pre>
+    <pre><code><span class="tok-fn">Invoke-Pester</span> -Path .\Math.Tests.ps1 -Output Detailed</code></pre>
+    <div class="callout tip"><b>💡 Mocking:</b> Pester's <code>Mock</code> lets you fake cmdlets (e.g., <code>Mock Get-Service { ... }</code>) so tests run fast and deterministically without touching real systems.</div>
+  </section>
+
+  <!-- 25 -->
+  <section id="realworld">
+    <h2><span class="ic">🌍</span> 25. Real-World Scripts &amp; Automation</h2>
+    <div class="divider"></div>
+    <h3>Example 1 — Disk space report to CSV</h3>
+    <pre><code><span class="tok-fn">Get-CimInstance</span> Win32_LogicalDisk -Filter <span class="tok-str">'DriveType=3'</span> |
+    <span class="tok-fn">Select-Object</span> DeviceID,
+        @{N=<span class="tok-str">'SizeGB'</span>;    E={[int](<span class="tok-var">$_</span>.Size/1GB)}},
+        @{N=<span class="tok-str">'FreeGB'</span>;    E={[int](<span class="tok-var">$_</span>.FreeSpace/1GB)}},
+        @{N=<span class="tok-str">'Free%'</span>;     E={[int](<span class="tok-var">$_</span>.FreeSpace/<span class="tok-var">$_</span>.Size*<span class="tok-num">100</span>)}} |
+    <span class="tok-fn">Export-Csv</span> C:\Reports\disk.csv -NoTypeInformation</code></pre>
+    <h3>Example 2 — Clean up logs older than 30 days (safe)</h3>
+    <pre><code><span class="tok-var">$cutoff</span> = (<span class="tok-fn">Get-Date</span>).AddDays(-<span class="tok-num">30</span>)
+<span class="tok-fn">Get-ChildItem</span> C:\Logs -Filter *.log -Recurse |
+    <span class="tok-fn">Where-Object</span> LastWriteTime -lt <span class="tok-var">$cutoff</span> |
+    <span class="tok-fn">Remove-Item</span> -WhatIf        <span class="tok-cm"># preview first; remove -WhatIf to execute</span></code></pre>
+    <h3>Example 3 — Retry an API call with backoff</h3>
+    <pre><code><span class="tok-key">function</span> <span class="tok-fn">Invoke-WithRetry</span> {
+    <span class="tok-key">param</span>([scriptblock]<span class="tok-var">$Action</span>, [int]<span class="tok-var">$Max</span> = <span class="tok-num">3</span>)
+    <span class="tok-key">for</span> (<span class="tok-var">$i</span> = <span class="tok-num">1</span>; <span class="tok-var">$i</span> -le <span class="tok-var">$Max</span>; <span class="tok-var">$i</span>++) {
+        <span class="tok-key">try</span> { <span class="tok-key">return</span> &amp; <span class="tok-var">$Action</span> }
+        <span class="tok-key">catch</span> {
+            <span class="tok-fn">Write-Warning</span> <span class="tok-str">"Attempt $i failed: $($_.Exception.Message)"</span>
+            <span class="tok-fn">Start-Sleep</span> -Seconds ([math]::Pow(<span class="tok-num">2</span>, <span class="tok-var">$i</span>))
+        }
+    }
+    <span class="tok-key">throw</span> <span class="tok-str">"All $Max attempts failed."</span>
+}
+
+<span class="tok-fn">Invoke-WithRetry</span> { <span class="tok-fn">Invoke-RestMethod</span> <span class="tok-str">'https://api.example.com/health'</span> }</code></pre>
+    <h3>Example 4 — Scheduled task</h3>
+    <pre><code><span class="tok-var">$action</span>  = <span class="tok-fn">New-ScheduledTaskAction</span> -Execute <span class="tok-str">'pwsh'</span> -Argument <span class="tok-str">'-File C:\Scripts\report.ps1'</span>
+<span class="tok-var">$trigger</span> = <span class="tok-fn">New-ScheduledTaskTrigger</span> -Daily -At 6am
+<span class="tok-fn">Register-ScheduledTask</span> -TaskName <span class="tok-str">'DailyReport'</span> -Action <span class="tok-var">$action</span> -Trigger <span class="tok-var">$trigger</span></code></pre>
+    <div class="callout tip"><b>💡 Always test destructive scripts with <code>-WhatIf</code> first</b>, then run for real. Log actions and wrap risky work in <code>try/catch</code> so failures are visible and recoverable.</div>
+  </section>
+
+  <!-- 26 -->
+  <section id="azure">
+    <h2><span class="ic">☁️</span> 26. Azure &amp; Cloud Automation</h2>
+    <div class="divider"></div>
+    <p class="lead">PowerShell is a first-class cloud automation language. The <b>Az</b> module manages every Azure resource, returning objects you can pipe, filter, and shape like anything else.</p>
+    <h3>Install &amp; sign in</h3>
+    <pre><code><span class="tok-fn">Install-Module</span> -Name Az -Scope CurrentUser -Repository PSGallery
+<span class="tok-fn">Connect-AzAccount</span>                          <span class="tok-cm"># interactive browser login</span>
+<span class="tok-fn">Get-AzSubscription</span>
+<span class="tok-fn">Set-AzContext</span> -SubscriptionId <span class="tok-str">'&lt;guid&gt;'</span>      <span class="tok-cm"># pick the active subscription</span></code></pre>
+    <h3>Resource groups &amp; resources</h3>
+    <pre><code><span class="tok-fn">New-AzResourceGroup</span> -Name rg-app -Location eastus
+
+<span class="tok-fn">Get-AzResource</span> -ResourceGroupName rg-app |
+    <span class="tok-fn">Select-Object</span> Name, ResourceType, Location |
+    <span class="tok-fn">Sort-Object</span> ResourceType
+
+<span class="tok-cm"># Tag every resource in a group</span>
+<span class="tok-fn">Get-AzResource</span> -ResourceGroupName rg-app | <span class="tok-fn">ForEach-Object</span> {
+    <span class="tok-fn">Update-AzTag</span> -ResourceId <span class="tok-var">$_</span>.ResourceId -Tag @{ env=<span class="tok-str">'prod'</span> } -Operation Merge
+}</code></pre>
+    <h3>Create a VM with splatting</h3>
+    <pre><code><span class="tok-var">$vm</span> = @{
+    ResourceGroupName = <span class="tok-str">'rg-app'</span>
+    Name              = <span class="tok-str">'vm-web1'</span>
+    Location          = <span class="tok-str">'eastus'</span>
+    Image             = <span class="tok-str">'Ubuntu2204'</span>
+    Size              = <span class="tok-str">'Standard_B2s'</span>
+    Credential        = (<span class="tok-fn">Get-Credential</span>)
+}
+<span class="tok-fn">New-AzVM</span> @vm</code></pre>
+    <h3>Storage &amp; secrets (Key Vault)</h3>
+    <pre><code><span class="tok-cm"># Upload a blob</span>
+<span class="tok-var">$ctx</span> = (<span class="tok-fn">Get-AzStorageAccount</span> -ResourceGroupName rg-app -Name mystore).Context
+<span class="tok-fn">Set-AzStorageBlobContent</span> -File report.csv -Container data -Blob report.csv -Context <span class="tok-var">$ctx</span>
+
+<span class="tok-cm"># Read a secret from Key Vault</span>
+<span class="tok-var">$secret</span> = <span class="tok-fn">Get-AzKeyVaultSecret</span> -VaultName kv-app -Name DbPassword -AsPlainText</code></pre>
+    <h3>Run non-interactively (CI/CD &amp; runbooks)</h3>
+    <pre><code><span class="tok-cm"># Service principal login for pipelines (secret from a secure store)</span>
+<span class="tok-var">$sp</span> = <span class="tok-fn">New-Object</span> PSCredential(<span class="tok-var">$appId</span>, <span class="tok-var">$secureSecret</span>)
+<span class="tok-fn">Connect-AzAccount</span> -ServicePrincipal -Tenant <span class="tok-var">$tenantId</span> -Credential <span class="tok-var">$sp</span>
+
+<span class="tok-cm"># Inside an Azure Automation runbook: use the managed identity</span>
+<span class="tok-fn">Connect-AzAccount</span> -Identity</code></pre>
+    <h3>Beyond Azure</h3>
+    <table>
+      <tr><th>Cloud</th><th>Module / tool</th></tr>
+      <tr><td>Azure</td><td><code>Az</code> module</td></tr>
+      <tr><td>AWS</td><td><code>AWS.Tools.*</code> modules</td></tr>
+      <tr><td>Microsoft 365 / Entra</td><td><code>Microsoft.Graph</code></td></tr>
+      <tr><td>Any REST API</td><td><code>Invoke-RestMethod</code></td></tr>
+    </table>
+    <div class="callout danger"><b>🚫 Never store cloud secrets in scripts.</b> Use managed identities in Azure, service principals with secrets from a vault in CI/CD, and the <code>Microsoft.PowerShell.SecretManagement</code> module locally.</div>
+    <div class="callout tip"><b>💡 It's all objects:</b> every <code>Get-Az*</code> returns rich objects — pipe them into <code>Where-Object</code>, <code>Group-Object</code>, and <code>Export-Csv</code> to build inventory reports in a single line.</div>
+  </section>
+
+  <!-- 27 -->
+  <section id="dsc">
+    <h2><span class="ic">🧩</span> 27. Desired State Configuration</h2>
+    <div class="divider"></div>
+    <p class="lead">DSC flips scripting on its head: instead of writing <i>steps</i>, you declare the <b>end state</b> and the engine makes reality match — idempotently, on every run.</p>
+    <div class="grid">
+      <div class="card c1"><b>Declarative</b>You describe <i>what</i>, not <i>how</i>.</div>
+      <div class="card c3"><b>Idempotent</b>Re-applies safely; only fixes drift.</div>
+      <div class="card c4"><b>Resource-based</b>Each resource owns one piece of config.</div>
+      <div class="card c5"><b>MOF-driven</b>Compiles to a standard <code>.mof</code> document.</div>
+    </div>
+    <h3>Anatomy of a configuration</h3>
+    <pre><code><span class="tok-key">Configuration</span> WebServer {
+    <span class="tok-fn">Import-DscResource</span> -ModuleName PSDesiredStateConfiguration
+
+    <span class="tok-key">Node</span> <span class="tok-str">'localhost'</span> {
+        WindowsFeature IIS {
+            Ensure = <span class="tok-str">'Present'</span>
+            Name   = <span class="tok-str">'Web-Server'</span>
+        }
+        File IndexPage {
+            DestinationPath = <span class="tok-str">'C:\inetpub\wwwroot\index.html'</span>
+            Contents        = <span class="tok-str">'&lt;h1&gt;Deployed by DSC&lt;/h1&gt;'</span>
+            Ensure          = <span class="tok-str">'Present'</span>
+            DependsOn       = <span class="tok-str">'[WindowsFeature]IIS'</span>
+        }
+        Service W3SVC {
+            Name   = <span class="tok-str">'W3SVC'</span>
+            State  = <span class="tok-str">'Running'</span>
+            DependsOn = <span class="tok-str">'[WindowsFeature]IIS'</span>
+        }
+    }
+}</code></pre>
+    <h3>Compile &amp; apply</h3>
+    <div class="step"><span class="n">1</span><div><b>Compile to MOF</b> — run the configuration like a function; it writes <code>.\WebServer\localhost.mof</code>.<br><code>WebServer -OutputPath .\WebServer</code></div></div>
+    <div class="step"><span class="n">2</span><div><b>Apply</b> — the Local Configuration Manager (LCM) enacts the MOF.<br><code>Start-DscConfiguration -Path .\WebServer -Wait -Verbose</code></div></div>
+    <div class="step"><span class="n">3</span><div><b>Verify / detect drift</b>.<br><code>Test-DscConfiguration</code> → <code>$true</code> if compliant · <code>Get-DscConfiguration</code> shows the current live state.</div></div>
+    <table>
+      <tr><th>Cmdlet</th><th>Purpose</th></tr>
+      <tr><td><code>Start-DscConfiguration</code></td><td>Enact a compiled MOF (make it so)</td></tr>
+      <tr><td><code>Test-DscConfiguration</code></td><td>Return <code>$true/$false</code> for compliance (drift check)</td></tr>
+      <tr><td><code>Get-DscConfiguration</code></td><td>Report the current applied state</td></tr>
+      <tr><td><code>Get-DscResource</code></td><td>List available resources &amp; their properties</td></tr>
+      <tr><td><code>Get-DscConfigurationStatus</code></td><td>History of past applications</td></tr>
+    </table>
+    <div class="callout info"><b>ℹ️ Ensure = Present/Absent</b> is the heart of idempotency: DSC only acts when the live state differs from what you declared, so re-running is always safe.</div>
+    <div class="callout tip"><b>💡 Where DSC lives today:</b> classic (Windows PowerShell 5.1) DSC is built in; the modern cross-platform successor is <b>DSC v3</b>, and in Azure it surfaces as <b>Machine Configuration</b> (formerly Azure Automation State Configuration) for fleet-wide, audited compliance.</div>
+  </section>
+
+  <!-- 28 -->
+  <section id="bash2ps">
+    <h2><span class="ic">🔀</span> 28. Bash → PowerShell Map</h2>
+    <div class="divider"></div>
+    <p class="lead">Coming from Bash? The biggest shift is <b>text streams → object streams</b>. You stop parsing strings with <code>awk</code>/<code>sed</code> and start selecting properties.</p>
+    <div class="callout warn"><b>⚠️ Mental model:</b> in Bash a pipe passes <i>bytes of text</i>; in PowerShell a pipe passes <i>.NET objects</i>. That's why <code>Where-Object Size -gt 1MB</code> just works — no column counting.</div>
+    <h3>Command equivalents</h3>
+    <table>
+      <tr><th>Task</th><th>Bash</th><th>PowerShell</th></tr>
+      <tr><td>List files</td><td><code>ls -la</code></td><td><code>Get-ChildItem</code> (<code>gci</code>, <code>ls</code>)</td></tr>
+      <tr><td>Print working dir</td><td><code>pwd</code></td><td><code>Get-Location</code> (<code>pwd</code>)</td></tr>
+      <tr><td>Show file</td><td><code>cat file</code></td><td><code>Get-Content file</code> (<code>cat</code>)</td></tr>
+      <tr><td>Find text</td><td><code>grep pat file</code></td><td><code>Select-String pat file</code></td></tr>
+      <tr><td>Find files</td><td><code>find . -name '*.log'</code></td><td><code>Get-ChildItem -Recurse -Filter *.log</code></td></tr>
+      <tr><td>Copy / move / remove</td><td><code>cp / mv / rm</code></td><td><code>Copy-Item / Move-Item / Remove-Item</code></td></tr>
+      <tr><td>Env var</td><td><code>$HOME</code>, <code>export X=1</code></td><td><code>$env:HOME</code>, <code>$env:X = 1</code></td></tr>
+      <tr><td>Command exists</td><td><code>which cmd</code></td><td><code>Get-Command cmd</code></td></tr>
+      <tr><td>Processes</td><td><code>ps aux</code> / <code>kill</code></td><td><code>Get-Process</code> / <code>Stop-Process</code></td></tr>
+      <tr><td>Download</td><td><code>curl -O url</code></td><td><code>Invoke-WebRequest url -OutFile f</code></td></tr>
+      <tr><td>Count lines</td><td><code>wc -l</code></td><td><code>Measure-Object -Line</code></td></tr>
+      <tr><td>Sort / unique</td><td><code>sort | uniq</code></td><td><code>Sort-Object -Unique</code></td></tr>
+      <tr><td>Head / tail</td><td><code>head -n5 / tail -f</code></td><td><code>Select-Object -First 5</code> / <code>Get-Content -Wait -Tail 10</code></td></tr>
+    </table>
+    <h3>Syntax side-by-side</h3>
+    <pre><code><span class="tok-cm"># --- Variables ---</span>
+<span class="tok-cm"># bash:  name="Kiran";  echo "$name"</span>
+<span class="tok-var">$name</span> = <span class="tok-str">'Kiran'</span>; <span class="tok-fn">Write-Output</span> <span class="tok-str">"$name"</span>
+
+<span class="tok-cm"># --- Conditionals ---</span>
+<span class="tok-cm"># bash:  if [ "$x" -gt 5 ]; then ...; fi</span>
+<span class="tok-key">if</span> (<span class="tok-var">$x</span> -gt 5) { <span class="tok-str">'big'</span> }
+
+<span class="tok-cm"># --- Loops ---</span>
+<span class="tok-cm"># bash:  for f in *.log; do echo "$f"; done</span>
+<span class="tok-key">foreach</span> (<span class="tok-var">$f</span> <span class="tok-key">in</span> <span class="tok-fn">Get-ChildItem</span> *.log) { <span class="tok-var">$f</span>.Name }
+
+<span class="tok-cm"># --- The object advantage (no awk needed) ---</span>
+<span class="tok-cm"># bash:  ls -l | awk '$5 > 1000000 {print $9}'</span>
+<span class="tok-fn">Get-ChildItem</span> | <span class="tok-fn">Where-Object</span> Length -gt 1MB | <span class="tok-fn">Select-Object</span> Name</code></pre>
+    <table>
+      <tr><th>Bash idiom</th><th>PowerShell equivalent</th></tr>
+      <tr><td><code>$?</code> (last exit code)</td><td><code>$?</code> (bool) · <code>$LASTEXITCODE</code> (native exe code)</td></tr>
+      <tr><td><code>&amp;&amp;</code> / <code>||</code></td><td><code>&amp;&amp;</code> / <code>||</code> (PS 7+) or <code>if ($?) {}</code></td></tr>
+      <tr><td><code>$(cmd)</code> substitution</td><td><code>$(Command)</code> or <code>@(Command)</code></td></tr>
+      <tr><td><code>#!/bin/bash</code></td><td><code>#!/usr/bin/env pwsh</code> (cross-platform)</td></tr>
+    </table>
+    <div class="callout tip"><b>💡 Stop parsing, start selecting.</b> Any time you reach for <code>awk '{print $3}'</code>, the PowerShell answer is almost always <code>Select-Object PropertyName</code> or <code>Where-Object</code> — the data is already structured.</div>
+  </section>
+
+  <!-- 29 -->
+  <section id="cheatsheet">
+    <h2><span class="ic">📖</span> 29. Cheat Sheet</h2>
+    <div class="divider"></div>
+    <h4>Discovery</h4>
+    <pre><code>Get-Command -Noun *Service*
+Get-Help &lt;cmd&gt; -Examples
+Get-Member          <span class="tok-cm"># after a pipe</span>
+Get-Verb</code></pre>
+    <h4>Pipeline essentials</h4>
+    <pre><code>Where-Object Prop -eq Value
+Select-Object -First N Prop1, Prop2
+Sort-Object Prop -Descending
+Group-Object Prop
+Measure-Object Prop -Sum -Average
+ForEach-Object { $_ }</code></pre>
+    <h4>Variables &amp; types</h4>
+    <pre><code>[int]$x = 5 ; $x.GetType().Name
+$arr = 1..10 ; $arr[-1]
+$h = @{ k = 'v' } ; $h.k
+[pscustomobject]@{ A=1; B=2 }</code></pre>
+    <h4>Flow control</h4>
+    <pre><code>if ($a -gt $b) { } elseif { } else { }
+switch ($x) { 1 {'one'} default {'?'} }
+foreach ($i in $list) { }
+for ($i=0; $i -lt 10; $i++) { }
+$r = $cond ? 'yes' : 'no'</code></pre>
+    <h4>Functions &amp; errors</h4>
+    <pre><code>function Verb-Noun { [CmdletBinding()] param([string]$P) }
+try { ... -ErrorAction Stop } catch { $_ } finally { }
+throw 'message'</code></pre>
+    <h4>Data</h4>
+    <pre><code>ConvertTo-Json -Depth 5 ; ConvertFrom-Json
+Import-Csv / Export-Csv -NoTypeInformation
+Invoke-RestMethod -Uri $url</code></pre>
+    <h4>Standards starter block</h4>
+    <pre><code>Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+Invoke-ScriptAnalyzer -Path .\script.ps1</code></pre>
+    <div class="callout tip"><b>💡 Muscle-memory trio:</b> <code>Get-Command</code> → <code>Get-Help -Examples</code> → <code>Get-Member</code>. With these three you can figure out almost anything without leaving the console.</div>
+  </section>
+
+  <!-- 30 -->
+  <section id="qa">
+    <h2><span class="ic">🎤</span> 30. Q&amp;A &amp; Glossary</h2>
+    <div class="divider"></div>
+    <h3>Rapid-fire Q&amp;A</h3>
+    <p><b>Q: What flows through the PowerShell pipeline?</b><br>A: .NET objects (with properties and methods), not plain text.</p>
+    <p><b>Q: What is <code>$_</code>?</b><br>A: The current object in the pipeline inside a script block (also <code>$PSItem</code>).</p>
+    <p><b>Q: Why doesn't my <code>catch</code> fire?</b><br>A: The error was non-terminating — add <code>-ErrorAction Stop</code> to make it catchable.</p>
+    <p><b>Q: Single vs double quotes?</b><br>A: Double quotes interpolate <code>$variables</code> and <code>$(...)</code>; single quotes are literal.</p>
+    <p><b>Q: Why is <code>$array += x</code> slow?</b><br>A: It rebuilds the whole array each time — use <code>List[T]</code> for big loops.</p>
+    <p><b>Q: When should a function use <code>[CmdletBinding()]</code>?</b><br>A: Whenever it's non-trivial — it enables <code>-Verbose</code>, <code>-WhatIf</code>, common parameters, and pipeline blocks.</p>
+    <p><b>Q: <code>Write-Host</code> vs <code>Write-Output</code>?</b><br>A: <code>Write-Output</code> emits objects to the pipeline; <code>Write-Host</code> writes to the screen only (not capturable). Prefer output for data.</p>
+    <p><b>Q: How do I lint my scripts?</b><br>A: <code>Invoke-ScriptAnalyzer</code> from the PSScriptAnalyzer module.</p>
+    <p><b>Q: How do I test functions?</b><br>A: Pester — <code>Describe</code>/<code>It</code>/<code>Should</code>, run with <code>Invoke-Pester</code>.</p>
+    <p><b>Q: 5.1 vs 7?</b><br>A: 5.1 is Windows-only legacy (<code>powershell.exe</code>); 7+ is cross-platform and current (<code>pwsh</code>).</p>
+
+    <h3>Glossary</h3>
+    <table>
+      <tr><th>Term</th><th>Meaning</th></tr>
+      <tr><td><b>Cmdlet</b></td><td>Built-in command following Verb-Noun naming</td></tr>
+      <tr><td><b>Pipeline</b></td><td>Chain passing objects between commands via <code>|</code></td></tr>
+      <tr><td><b>Object</b></td><td>A .NET instance with properties &amp; methods</td></tr>
+      <tr><td><b>Parameter</b></td><td>Named input to a command (<code>-Path</code>)</td></tr>
+      <tr><td><b>Switch</b></td><td>Boolean flag parameter (<code>-Recurse</code>)</td></tr>
+      <tr><td><b>Script block</b></td><td>Reusable code in <code>{ }</code></td></tr>
+      <tr><td><b>Hashtable</b></td><td>Key/value collection <code>@{}</code></td></tr>
+      <tr><td><b>PSCustomObject</b></td><td>Lightweight structured object</td></tr>
+      <tr><td><b>Module</b></td><td>Packaged, reusable set of commands</td></tr>
+      <tr><td><b>Manifest (.psd1)</b></td><td>Module metadata file</td></tr>
+      <tr><td><b>Provider</b></td><td>Exposes data (filesystem, registry) as a drive</td></tr>
+      <tr><td><b>Remoting</b></td><td>Running commands on remote hosts</td></tr>
+      <tr><td><b>Splatting</b></td><td>Passing params via a hashtable <code>@params</code></td></tr>
+      <tr><td><b>Pester</b></td><td>The testing framework for PowerShell</td></tr>
+      <tr><td><b>PSScriptAnalyzer</b></td><td>Static analysis / linter</td></tr>
+    </table>
+    <div class="callout tip"><b>🏁 You're a PowerShell hero.</b> Think in objects, keep the discovery trio close, write functions that output data, handle errors deliberately, and lint + test everything. From one-liners to modules, that's the whole journey.</div>
+  </section>
+
+  </main>
+</div>
+</body>
+</html>

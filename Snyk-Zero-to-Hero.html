@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snyk — Zero to Hero | Enterprise Security Handbook</title>
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#1e293b; --panel:#ffffff; --ink:#1e293b; --muted:#64748b;
+    --brand:#4c00b0; --brand2:#7c3aed; --accent:#ec4899; --accent2:#06b6d4;
+    --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#3b82f6;
+    --code-bg:#0b1020; --code-ink:#e2e8f0;
+    --radius:14px; --shadow:0 10px 30px rgba(2,6,23,.12);
+    --grad:linear-gradient(135deg,#7c3aed 0%,#ec4899 50%,#06b6d4 100%);
+    --grad2:linear-gradient(135deg,#4c00b0,#7c3aed);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:#f1f5f9;line-height:1.65;font-size:16px}
+
+  /* ---------- Layout ---------- */
+  .shell{display:grid;grid-template-columns:290px 1fr;min-height:100vh}
+  aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+    background:linear-gradient(180deg,#12082e 0%,#1e1240 55%,#0b1020 100%);color:#e2e8f0;padding:22px 16px}
+  aside::-webkit-scrollbar{width:8px}
+  aside::-webkit-scrollbar-thumb{background:#7c3aed77;border-radius:8px}
+  .logo{display:flex;align-items:center;gap:12px;padding:6px 10px 18px}
+  .logo .mark{width:42px;height:42px;border-radius:12px;background:var(--grad);
+    display:grid;place-items:center;font-weight:800;color:#fff;font-size:20px;box-shadow:0 6px 18px #ec489955}
+  .logo h1{font-size:18px;margin:0;line-height:1.1}
+  .logo span{font-size:11px;color:#a78bfa;letter-spacing:.14em;text-transform:uppercase}
+  nav a{display:block;color:#cbd5e1;text-decoration:none;padding:8px 12px;border-radius:9px;font-size:14px;margin:2px 0;transition:.15s}
+  nav a:hover{background:#ffffff12;color:#fff;transform:translateX(3px)}
+  nav a.group{margin-top:14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a78bfa;font-weight:700;pointer-events:none}
+  nav a .n{display:inline-block;width:22px;color:#7c3aed;font-weight:700}
+
+  main{max-width:1000px;margin:0 auto;padding:0 34px 90px}
+
+  /* ---------- Hero ---------- */
+  .hero{background:var(--grad);color:#fff;border-radius:0 0 30px 30px;padding:54px 40px 46px;margin:0 -34px 34px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle,#ffffff33,transparent 70%)}
+  .hero h2{font-size:40px;margin:0 0 10px;letter-spacing:-.5px}
+  .hero p{font-size:18px;max-width:680px;margin:0;opacity:.95}
+  .hero .pills{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px}
+  .hero .pill{background:#ffffff22;border:1px solid #ffffff44;padding:7px 15px;border-radius:999px;font-size:13px;font-weight:600;backdrop-filter:blur(6px)}
+
+  /* ---------- Sections ---------- */
+  section{background:var(--panel);border-radius:var(--radius);padding:30px 32px;margin:22px 0;box-shadow:var(--shadow)}
+  section>h2{font-size:27px;margin:0 0 6px;color:var(--brand);display:flex;align-items:center;gap:12px}
+  section>h2 .badge{font-size:12px;background:var(--grad2);color:#fff;padding:4px 11px;border-radius:999px;letter-spacing:.06em}
+  h3{font-size:20px;margin:26px 0 10px;color:#111827;border-left:5px solid var(--accent);padding-left:12px}
+  h4{font-size:16px;margin:18px 0 8px;color:var(--brand2)}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0 10px 4px;padding-left:22px}
+  li{margin:5px 0}
+  a{color:var(--brand2)}
+  hr{border:none;border-top:1px dashed #cbd5e1;margin:26px 0}
+
+  /* ---------- Code ---------- */
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:18px 20px;overflow-x:auto;
+    font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:13.5px;line-height:1.6;
+    border:1px solid #23304d;position:relative;box-shadow:inset 0 0 40px #00000040}
+  pre .cm{color:#64748b;font-style:italic}
+  pre .kw{color:#c084fc;font-weight:600}
+  pre .st{color:#86efac}
+  pre .nm{color:#7dd3fc}
+  pre .op{color:#f9a8d4}
+  code.inline{background:#ede9fe;color:#6d28d9;padding:2px 7px;border-radius:6px;font-family:'Cascadia Code',Consolas,monospace;font-size:13px;font-weight:600}
+  .filename{background:#23304d;color:#93c5fd;font-family:'Cascadia Code',Consolas,monospace;font-size:12px;
+    padding:6px 14px;border-radius:12px 12px 0 0;margin-top:14px;display:inline-block;font-weight:600}
+  .filename + pre{border-radius:0 12px 12px 12px;margin-top:0}
+
+  /* ---------- Cards ---------- */
+  .grid{display:grid;gap:16px}
+  .grid.c2{grid-template-columns:repeat(2,1fr)}
+  .grid.c3{grid-template-columns:repeat(3,1fr)}
+  .grid.c4{grid-template-columns:repeat(4,1fr)}
+  .card{border:1px solid #e2e8f0;border-radius:12px;padding:18px;background:#fff;transition:.2s;position:relative;overflow:hidden}
+  .card:hover{transform:translateY(-4px);box-shadow:0 14px 30px #7c3aed22;border-color:#c4b5fd}
+  .card .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;margin-bottom:10px;color:#fff}
+  .card h4{margin:0 0 6px}
+  .card p{margin:0;font-size:14px;color:var(--muted)}
+  .b-purple{background:linear-gradient(135deg,#7c3aed,#a855f7)}
+  .b-pink{background:linear-gradient(135deg,#ec4899,#f43f5e)}
+  .b-cyan{background:linear-gradient(135deg,#06b6d4,#0ea5e9)}
+  .b-green{background:linear-gradient(135deg,#10b981,#22c55e)}
+  .b-amber{background:linear-gradient(135deg,#f59e0b,#f97316)}
+  .b-blue{background:linear-gradient(135deg,#3b82f6,#6366f1)}
+
+  /* ---------- Tables ---------- */
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px #0000000d}
+  th{background:var(--grad2);color:#fff;text-align:left;padding:12px 14px;font-weight:600}
+  td{padding:11px 14px;border-bottom:1px solid #eef2f7;vertical-align:top}
+  tr:nth-child(even) td{background:#faf9ff}
+  tr:hover td{background:#f3e8ff}
+
+  /* ---------- Callouts ---------- */
+  .note{border-radius:12px;padding:16px 18px 16px 48px;margin:16px 0;position:relative;font-size:14.5px;border:1px solid}
+  .note::before{position:absolute;left:16px;top:15px;font-size:18px}
+  .note.tip{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+  .note.tip::before{content:"💡"}
+  .note.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+  .note.warn::before{content:"⚠️"}
+  .note.danger{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+  .note.danger::before{content:"🚫"}
+  .note.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+  .note.info::before{content:"ℹ️"}
+
+  /* ---------- Badges / severity ---------- */
+  .sev{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}
+  .sev.crit{background:#7f1d1d}
+  .sev.high{background:#ef4444}
+  .sev.med{background:#f59e0b}
+  .sev.low{background:#3b82f6}
+  .tag{display:inline-block;background:#ede9fe;color:#6d28d9;padding:2px 9px;border-radius:6px;font-size:12px;font-weight:600;margin:2px}
+
+  /* ---------- Steps ---------- */
+  .steps{counter-reset:s;margin:16px 0;padding:0;list-style:none}
+  .steps li{counter-increment:s;position:relative;padding:12px 12px 12px 52px;margin:10px 0;background:#faf9ff;border-radius:10px;border:1px solid #ede9fe}
+  .steps li::before{content:counter(s);position:absolute;left:12px;top:12px;width:28px;height:28px;background:var(--grad2);
+    color:#fff;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+
+  /* ---------- Pipeline diagram ---------- */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0;justify-content:center}
+  .flow .node{background:var(--grad2);color:#fff;padding:12px 16px;border-radius:10px;font-weight:600;font-size:13.5px;text-align:center;box-shadow:0 6px 16px #7c3aed44}
+  .flow .node.alt{background:linear-gradient(135deg,#06b6d4,#0ea5e9);box-shadow:0 6px 16px #06b6d444}
+  .flow .node.g{background:linear-gradient(135deg,#10b981,#22c55e)}
+  .flow .arr{color:#a855f7;font-size:22px;font-weight:800}
+
+  /* ---------- misc ---------- */
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+  .kpi .k{background:var(--grad);color:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:var(--shadow)}
+  .kpi .k b{display:block;font-size:30px;line-height:1}
+  .kpi .k span{font-size:12.5px;opacity:.92}
+  details{background:#faf9ff;border:1px solid #ede9fe;border-radius:10px;padding:6px 16px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600;color:var(--brand2);padding:8px 0}
+  .toc-top{background:linear-gradient(135deg,#faf5ff,#eff6ff);border:1px solid #e9d5ff}
+  footer{text-align:center;color:var(--muted);padding:30px;font-size:13px}
+  .scrolltop{position:fixed;right:24px;bottom:24px;width:48px;height:48px;border-radius:50%;background:var(--grad2);color:#fff;
+    display:grid;place-items:center;text-decoration:none;font-size:22px;box-shadow:0 8px 20px #7c3aed66;opacity:.9;z-index:50}
+  @media(max-width:900px){.shell{grid-template-columns:1fr}aside{display:none}.grid.c2,.grid.c3,.grid.c4,.kpi{grid-template-columns:1fr 1fr}.hero h2{font-size:30px}}
+  @media(max-width:560px){.grid.c2,.grid.c3,.grid.c4,.kpi{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- ============ SIDEBAR ============ -->
+  <aside>
+    <div class="logo">
+      <div class="mark">S</div>
+      <div><h1>Snyk Handbook</h1><span>Zero → Hero</span></div>
+    </div>
+    <nav>
+      <a class="group">Foundations</a>
+      <a href="#intro"><span class="n">01</span>What is Snyk?</a>
+      <a href="#why"><span class="n">02</span>Why Snyk / Shift-Left</a>
+      <a href="#products"><span class="n">03</span>Snyk Product Suite</a>
+      <a href="#objects"><span class="n">04</span>Core Objects & Concepts</a>
+      <a class="group">Hands-On</a>
+      <a href="#setup"><span class="n">05</span>Install & Authenticate</a>
+      <a href="#config"><span class="n">06</span>Configuration (.snyk)</a>
+      <a href="#cli"><span class="n">07</span>CLI Command Reference</a>
+      <a href="#severity"><span class="n">08</span>Severity & Scoring</a>
+      <a class="group">Enterprise CI/CD</a>
+      <a href="#gha"><span class="n">09</span>GitHub Actions Pipeline</a>
+      <a href="#gha-adv"><span class="n">10</span>Advanced Enterprise Pipeline</a>
+      <a href="#usecases"><span class="n">11</span>Use Cases</a>
+      <a href="#testcases"><span class="n">12</span>Test Cases</a>
+      <a class="group">Mastery</a>
+      <a href="#best"><span class="n">13</span>Best Practices</a>
+      <a href="#trouble"><span class="n">14</span>Troubleshooting</a>
+      <a href="#glossary"><span class="n">15</span>Glossary</a>
+    </nav>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <div class="hero">
+      <h2>Snyk — Zero to Hero</h2>
+      <p>A complete, fresher-friendly technical handbook to master developer-first security: from core concepts and configuration to a production-grade GitHub Actions pipeline with real examples, use cases and test cases.</p>
+      <div class="pills">
+        <span class="pill">🔓 Open Source (SCA)</span>
+        <span class="pill">🧠 Snyk Code (SAST)</span>
+        <span class="pill">🐳 Container</span>
+        <span class="pill">🏗️ Infrastructure as Code</span>
+        <span class="pill">⚙️ GitHub Actions</span>
+        <span class="pill">🏢 Enterprise Grade</span>
+      </div>
+    </div>
+
+    <section class="toc-top">
+      <h2>📚 How to use this handbook</h2>
+      <p>Read top-to-bottom the first time — each section builds on the previous one. Sections 1–4 give you the mental model, 5–8 make you productive on the CLI, and 9–12 turn you into the person who ships and owns a secure CI/CD pipeline. Every command and YAML block is copy-paste ready.</p>
+      <div class="kpi">
+        <div class="k"><b>4</b><span>Scan domains</span></div>
+        <div class="k"><b>15</b><span>Chapters</span></div>
+        <div class="k"><b>30+</b><span>Working examples</span></div>
+        <div class="k"><b>100%</b><span>Copy-paste ready</span></div>
+      </div>
+    </section>
+
+    <!-- ========== 01 INTRO ========== -->
+    <section id="intro">
+      <h2><span class="badge">01</span> What is Snyk?</h2>
+      <p><strong>Snyk</strong> (pronounced <em>"sneak"</em> — it stands for <strong>"So Now You Know"</strong>) is a <strong>developer-first security platform</strong>. It finds and helps fix security vulnerabilities and license issues in your <strong>code, open-source dependencies, container images, and infrastructure-as-code</strong> — directly inside the tools developers already use (IDE, Git, CLI, CI/CD).</p>
+      <p>Traditional security tools were built for security teams and run <em>late</em> — after the app is written. Snyk flips this: it embeds security <strong>early</strong> in the software development lifecycle (SDLC) so developers catch issues while they code, not weeks later in a pen-test report.</p>
+
+      <div class="grid c3">
+        <div class="card"><div class="ic b-purple">🔍</div><h4>Find</h4><p>Continuously scans your app and its full dependency tree for known vulnerabilities (CVEs) and risky code patterns.</p></div>
+        <div class="card"><div class="ic b-pink">🛠️</div><h4>Fix</h4><p>Suggests the exact upgrade or patch and can open automated fix Pull Requests for you.</p></div>
+        <div class="card"><div class="ic b-cyan">📡</div><h4>Monitor</h4><p>Keeps watching deployed projects and alerts you when a <em>new</em> vulnerability is disclosed for code you already shipped.</p></div>
+      </div>
+
+      <div class="note info">Snyk's power comes from its <strong>proprietary vulnerability database (Snyk Intel)</strong>, which is often faster and richer than public sources like the NVD, plus a curated, security-focused ruleset for static analysis.</div>
+    </section>
+
+    <!-- ========== 02 WHY ========== -->
+    <section id="why">
+      <h2><span class="badge">02</span> Why Snyk &amp; The "Shift-Left" Idea</h2>
+      <p>The cost of fixing a bug grows dramatically the later you find it. A vulnerability caught in the IDE costs minutes; the same one caught in production can cost a breach. <strong>"Shift-left"</strong> means moving security checks earlier (to the left) in the timeline.</p>
+
+      <div class="flow">
+        <div class="node">💻 IDE / Code</div><span class="arr">→</span>
+        <div class="node">🔀 Pull Request</div><span class="arr">→</span>
+        <div class="node alt">⚙️ CI/CD Pipeline</div><span class="arr">→</span>
+        <div class="node alt">📦 Registry</div><span class="arr">→</span>
+        <div class="node g">🚀 Production</div>
+      </div>
+      <p style="text-align:center;color:var(--muted);font-size:13px">Snyk plugs in at every stage — the earlier the gate catches it, the cheaper the fix.</p>
+
+      <h3>What problems does Snyk actually solve?</h3>
+      <table>
+        <tr><th>Problem</th><th>Without Snyk</th><th>With Snyk</th></tr>
+        <tr><td>Vulnerable open-source library</td><td>Discovered in a yearly audit</td><td>Flagged the moment you add it; auto-fix PR opened</td></tr>
+        <tr><td>Hard-coded secret / SQL injection</td><td>Found by attackers</td><td>Caught in the PR by Snyk Code</td></tr>
+        <tr><td>Misconfigured S3 bucket in Terraform</td><td>Publicly exposed data</td><td>Blocked before <code class="inline">terraform apply</code></td></tr>
+        <tr><td>Vulnerable base image (e.g. old Debian)</td><td>Ships to prod</td><td>Recommends a slimmer, safer base image</td></tr>
+      </table>
+
+      <div class="note tip">Snyk's mantra: <strong>developers own security</strong>. Security teams set policy; Snyk gives developers the context and the fix so they can act without becoming security experts.</div>
+    </section>
+
+    <!-- ========== 03 PRODUCTS ========== -->
+    <section id="products">
+      <h2><span class="badge">03</span> The Snyk Product Suite</h2>
+      <p>Snyk is not one tool — it is a suite of scanners, each targeting a different attack surface. Together they cover the "four pillars" of application security.</p>
+
+      <div class="grid c2">
+        <div class="card"><div class="ic b-purple">🔓</div><h4>Snyk Open Source (SCA)</h4><p><strong>Software Composition Analysis.</strong> Scans your dependency manifests (<code class="inline">package.json</code>, <code class="inline">pom.xml</code>, <code class="inline">requirements.txt</code>…) and the full transitive tree for known CVEs and license violations.</p></div>
+        <div class="card"><div class="ic b-pink">🧠</div><h4>Snyk Code (SAST)</h4><p><strong>Static Application Security Testing.</strong> Analyzes <em>your own</em> source code for security flaws — SQL injection, XSS, path traversal, hard-coded secrets — using AI/semantic analysis.</p></div>
+        <div class="card"><div class="ic b-cyan">🐳</div><h4>Snyk Container</h4><p>Scans Docker/OCI images and their OS packages + app dependencies. Recommends better base images and highlights layers introducing risk.</p></div>
+        <div class="card"><div class="ic b-green">🏗️</div><h4>Snyk IaC</h4><p><strong>Infrastructure as Code.</strong> Scans Terraform, CloudFormation, Kubernetes, ARM &amp; Helm for misconfigurations against security benchmarks (CIS, etc.).</p></div>
+      </div>
+
+      <h3>Mapping products to what they scan</h3>
+      <table>
+        <tr><th>Product</th><th>Scans</th><th>Typical files</th><th>Answers the question…</th></tr>
+        <tr><td>Open Source</td><td>3rd-party libraries</td><td>lockfiles, manifests</td><td>"Are my dependencies vulnerable?"</td></tr>
+        <tr><td>Code</td><td>Your source code</td><td>.js .py .java .go .ts</td><td>"Did <em>I</em> write insecure code?"</td></tr>
+        <tr><td>Container</td><td>Images &amp; OS packages</td><td>Dockerfile, images</td><td>"Is my runtime image safe?"</td></tr>
+        <tr><td>IaC</td><td>Cloud config</td><td>.tf .yaml .json</td><td>"Is my infra misconfigured?"</td></tr>
+      </table>
+
+      <div class="note info"><strong>Snyk AppRisk</strong> (formerly Snyk Cloud / ASPM) sits above these and gives security teams a program-wide risk view. As a fresher, focus on the four scanners above first.</div>
+    </section>
+
+    <!-- ========== 04 OBJECTS ========== -->
+    <section id="objects">
+      <h2><span class="badge">04</span> Core Objects &amp; Concepts</h2>
+      <p>To configure and operate Snyk you must know its object model. Everything in the Snyk platform is organized in this hierarchy:</p>
+
+      <div class="flow">
+        <div class="node">🏛️ Group</div><span class="arr">→</span>
+        <div class="node">🏢 Organization</div><span class="arr">→</span>
+        <div class="node alt">📦 Project</div><span class="arr">→</span>
+        <div class="node alt">🎯 Target</div><span class="arr">→</span>
+        <div class="node g">🐞 Issues</div>
+      </div>
+
+      <table>
+        <tr><th>Object</th><th>What it is</th><th>Why it matters</th></tr>
+        <tr><td><strong>Group</strong></td><td>Top-level container for a whole company/tenant (Enterprise plan).</td><td>Central billing, group-level policies, SSO.</td></tr>
+        <tr><td><strong>Organization (Org)</strong></td><td>A logical grouping of projects — usually a team, business unit or environment.</td><td>The main unit for access control, integrations and settings. Each org has an <strong>Org ID</strong>.</td></tr>
+        <tr><td><strong>Project</strong></td><td>A single scannable artifact — one manifest, one Dockerfile, one IaC file.</td><td>Where issues, history and monitoring live. One repo often produces many projects.</td></tr>
+        <tr><td><strong>Target</strong></td><td>The source of projects, e.g. a Git repository or container registry.</td><td>Groups related projects that come from the same repo.</td></tr>
+        <tr><td><strong>Issue / Vulnerability</strong></td><td>A single finding (a CVE, a code flaw, a misconfig).</td><td>Carries severity, CVSS score, exploit maturity and a fix.</td></tr>
+        <tr><td><strong>Ignore</strong></td><td>A decision to temporarily suppress an issue (with reason + expiry).</td><td>Managed via the <code class="inline">.snyk</code> policy file or UI.</td></tr>
+        <tr><td><strong>Policy</strong></td><td>Rules controlling severity thresholds, ignores, license rules, security gates.</td><td>Enforces org-wide standards.</td></tr>
+        <tr><td><strong>Integration</strong></td><td>A connection to a Git provider, registry, or CI tool (GitHub, GitLab, ECR…).</td><td>Enables import, PR checks and auto-fix PRs.</td></tr>
+        <tr><td><strong>Token / Service Account</strong></td><td>Credentials for authenticating the CLI/API. A <em>Service Account</em> is a non-human token for CI.</td><td>Used as the <code class="inline">SNYK_TOKEN</code> in pipelines. Never hard-code it!</td></tr>
+        <tr><td><strong>Snyk CLI</strong></td><td>The command-line tool that runs scans locally or in CI.</td><td>Your primary hands-on interface.</td></tr>
+      </table>
+
+      <h3>Key API/config identifiers you'll use constantly</h3>
+      <ul>
+        <li><span class="tag">SNYK_TOKEN</span> Auth token (personal or service account) — the single most important secret.</li>
+        <li><span class="tag">--org=&lt;ORG_ID&gt;</span> Routes results and policy to a specific organization.</li>
+        <li><span class="tag">Project ID</span> UUID identifying a monitored project (for API calls / ignores).</li>
+        <li><span class="tag">.snyk</span> The per-repo policy file (ignores + patches).</li>
+      </ul>
+
+      <div class="note tip">Mental model for freshers: <strong>Org = folder for your team</strong>, <strong>Project = one thing being scanned</strong>, <strong>Issue = one problem found</strong>, <strong>Token = your ID card</strong>.</div>
+    </section>
+
+    <!-- ========== 05 SETUP ========== -->
+    <section id="setup">
+      <h2><span class="badge">05</span> Install &amp; Authenticate</h2>
+      <h3>1. Install the Snyk CLI</h3>
+      <div class="grid c2">
+        <div>
+          <h4>npm (cross-platform)</h4>
+          <pre><span class="kw">npm</span> install -g snyk</pre>
+        </div>
+        <div>
+          <h4>Homebrew (macOS/Linux)</h4>
+          <pre><span class="kw">brew</span> tap snyk/tap
+<span class="kw">brew</span> install snyk</pre>
+        </div>
+      </div>
+      <div class="filename">Windows (Scoop / standalone / Chocolatey)</div>
+      <pre><span class="cm"># Scoop</span>
+<span class="kw">scoop</span> install snyk
+
+<span class="cm"># Chocolatey</span>
+<span class="kw">choco</span> install snyk
+
+<span class="cm"># Or download the standalone binary from GitHub releases (no dependencies)</span></pre>
+
+      <div class="filename">Verify installation</div>
+      <pre><span class="kw">snyk</span> --version
+<span class="cm"># → 1.1298.0 (example)</span></pre>
+
+      <h3>2. Authenticate</h3>
+      <p>There are two ways to authenticate — interactive (for your laptop) and token-based (for CI).</p>
+      <div class="filename">Interactive login (local dev)</div>
+      <pre><span class="cm"># Opens your browser to authorize the CLI</span>
+<span class="kw">snyk</span> auth</pre>
+
+      <div class="filename">Token-based (CI / headless)</div>
+      <pre><span class="cm"># Set once via env var — the CLI reads SNYK_TOKEN automatically</span>
+<span class="kw">export</span> SNYK_TOKEN=<span class="st">"your-service-account-token"</span>
+
+<span class="cm"># PowerShell equivalent</span>
+<span class="op">$env:</span>SNYK_TOKEN = <span class="st">"your-service-account-token"</span></pre>
+
+      <div class="note warn">For pipelines <strong>always use a Service Account token</strong>, not a personal one. Personal tokens leave with the employee; service accounts are scoped to an org and survive team changes.</div>
+
+      <h3>3. Where to get the token</h3>
+      <ul class="steps">
+        <li>Log in at <code class="inline">app.snyk.io</code>.</li>
+        <li>For personal: <strong>Account settings → General → Auth Token</strong>.</li>
+        <li>For CI: <strong>Organization → Settings → Service Accounts → Create</strong> (choose a role like <em>Org Admin</em> or a custom least-privilege role).</li>
+        <li>Store it as a secret in your CI (e.g. GitHub → <em>Settings → Secrets → Actions →</em> <code class="inline">SNYK_TOKEN</code>).</li>
+      </ul>
+
+      <h3>4. Your first scan</h3>
+      <div class="filename">Run inside any project folder</div>
+      <pre><span class="cm"># Test open-source dependencies</span>
+<span class="kw">snyk</span> test
+
+<span class="cm"># Test your own code (SAST)</span>
+<span class="kw">snyk</span> code test
+
+<span class="cm"># Send a snapshot to Snyk for continuous monitoring</span>
+<span class="kw">snyk</span> monitor</pre>
+    </section>
+
+    <!-- ========== 06 CONFIG ========== -->
+    <section id="config">
+      <h2><span class="badge">06</span> Configuration — the <code class="inline">.snyk</code> file &amp; settings</h2>
+      <p>The <code class="inline">.snyk</code> file lives at the root of your repo. It is a YAML policy file that controls <strong>ignores</strong> and <strong>patches</strong>. Snyk reads it automatically on every scan.</p>
+
+      <div class="filename">.snyk</div>
+      <pre><span class="nm">version</span><span class="op">:</span> v1.25.0
+<span class="cm"># Ignore specific issues with a documented reason and an expiry date</span>
+<span class="nm">ignore</span><span class="op">:</span>
+  <span class="nm">SNYK-JS-LODASH-567746</span><span class="op">:</span>
+    - <span class="op">*</span><span class="op">:</span>
+        <span class="nm">reason</span><span class="op">:</span> <span class="st">No untrusted input reaches this code path</span>
+        <span class="nm">expires</span><span class="op">:</span> <span class="st">2026-12-31T00:00:00.000Z</span>
+        <span class="nm">created</span><span class="op">:</span> <span class="st">2026-09-23T00:00:00.000Z</span>
+  <span class="nm">SNYK-JS-MINIMIST-559764</span><span class="op">:</span>
+    - <span class="op">'lodash > minimist'</span><span class="op">:</span>   <span class="cm"># only ignore on this dependency path</span>
+        <span class="nm">reason</span><span class="op">:</span> <span class="st">Dev-only dependency, not shipped</span>
+        <span class="nm">expires</span><span class="op">:</span> <span class="st">2026-10-31T00:00:00.000Z</span>
+<span class="cm"># Patches applied by `snyk protect` (legacy)</span>
+<span class="nm">patch</span><span class="op">:</span> {}</pre>
+
+      <div class="note warn">Every ignore <strong>must</strong> have a <code class="inline">reason</code> and an <code class="inline">expires</code> date. An ignore without an expiry is technical debt that silently hides risk forever.</div>
+
+      <h3>CLI configuration (persistent settings)</h3>
+      <div class="filename">snyk config</div>
+      <pre><span class="cm"># Set a default org so you don't pass --org every time</span>
+<span class="kw">snyk</span> config set org=<span class="st">a1b2c3d4-0000-0000-0000-000000000000</span>
+
+<span class="cm"># Set default severity threshold</span>
+<span class="kw">snyk</span> config set severityThreshold=high
+
+<span class="cm"># Point to an on-prem / broker endpoint (Enterprise)</span>
+<span class="kw">snyk</span> config set endpoint=<span class="st">https://snyk.your-company.com/api</span>
+
+<span class="cm"># View all config</span>
+<span class="kw">snyk</span> config get
+<span class="cm"># Clear one key</span>
+<span class="kw">snyk</span> config unset org</pre>
+
+      <h3>Most useful scan flags</h3>
+      <table>
+        <tr><th>Flag</th><th>Purpose</th><th>Example</th></tr>
+        <tr><td><code class="inline">--severity-threshold</code></td><td>Only report issues at/above this level</td><td><code class="inline">--severity-threshold=high</code></td></tr>
+        <tr><td><code class="inline">--org</code></td><td>Target a specific organization</td><td><code class="inline">--org=my-team</code></td></tr>
+        <tr><td><code class="inline">--all-projects</code></td><td>Auto-detect &amp; scan every manifest in the repo</td><td><code class="inline">snyk test --all-projects</code></td></tr>
+        <tr><td><code class="inline">--file</code></td><td>Scan a specific manifest</td><td><code class="inline">--file=pom.xml</code></td></tr>
+        <tr><td><code class="inline">--json</code> / <code class="inline">--sarif</code></td><td>Machine-readable output for CI</td><td><code class="inline">--sarif-file-output=snyk.sarif</code></td></tr>
+        <tr><td><code class="inline">--fail-on</code></td><td>Control what fails the build (all/upgradable/patchable)</td><td><code class="inline">--fail-on=upgradable</code></td></tr>
+        <tr><td><code class="inline">--policy-path</code></td><td>Use a <code class="inline">.snyk</code> from a custom location</td><td><code class="inline">--policy-path=./config</code></td></tr>
+      </table>
+
+      <div class="note info">Precedence: CLI flag &gt; <code class="inline">.snyk</code> file &gt; <code class="inline">snyk config</code> &gt; Org UI settings. Flags always win.</div>
+    </section>
+
+    <!-- ========== 07 CLI ========== -->
+    <section id="cli">
+      <h2><span class="badge">07</span> CLI Command Reference</h2>
+      <p>Four verbs do 90% of the work: <strong>test</strong> (scan &amp; fail), <strong>monitor</strong> (snapshot &amp; watch), <strong>code test</strong> (SAST), and the domain scanners.</p>
+
+      <h3>Open Source (SCA)</h3>
+      <pre><span class="kw">snyk</span> test                         <span class="cm"># scan deps, fail on vulns</span>
+<span class="kw">snyk</span> test --all-projects         <span class="cm"># every manifest in the repo</span>
+<span class="kw">snyk</span> test --severity-threshold=high
+<span class="kw">snyk</span> monitor --all-projects      <span class="cm"># push snapshot for ongoing alerts</span></pre>
+
+      <h3>Snyk Code (SAST)</h3>
+      <pre><span class="kw">snyk</span> code test                    <span class="cm"># static analysis of your source</span>
+<span class="kw">snyk</span> code test --sarif-file-output=code.sarif</pre>
+
+      <h3>Container</h3>
+      <pre><span class="cm"># Scan an image (pulls if not local)</span>
+<span class="kw">snyk</span> container test node:18-alpine
+
+<span class="cm"># Include the Dockerfile for base-image upgrade advice</span>
+<span class="kw">snyk</span> container test my-app:latest --file=Dockerfile
+
+<span class="cm"># Monitor the image over time</span>
+<span class="kw">snyk</span> container monitor my-app:latest --file=Dockerfile</pre>
+
+      <h3>Infrastructure as Code</h3>
+      <pre><span class="kw">snyk</span> iac test                     <span class="cm"># scan all IaC in current dir</span>
+<span class="kw">snyk</span> iac test main.tf k8s.yaml
+<span class="kw">snyk</span> iac test --severity-threshold=medium
+<span class="kw">snyk</span> iac test --report              <span class="cm"># send results to the Snyk UI</span></pre>
+
+      <h3>Understanding exit codes (critical for CI!)</h3>
+      <table>
+        <tr><th>Exit code</th><th>Meaning</th><th>What CI should do</th></tr>
+        <tr><td><span class="sev low">0</span></td><td>Success — no issues found above threshold</td><td>✅ Continue</td></tr>
+        <tr><td><span class="sev high">1</span></td><td>Issues found above threshold</td><td>🚫 Fail the build (usually)</td></tr>
+        <tr><td><span class="sev med">2</span></td><td>Scan failed (bad usage, auth error, network)</td><td>⚠️ Investigate — not a "vuln found"</td></tr>
+        <tr><td><span class="sev low">3</span></td><td>No supported projects detected</td><td>ℹ️ Check paths/manifests</td></tr>
+      </table>
+
+      <div class="note tip"><code class="inline">test</code> vs <code class="inline">monitor</code>: <strong>test</strong> is a gate (it can fail your pipeline). <strong>monitor</strong> never fails the build — it records a snapshot so Snyk can email/Slack you when a <em>new</em> vuln appears in already-shipped code. Use both.</div>
+    </section>
+
+    <!-- ========== 08 SEVERITY ========== -->
+    <section id="severity">
+      <h2><span class="badge">08</span> Severity, CVSS &amp; Prioritization</h2>
+      <p>Not all vulnerabilities are equal. Snyk assigns a severity derived from the industry-standard <strong>CVSS</strong> score (0–10) and enriches it with a <strong>Priority Score</strong> that factors in real-world context.</p>
+
+      <table>
+        <tr><th>Severity</th><th>CVSS range</th><th>Typical response SLA</th></tr>
+        <tr><td><span class="sev crit">CRITICAL</span></td><td>9.0 – 10.0</td><td>Fix immediately (hours–days)</td></tr>
+        <tr><td><span class="sev high">HIGH</span></td><td>7.0 – 8.9</td><td>Fix in current sprint</td></tr>
+        <tr><td><span class="sev med">MEDIUM</span></td><td>4.0 – 6.9</td><td>Plan &amp; schedule</td></tr>
+        <tr><td><span class="sev low">LOW</span></td><td>0.1 – 3.9</td><td>Fix opportunistically</td></tr>
+      </table>
+
+      <h3>Snyk Priority Score — beyond raw CVSS</h3>
+      <p>Snyk's Priority Score (0–1000) adds signals so you fix what actually matters first:</p>
+      <div class="grid c4">
+        <div class="card"><div class="ic b-red">💥</div><h4>Exploit Maturity</h4><p>Is there a known, weaponized exploit in the wild?</p></div>
+        <div class="card"><div class="ic b-amber">🎯</div><h4>Reachability</h4><p>Is the vulnerable function actually called by your code?</p></div>
+        <div class="card"><div class="ic b-blue">🔧</div><h4>Fixability</h4><p>Is a fix available (upgrade/patch)? Easy wins bubble up.</p></div>
+        <div class="card"><div class="ic b-green">📅</div><h4>Recency / Trends</h4><p>Age of the vuln and whether it's being actively discussed.</p></div>
+      </div>
+
+      <div class="note info"><strong>Reachability</strong> is a game-changer: a CRITICAL CVE in a function your app never calls is far less urgent than a HIGH one on your login path. Use it to cut through noise.</div>
+    </section>
+
+    <!-- ========== 09 GHA ========== -->
+    <section id="gha">
+      <h2><span class="badge">09</span> GitHub Actions — Your First Pipeline</h2>
+      <p>Snyk ships official GitHub Actions so integration is a few lines of YAML. Let's start simple, then go enterprise-grade in the next section.</p>
+
+      <h3>Step 1 — Store the token</h3>
+      <ul class="steps">
+        <li>Create a Service Account token in Snyk (Org → Settings → Service Accounts).</li>
+        <li>In GitHub: <strong>Repo → Settings → Secrets and variables → Actions → New repository secret</strong>.</li>
+        <li>Name it <code class="inline">SNYK_TOKEN</code> and paste the value.</li>
+      </ul>
+
+      <h3>Step 2 — A minimal Open Source scan</h3>
+      <div class="filename">.github/workflows/snyk.yml</div>
+      <pre><span class="nm">name</span><span class="op">:</span> Snyk Security
+<span class="nm">on</span><span class="op">:</span>
+  <span class="nm">push</span><span class="op">:</span>
+    <span class="nm">branches</span><span class="op">:</span> [ main ]
+  <span class="nm">pull_request</span><span class="op">:</span>
+    <span class="nm">branches</span><span class="op">:</span> [ main ]
+
+<span class="nm">jobs</span><span class="op">:</span>
+  <span class="nm">security</span><span class="op">:</span>
+    <span class="nm">runs-on</span><span class="op">:</span> ubuntu-latest
+    <span class="nm">steps</span><span class="op">:</span>
+      - <span class="nm">uses</span><span class="op">:</span> actions/checkout@v4
+
+      - <span class="nm">name</span><span class="op">:</span> Run Snyk Open Source scan
+        <span class="nm">uses</span><span class="op">:</span> snyk/actions/node@master
+        <span class="nm">env</span><span class="op">:</span>
+          <span class="nm">SNYK_TOKEN</span><span class="op">:</span> <span class="op">${{</span> secrets.SNYK_TOKEN <span class="op">}}</span>
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">args</span><span class="op">:</span> --severity-threshold=high</pre>
+
+      <div class="note tip">Snyk provides language-specific actions: <code class="inline">snyk/actions/node</code>, <code class="inline">snyk/actions/python</code>, <code class="inline">snyk/actions/maven</code>, <code class="inline">snyk/actions/golang</code>, <code class="inline">snyk/actions/docker</code>, <code class="inline">snyk/actions/iac</code>. They bundle the right runtime so you don't set it up yourself.</div>
+
+      <h3>Step 3 — Understand the gate</h3>
+      <p>By default the Snyk action fails the job (exit 1) when it finds issues above the threshold, which blocks the PR merge. That's your security gate. To scan but <em>not</em> block, add <code class="inline">continue-on-error: true</code> and upload results instead.</p>
+    </section>
+
+    <!-- ========== 10 GHA ADVANCED ========== -->
+    <section id="gha-adv">
+      <h2><span class="badge">10</span> Enterprise-Grade GitHub Actions Pipeline</h2>
+      <p>A real enterprise pipeline scans <strong>all four domains</strong>, uploads results to GitHub's <strong>Security tab</strong> (via SARIF), runs jobs in parallel, gates on severity, and monitors <code class="inline">main</code>. Below is a complete, production-ready workflow you can drop in.</p>
+
+      <div class="flow">
+        <div class="node">📥 Checkout</div><span class="arr">→</span>
+        <div class="node alt">🔓 SCA</div>
+        <div class="node alt">🧠 SAST</div>
+        <div class="node alt">🐳 Container</div>
+        <div class="node alt">🏗️ IaC</div><span class="arr">→</span>
+        <div class="node">📊 SARIF → Security tab</div><span class="arr">→</span>
+        <div class="node g">📡 Monitor (main)</div>
+      </div>
+
+      <div class="filename">.github/workflows/snyk-enterprise.yml</div>
+      <pre><span class="nm">name</span><span class="op">:</span> 🛡️ Snyk Enterprise Security
+
+<span class="nm">on</span><span class="op">:</span>
+  <span class="nm">push</span><span class="op">:</span>
+    <span class="nm">branches</span><span class="op">:</span> [ main ]
+  <span class="nm">pull_request</span><span class="op">:</span>
+    <span class="nm">branches</span><span class="op">:</span> [ main ]
+  <span class="nm">schedule</span><span class="op">:</span>
+    - <span class="nm">cron</span><span class="op">:</span> <span class="st">'0 3 * * 1'</span>   <span class="cm"># weekly Monday 03:00 UTC full re-scan</span>
+
+<span class="cm"># Least-privilege permissions for the whole workflow</span>
+<span class="nm">permissions</span><span class="op">:</span>
+  <span class="nm">contents</span><span class="op">:</span> read
+  <span class="nm">security-events</span><span class="op">:</span> write   <span class="cm"># needed to upload SARIF</span>
+  <span class="nm">actions</span><span class="op">:</span> read
+
+<span class="nm">env</span><span class="op">:</span>
+  <span class="nm">SNYK_TOKEN</span><span class="op">:</span> <span class="op">${{</span> secrets.SNYK_TOKEN <span class="op">}}</span>
+  <span class="nm">SNYK_ORG</span><span class="op">:</span> <span class="op">${{</span> vars.SNYK_ORG_ID <span class="op">}}</span>
+
+<span class="nm">jobs</span><span class="op">:</span>
+  <span class="cm"># ---------- 1. OPEN SOURCE (SCA) ----------</span>
+  <span class="nm">sca</span><span class="op">:</span>
+    <span class="nm">name</span><span class="op">:</span> 🔓 Open Source
+    <span class="nm">runs-on</span><span class="op">:</span> ubuntu-latest
+    <span class="nm">steps</span><span class="op">:</span>
+      - <span class="nm">uses</span><span class="op">:</span> actions/checkout@v4
+      - <span class="nm">name</span><span class="op">:</span> Set up Snyk CLI
+        <span class="nm">uses</span><span class="op">:</span> snyk/actions/setup@master
+      - <span class="nm">name</span><span class="op">:</span> Snyk Open Source test (SARIF)
+        <span class="nm">run</span><span class="op">:</span> <span class="op">|</span>
+          snyk test --all-projects \
+            --org=$SNYK_ORG \
+            --severity-threshold=high \
+            --sarif-file-output=snyk-oss.sarif
+        <span class="nm">continue-on-error</span><span class="op">:</span> true
+      - <span class="nm">name</span><span class="op">:</span> Upload SCA results
+        <span class="nm">uses</span><span class="op">:</span> github/codeql-action/upload-sarif@v3
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">sarif_file</span><span class="op">:</span> snyk-oss.sarif
+          <span class="nm">category</span><span class="op">:</span> snyk-open-source
+
+  <span class="cm"># ---------- 2. CODE (SAST) ----------</span>
+  <span class="nm">sast</span><span class="op">:</span>
+    <span class="nm">name</span><span class="op">:</span> 🧠 Snyk Code
+    <span class="nm">runs-on</span><span class="op">:</span> ubuntu-latest
+    <span class="nm">steps</span><span class="op">:</span>
+      - <span class="nm">uses</span><span class="op">:</span> actions/checkout@v4
+      - <span class="nm">uses</span><span class="op">:</span> snyk/actions/setup@master
+      - <span class="nm">name</span><span class="op">:</span> Snyk Code test (SARIF)
+        <span class="nm">run</span><span class="op">:</span> <span class="op">|</span>
+          snyk code test \
+            --org=$SNYK_ORG \
+            --severity-threshold=medium \
+            --sarif-file-output=snyk-code.sarif
+        <span class="nm">continue-on-error</span><span class="op">:</span> true
+      - <span class="nm">uses</span><span class="op">:</span> github/codeql-action/upload-sarif@v3
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">sarif_file</span><span class="op">:</span> snyk-code.sarif
+          <span class="nm">category</span><span class="op">:</span> snyk-code
+
+  <span class="cm"># ---------- 3. CONTAINER ----------</span>
+  <span class="nm">container</span><span class="op">:</span>
+    <span class="nm">name</span><span class="op">:</span> 🐳 Container
+    <span class="nm">runs-on</span><span class="op">:</span> ubuntu-latest
+    <span class="nm">steps</span><span class="op">:</span>
+      - <span class="nm">uses</span><span class="op">:</span> actions/checkout@v4
+      - <span class="nm">name</span><span class="op">:</span> Build image
+        <span class="nm">run</span><span class="op">:</span> docker build -t my-app:$<span class="op">{{</span> github.sha <span class="op">}}</span> .
+      - <span class="nm">name</span><span class="op">:</span> Snyk Container test
+        <span class="nm">uses</span><span class="op">:</span> snyk/actions/docker@master
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">image</span><span class="op">:</span> my-app:$<span class="op">{{</span> github.sha <span class="op">}}</span>
+          <span class="nm">args</span><span class="op">:</span> --file=Dockerfile --severity-threshold=high --sarif-file-output=snyk-container.sarif
+        <span class="nm">continue-on-error</span><span class="op">:</span> true
+      - <span class="nm">uses</span><span class="op">:</span> github/codeql-action/upload-sarif@v3
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">sarif_file</span><span class="op">:</span> snyk-container.sarif
+          <span class="nm">category</span><span class="op">:</span> snyk-container
+
+  <span class="cm"># ---------- 4. INFRASTRUCTURE AS CODE ----------</span>
+  <span class="nm">iac</span><span class="op">:</span>
+    <span class="nm">name</span><span class="op">:</span> 🏗️ IaC
+    <span class="nm">runs-on</span><span class="op">:</span> ubuntu-latest
+    <span class="nm">steps</span><span class="op">:</span>
+      - <span class="nm">uses</span><span class="op">:</span> actions/checkout@v4
+      - <span class="nm">name</span><span class="op">:</span> Snyk IaC test
+        <span class="nm">uses</span><span class="op">:</span> snyk/actions/iac@master
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">args</span><span class="op">:</span> --severity-threshold=medium --sarif-file-output=snyk-iac.sarif
+        <span class="nm">continue-on-error</span><span class="op">:</span> true
+      - <span class="nm">uses</span><span class="op">:</span> github/codeql-action/upload-sarif@v3
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">sarif_file</span><span class="op">:</span> snyk-iac.sarif
+          <span class="nm">category</span><span class="op">:</span> snyk-iac
+
+  <span class="cm"># ---------- 5. MONITOR (only on main) ----------</span>
+  <span class="nm">monitor</span><span class="op">:</span>
+    <span class="nm">name</span><span class="op">:</span> 📡 Monitor main
+    <span class="nm">runs-on</span><span class="op">:</span> ubuntu-latest
+    <span class="nm">needs</span><span class="op">:</span> [ sca, sast, container, iac ]
+    <span class="nm">if</span><span class="op">:</span> github.ref == <span class="st">'refs/heads/main'</span>
+    <span class="nm">steps</span><span class="op">:</span>
+      - <span class="nm">uses</span><span class="op">:</span> actions/checkout@v4
+      - <span class="nm">uses</span><span class="op">:</span> snyk/actions/setup@master
+      - <span class="nm">name</span><span class="op">:</span> Snapshot for continuous monitoring
+        <span class="nm">run</span><span class="op">:</span> snyk monitor --all-projects --org=$SNYK_ORG</pre>
+
+      <h3>Why this is "enterprise-grade"</h3>
+      <div class="grid c2">
+        <div class="card"><div class="ic b-purple">🧩</div><h4>Parallel jobs</h4><p>Each domain runs in its own job → faster feedback, isolated failures.</p></div>
+        <div class="card"><div class="ic b-pink">📊</div><h4>SARIF → Security tab</h4><p>Findings appear as GitHub Code Scanning alerts, deduplicated across runs.</p></div>
+        <div class="card"><div class="ic b-cyan">🔐</div><h4>Least privilege</h4><p>Explicit <code class="inline">permissions</code> block; token in secrets, org id in vars.</p></div>
+        <div class="card"><div class="ic b-green">📡</div><h4>Monitor on main</h4><p>Continuous alerting for shipped code, gated to the default branch.</p></div>
+        <div class="card"><div class="ic b-amber">⏰</div><h4>Scheduled re-scan</h4><p>Weekly cron catches newly-disclosed CVEs even with no code change.</p></div>
+        <div class="card"><div class="ic b-blue">🎚️</div><h4>Tuned thresholds</h4><p>Different severity gates per domain to balance signal vs noise.</p></div>
+      </div>
+
+      <div class="note warn"><strong>continue-on-error: true</strong> here lets every scan finish and upload SARIF before the build's overall status is decided by the Security tab / branch-protection rules. If you want a <em>hard</em> gate that blocks merge immediately, remove it so a vuln fails the job directly. Choose based on your rollout maturity.</div>
+
+      <h3>Hard-gate variant (block the PR)</h3>
+      <div class="filename">Strict gate step</div>
+      <pre>      - <span class="nm">name</span><span class="op">:</span> Snyk hard gate (fails build on High+)
+        <span class="nm">uses</span><span class="op">:</span> snyk/actions/node@master
+        <span class="nm">env</span><span class="op">:</span>
+          <span class="nm">SNYK_TOKEN</span><span class="op">:</span> <span class="op">${{</span> secrets.SNYK_TOKEN <span class="op">}}</span>
+        <span class="nm">with</span><span class="op">:</span>
+          <span class="nm">command</span><span class="op">:</span> test
+          <span class="nm">args</span><span class="op">:</span> --severity-threshold=high --fail-on=upgradable
+        <span class="cm"># no continue-on-error → exit 1 blocks the merge</span></pre>
+
+      <div class="note tip"><strong>Rollout strategy:</strong> Start in "monitor / continue-on-error" mode so teams see findings without friction. After a grace period, flip High+ to a hard gate. This avoids the classic "everyone disables security because it broke the build on day one".</div>
+    </section>
+
+    <!-- ========== 11 USE CASES ========== -->
+    <section id="usecases">
+      <h2><span class="badge">11</span> Real-World Use Cases</h2>
+
+      <details open>
+        <summary>Use Case 1 — Block a critical dependency vuln before merge</summary>
+        <p><strong>Scenario:</strong> A developer adds <code class="inline">lodash@4.17.4</code>, which has a prototype-pollution CVE.</p>
+        <p><strong>Flow:</strong> PR opened → Snyk SCA job runs → finds <span class="sev high">HIGH</span> → build fails → Snyk opens a fix PR bumping to a safe version → developer merges the fix → gate passes.</p>
+        <pre><span class="kw">snyk</span> test --severity-threshold=high --fail-on=upgradable</pre>
+      </details>
+
+      <details>
+        <summary>Use Case 2 — Catch a hard-coded secret with Snyk Code</summary>
+        <p><strong>Scenario:</strong> An AWS access key is accidentally committed in <code class="inline">config.js</code>.</p>
+        <p><strong>Flow:</strong> Snyk Code SAST job flags it in the PR before it reaches <code class="inline">main</code>, developer removes it and rotates the key.</p>
+        <pre><span class="kw">snyk</span> code test --severity-threshold=medium</pre>
+      </details>
+
+      <details>
+        <summary>Use Case 3 — Recommend a safer container base image</summary>
+        <p><strong>Scenario:</strong> The Dockerfile uses <code class="inline">node:18</code> (full Debian) with dozens of OS CVEs.</p>
+        <p><strong>Flow:</strong> Snyk Container suggests <code class="inline">node:18-alpine</code> or <code class="inline">node:18-slim</code>, cutting the vuln count by 90%.</p>
+        <pre><span class="kw">snyk</span> container test my-app:latest --file=Dockerfile</pre>
+      </details>
+
+      <details>
+        <summary>Use Case 4 — Prevent a public S3 bucket via IaC scan</summary>
+        <p><strong>Scenario:</strong> Terraform defines an S3 bucket with <code class="inline">acl = "public-read"</code>.</p>
+        <p><strong>Flow:</strong> Snyk IaC fails the plan step and points to the exact line + remediation before <code class="inline">terraform apply</code>.</p>
+        <pre><span class="kw">snyk</span> iac test main.tf --severity-threshold=medium</pre>
+      </details>
+
+      <details>
+        <summary>Use Case 5 — License compliance</summary>
+        <p><strong>Scenario:</strong> A transitive dependency uses a copyleft <code class="inline">GPL-3.0</code> license that violates company policy for a closed-source product.</p>
+        <p><strong>Flow:</strong> Snyk Open Source license policy flags it; legal is notified before release.</p>
+      </details>
+
+      <details>
+        <summary>Use Case 6 — Continuous monitoring of production</summary>
+        <p><strong>Scenario:</strong> A brand-new zero-day (like Log4Shell) is disclosed for a library you shipped months ago.</p>
+        <p><strong>Flow:</strong> Because you ran <code class="inline">snyk monitor</code>, Snyk emails/Slacks the owning team within hours — no code change was needed to detect it.</p>
+      </details>
+    </section>
+
+    <!-- ========== 12 TEST CASES ========== -->
+    <section id="testcases">
+      <h2><span class="badge">12</span> Test Cases — Validate Your Pipeline</h2>
+      <p>Before you trust the gate, prove it works. Here is a structured test matrix a fresher can execute to verify each control end-to-end.</p>
+
+      <table>
+        <tr><th>ID</th><th>Test Case</th><th>Steps</th><th>Expected Result</th></tr>
+        <tr>
+          <td>TC-01</td><td>SCA gate blocks a known vuln</td>
+          <td>Add <code class="inline">lodash@4.17.4</code>; open PR</td>
+          <td>Snyk SCA job fails (exit 1); PR blocked; alert in Security tab</td>
+        </tr>
+        <tr>
+          <td>TC-02</td><td>SCA passes clean deps</td>
+          <td>Use only up-to-date, safe deps; open PR</td>
+          <td>SCA job passes (exit 0); no alerts</td>
+        </tr>
+        <tr>
+          <td>TC-03</td><td>SAST detects SQL injection</td>
+          <td>Add code that concatenates user input into a query</td>
+          <td>Snyk Code flags injection with file:line + fix guidance</td>
+        </tr>
+        <tr>
+          <td>TC-04</td><td>Container base-image advice</td>
+          <td>Use <code class="inline">FROM node:18</code></td>
+          <td>Container job reports OS CVEs + recommends slim/alpine base</td>
+        </tr>
+        <tr>
+          <td>TC-05</td><td>IaC catches public bucket</td>
+          <td>Set S3 ACL to <code class="inline">public-read</code> in <code class="inline">main.tf</code></td>
+          <td>IaC job fails with control ID + remediation line</td>
+        </tr>
+        <tr>
+          <td>TC-06</td><td>Ignore is honored</td>
+          <td>Add a valid ignore in <code class="inline">.snyk</code> for one issue</td>
+          <td>That specific issue no longer fails the build; others still do</td>
+        </tr>
+        <tr>
+          <td>TC-07</td><td>Threshold tuning</td>
+          <td>Introduce a <span class="sev med">MEDIUM</span> vuln with threshold=high</td>
+          <td>Build passes (below threshold) but issue still visible in report</td>
+        </tr>
+        <tr>
+          <td>TC-08</td><td>Monitor snapshot on main</td>
+          <td>Merge to <code class="inline">main</code></td>
+          <td>Monitor job runs; project appears/updates in Snyk UI</td>
+        </tr>
+        <tr>
+          <td>TC-09</td><td>Auth failure handling</td>
+          <td>Use an invalid <code class="inline">SNYK_TOKEN</code></td>
+          <td>Job errors with exit 2 (config error), not a false "clean" pass</td>
+        </tr>
+        <tr>
+          <td>TC-10</td><td>SARIF upload &amp; dedup</td>
+          <td>Run pipeline twice with same finding</td>
+          <td>One alert per unique issue in Security tab (no duplicates)</td>
+        </tr>
+      </table>
+
+      <h3>Sample negative-test fixtures (deliberately vulnerable)</h3>
+      <div class="filename">vulnerable-example.js — for TC-03 (do NOT ship)</div>
+      <pre><span class="cm">// SQL injection: user input concatenated into query</span>
+<span class="kw">const</span> query = <span class="st">"SELECT * FROM users WHERE id = "</span> + req.query.id;
+db.execute(query);   <span class="cm">// Snyk Code should flag this line</span></pre>
+
+      <div class="filename">insecure.tf — for TC-05</div>
+      <pre><span class="nm">resource</span> <span class="st">"aws_s3_bucket"</span> <span class="st">"data"</span> {
+  bucket = <span class="st">"my-company-data"</span>
+  acl    = <span class="st">"public-read"</span>   <span class="cm"># Snyk IaC: SNYK-CC-TF-1 public bucket</span>
+}</pre>
+
+      <div class="note danger">Keep vulnerable fixtures in a clearly-labelled <code class="inline">/test-fixtures</code> folder and never let them into a deployable artifact. They exist only to validate that your gates actually fire.</div>
+    </section>
+
+    <!-- ========== 13 BEST PRACTICES ========== -->
+    <section id="best">
+      <h2><span class="badge">13</span> Best Practices</h2>
+      <div class="grid c2">
+        <div class="card"><div class="ic b-purple">🔐</div><h4>Use Service Accounts</h4><p>Never a personal token in CI. Scope to one org, rotate regularly, store in secrets.</p></div>
+        <div class="card"><div class="ic b-pink">🎚️</div><h4>Gate progressively</h4><p>Start with monitor-only, then gate Critical, then High. Don't break every build on day one.</p></div>
+        <div class="card"><div class="ic b-cyan">⏳</div><h4>Expire every ignore</h4><p>Require a reason + expiry in <code class="inline">.snyk</code>. Review expired ignores in a recurring ceremony.</p></div>
+        <div class="card"><div class="ic b-green">🤖</div><h4>Enable Fix PRs</h4><p>Turn on automated upgrade PRs so remediation is a click, not a research project.</p></div>
+        <div class="card"><div class="ic b-amber">📊</div><h4>Upload SARIF</h4><p>Centralize findings in the GitHub Security tab for visibility &amp; dedup.</p></div>
+        <div class="card"><div class="ic b-blue">🧭</div><h4>Prioritize by reachability</h4><p>Fix reachable + exploitable first. Don't drown in unreachable CVEs.</p></div>
+        <div class="card"><div class="ic b-purple">🌿</div><h4>Scan PRs, monitor main</h4><p><code class="inline">test</code> on PRs (gate), <code class="inline">monitor</code> on main (ongoing alerts).</p></div>
+        <div class="card"><div class="ic b-pink">📅</div><h4>Schedule re-scans</h4><p>A weekly cron catches new disclosures even with zero code change.</p></div>
+      </div>
+
+      <div class="note tip"><strong>Golden rule:</strong> Security that developers hate gets bypassed. Make the fix easier than the workaround, and adoption follows.</div>
+    </section>
+
+    <!-- ========== 14 TROUBLESHOOTING ========== -->
+    <section id="trouble">
+      <h2><span class="badge">14</span> Troubleshooting</h2>
+      <table>
+        <tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+        <tr><td><code class="inline">Authentication error (401)</code></td><td>Missing/invalid <code class="inline">SNYK_TOKEN</code></td><td>Re-check the secret name and value; regenerate the service account token</td></tr>
+        <tr><td>Exit code 2 in CI</td><td>Scan error, not a vuln (bad path, network, auth)</td><td>Read the log; don't treat as "clean". Verify manifests exist</td></tr>
+        <tr><td><code class="inline">No supported target files found</code></td><td>Manifest not detected / wrong dir</td><td>Use <code class="inline">--file=</code> or <code class="inline">--all-projects</code>; check working directory</td></tr>
+        <tr><td>Snyk Code says "not enabled"</td><td>Snyk Code toggled off for the org</td><td>Enable it in Org → Settings → Snyk Code</td></tr>
+        <tr><td>Too many low-severity failures</td><td>Threshold too low</td><td>Set <code class="inline">--severity-threshold=high</code> initially</td></tr>
+        <tr><td>SARIF upload fails</td><td>Missing <code class="inline">security-events: write</code></td><td>Add the permission to the workflow/job</td></tr>
+        <tr><td>Private deps not resolving</td><td>Registry auth missing</td><td>Install deps first (<code class="inline">npm ci</code>) so lockfile/tree resolves</td></tr>
+        <tr><td>Rate limited</td><td>Too many parallel scans</td><td>Reduce concurrency; use a service account with proper plan</td></tr>
+      </table>
+
+      <div class="filename">Debug any scan</div>
+      <pre><span class="cm"># Verbose debug output</span>
+<span class="kw">snyk</span> test -d
+
+<span class="cm"># Confirm who you are authenticated as</span>
+<span class="kw">snyk</span> config get api
+<span class="kw">snyk</span> whoami --experimental</pre>
+    </section>
+
+    <!-- ========== 15 GLOSSARY ========== -->
+    <section id="glossary">
+      <h2><span class="badge">15</span> Glossary</h2>
+      <table>
+        <tr><th>Term</th><th>Meaning</th></tr>
+        <tr><td><strong>SCA</strong></td><td>Software Composition Analysis — scanning third-party/open-source dependencies.</td></tr>
+        <tr><td><strong>SAST</strong></td><td>Static Application Security Testing — analyzing your own source code without running it.</td></tr>
+        <tr><td><strong>IaC</strong></td><td>Infrastructure as Code — defining cloud infra in files (Terraform, K8s, CloudFormation).</td></tr>
+        <tr><td><strong>CVE</strong></td><td>Common Vulnerabilities and Exposures — a public, unique ID for a known vulnerability.</td></tr>
+        <tr><td><strong>CVSS</strong></td><td>Common Vulnerability Scoring System — 0–10 severity score.</td></tr>
+        <tr><td><strong>CWE</strong></td><td>Common Weakness Enumeration — category of a software weakness (e.g. CWE-89 SQL injection).</td></tr>
+        <tr><td><strong>SARIF</strong></td><td>Static Analysis Results Interchange Format — standard JSON for reporting findings to tools like GitHub.</td></tr>
+        <tr><td><strong>Transitive dependency</strong></td><td>A dependency of your dependency — code you didn't directly add but still ship.</td></tr>
+        <tr><td><strong>Shift-left</strong></td><td>Moving security testing earlier in the development lifecycle.</td></tr>
+        <tr><td><strong>Reachability</strong></td><td>Whether vulnerable code is actually invoked by your application.</td></tr>
+        <tr><td><strong>Fix PR</strong></td><td>An automated Pull Request Snyk opens to upgrade/patch a vulnerable dependency.</td></tr>
+        <tr><td><strong>Service Account</strong></td><td>A non-human Snyk identity/token used by automation like CI.</td></tr>
+        <tr><td><strong>Broker</strong></td><td>Snyk Broker — a proxy for secure on-prem/private repo integration (Enterprise).</td></tr>
+        <tr><td><strong>Snyk Intel</strong></td><td>Snyk's curated vulnerability database.</td></tr>
+      </table>
+
+      <div class="note info">Keep this handbook bookmarked. Re-read Sections 7–10 after your first real pipeline run — they land differently once you've seen a scan fire in anger.</div>
+    </section>
+
+    <footer>
+      <p>🛡️ <strong>Snyk — Zero to Hero</strong> · Technical Handbook for Freshers &amp; Enterprise Teams<br>
+      Prepared as an internal reference · Verify command flags against the current official Snyk docs, as the CLI evolves.</p>
+    </footer>
+  </main>
+</div>
+<a href="#" class="scrolltop" title="Back to top">↑</a>
+</body>
+</html>
